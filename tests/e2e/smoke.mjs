@@ -62,6 +62,7 @@ const USE_CHART = existsSync(join(ROOT, ADDON, "app/static/js/use-chart.js"));
 const PICK_FILTERS = existsSync(join(ROOT, ADDON, "app/static/js/pick-filters.js"));
 const STORE_DOUBT = readFileSync(join(ROOT, ADDON, "app/static/js/print-live.js"), "utf8").includes("Ranger la bobine");
 const FULL = existsSync(join(ROOT, ADDON, "app/static/js/fullscreen.js"));
+const STANDARD = existsSync(join(ROOT, ADDON, "app/static/js/search-bar.js"));
 const QUALITY = existsSync(join(ROOT, ADDON, "app/static/js/explain.js"));
 // mots changés par la bêta 0.7.31 : le module normal garde les anciens jusqu'à la prochaine version officielle
 const NEW_WORDS = { "Référence": "Filament", "Références": "Filaments", "référence": "filament", "Une référence": "Un filament",
@@ -1642,9 +1643,10 @@ try {
       color_name: "Translucide", color_hex: "#E8DFC8", translucent: true });
     await api("POST", "api/spools", { filament_id: f.id, purchase_date: `${YEAR}-01-01` });
     await open(`/reference/${f.id}`);
-    await page.getByRole("heading", { name: w("Modifier la référence") }).click();
+    if (STANDARD) await page.getByRole("button", { name: "Modifier", exact: true }).first().click();
+    else await page.getByRole("heading", { name: w("Modifier la référence") }).click();
     await page.getByLabel("Modèle").fill("");
-    await page.locator(".edit-card").getByRole("button", { name: "Enregistrer", exact: true }).click();
+    await page.locator(STANDARD ? "dialog" : ".edit-card").getByRole("button", { name: "Enregistrer", exact: true }).click();
     const title = page.getByRole("heading", { name: "Polymaker PC Translucide", exact: true });
     await title.waitFor();
     await page.waitForFunction(() => window.scrollY === 0);
@@ -3351,8 +3353,10 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     assert.ok(!(await info.locator("dd").allInnerTexts()).some((t) => /^(—|inconnu|Non renseigné|Sans commande)$/.test(t.trim())));
     assert.equal(await info.getByText("Part des frais").count(), 0); // pas de frais : pas de ligne
     if (SHOTS) await page.screenshot({ path: join(SHOTS, "bobine-allegee-390.png"), fullPage: true });
-    await page.getByRole("button", { name: "Modifier la fiche" }).click();
-    assert.equal(await page.locator("details.edit-card").evaluate((d) => d.open), true);
+    if (!STANDARD) { // ensuite : une fenêtre, voir (fd)
+      await page.getByRole("button", { name: "Modifier la fiche" }).click();
+      assert.equal(await page.locator("details.edit-card").evaluate((d) => d.open), true);
+    }
     // 0 g sans être finie : à vérifier, donc déjà ouvert
     await fix.locator("input").fill("0");
     await fix.getByRole("button", { name: "Enregistrer" }).click();
@@ -3544,6 +3548,133 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     await sheet.getByRole("button", { name: "Fermer" }).click();
     for (const s of made) await api("DELETE", `api/spools/${s.id}`);
   });
+
+  if (STANDARD) {
+    step("(fa) fenêtres : « retour » ferme celle du dessus sans quitter la page, puis quitte la page en une fois", async () => {
+      await open("/");
+      await page.evaluate(() => { location.hash = "#/clients"; });
+      const add = page.getByRole("button", { name: "Nouveau client" }), dlg = page.locator("dialog.modal");
+      await add.click();
+      await dlg.waitFor();
+      await page.goBack();
+      await dlg.waitFor({ state: "detached" });
+      assert.ok(page.url().endsWith("#/clients"));
+      // fermée par la croix : le retour suivant quitte la page, sans coup pour rien
+      await add.click();
+      await dlg.getByRole("button", { name: "Fermer" }).click();
+      await dlg.waitFor({ state: "detached" });
+      await page.goBack();
+      await page.waitForURL("**/#/");
+      await page.getByRole("heading", { name: "Accueil" }).waitFor();
+    });
+    step("(fb) fenêtre sur une fenêtre : « retour » les ferme une à une ; la navigation après une fenêtre n'est pas annulée", async () => {
+      await open(`/bobine/nouvelle`);
+      await page.goto(`${BASE}/#/reference/${galaxy.id}`);
+      await page.getByRole("button", { name: "Modifier", exact: true }).first().click();
+      const dialogs = page.locator("dialog.modal[open]");
+      await page.getByRole("dialog").getByRole("button", { name: "Nouvelle marque" }).click();
+      assert.equal(await dialogs.count(), 2);
+      await page.goBack();
+      await page.waitForFunction(() => document.querySelectorAll("dialog.modal[open]").length === 1);
+      await page.goBack();
+      await page.waitForFunction(() => !document.querySelector("dialog.modal[open]"));
+      assert.ok(page.url().endsWith(`#/reference/${galaxy.id}`));
+      // créer un client ouvre sa fiche juste après la fermeture de la fenêtre
+      await open("/clients");
+      await page.getByRole("button", { name: "Nouveau client" }).click();
+      await page.getByRole("dialog").getByLabel("Nom", { exact: true }).fill("Retour");
+      await page.getByRole("dialog").locator("button[type=submit]").click();
+      await page.getByRole("heading", { name: "Retour" }).waitFor();
+      await page.waitForTimeout(150);
+      const id = Number(page.url().split("/").pop());
+      assert.ok(id > 0);
+      await page.goBack();
+      await page.getByRole("heading", { name: "Clients", exact: true }).waitFor();
+      await api("DELETE", `api/customers/${id}`);
+    });
+    step("(fc) toucher à côté ferme la fenêtre, sauf si on y a saisi quelque chose", async () => {
+      await open("/clients");
+      const add = page.getByRole("button", { name: "Nouveau client" }), dlg = page.locator("dialog.modal");
+      await add.click();
+      await dlg.waitFor();
+      await page.mouse.click(195, 8);
+      await dlg.waitFor({ state: "detached" });
+      await add.click();
+      await dlg.getByLabel("Nom", { exact: true }).fill("Gardé");
+      await page.mouse.click(195, 8);
+      await page.waitForTimeout(100);
+      assert.equal(await dlg.getByLabel("Nom", { exact: true }).inputValue(), "Gardé");
+      await dlg.getByRole("button", { name: "Fermer" }).click();
+      await dlg.waitFor({ state: "detached" });
+    });
+    step("(fd) fiches : « Modifier » en haut ouvre une fenêtre, l'erreur s'y affiche, l'enregistrement met la fiche à jour", async () => {
+      const f = await api("POST", "api/filaments", { brand_id: poly.id, model: "Standard", material_id: pla.id, color_name: "Rose", color_hex: "#E91E63" });
+      const s = await api("POST", "api/spools", { filament_id: f.id, purchase_date: `${YEAR}-01-01` });
+      const o = await api("POST", "api/orders", { order_date: `${YEAR}-02-01`, order_number: "STD-1" });
+      for (const [hash, title] of [[`/bobine/${s.id}`, "Modifier la bobine"], [`/reference/${f.id}`, "Modifier le filament"], [`/commande/${o.id}`, "Modifier la commande"]]) {
+        await open(hash);
+        const edit = page.getByRole("button", { name: "Modifier", exact: true }).first();
+        assert.ok((await edit.boundingBox()).y < 330, `${hash} : « Modifier » en haut`);
+        await edit.click();
+        const dlg = page.getByRole("dialog", { name: title });
+        await dlg.getByLabel("Note", { exact: true }).evaluate((el) => { for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; });
+        await dlg.getByLabel("Note", { exact: true }).fill(`note de ${title}`);
+        for (const name of ["Fermer", "Enregistrer"]) { // toujours visibles, même dans un long formulaire
+          const box = await dlg.getByRole("button", { name, exact: true }).boundingBox();
+          assert.ok(box.y >= 0 && box.y + box.height <= 844, `${title} : « ${name} » visible`);
+        }
+        await dlg.getByRole("button", { name: "Enregistrer", exact: true }).click();
+        await dlg.waitFor({ state: "detached" });
+      }
+      assert.equal((await api("GET", `api/spools/${s.id}`)).note, "note de Modifier la bobine");
+      assert.equal((await api("GET", `api/filaments/${f.id}`)).note, "note de Modifier le filament");
+      assert.equal((await api("GET", `api/orders/${o.id}`)).note, "note de Modifier la commande");
+      await page.getByText("note de Modifier la commande").waitFor();
+      await open(`/reference/${f.id}`);
+      await page.getByRole("button", { name: "Modifier", exact: true }).first().click();
+      const dlg = page.getByRole("dialog", { name: "Modifier le filament" });
+      await dlg.getByLabel("Nom de la couleur").fill("");
+      await dlg.getByRole("button", { name: "Enregistrer", exact: true }).click();
+      await dlg.getByText("Indiquez le nom de la couleur").waitFor();
+      await page.keyboard.press("Escape");
+      await dlg.waitFor({ state: "detached" });
+      await api("DELETE", `api/spools/${s.id}`);
+      await api("DELETE", `api/filaments/${f.id}`);
+      await api("DELETE", `api/orders/${o.id}`);
+    });
+    step("(fe) recherche : loupe, croix pour effacer, scanner dans la barre ; une seule ligne d'en-tête sur téléphone", async () => {
+      for (const hash of ["/bobines", "/references"]) {
+        await open(hash);
+        const box = page.locator(".searchbar"), input = box.locator("input"), clear = box.getByRole("button", { name: "Effacer la recherche" });
+        assert.equal(await clear.isVisible(), false);
+        await input.fill("zzzz");
+        await page.getByText(/^Aucun.* ne correspond/).waitFor();
+        await clear.click();
+        assert.equal(await input.inputValue(), "");
+        await page.getByText(/^Aucun.* ne correspond/).waitFor({ state: "detached" });
+        assert.equal(await clear.isVisible(), false);
+        assert.equal(await page.getByRole("button", { name: "Scanner", exact: true }).count(), 1);
+        await box.getByRole("button", { name: "Scanner", exact: true }).click();
+        await page.getByRole("dialog", { name: "Scanner un code" }).getByRole("button", { name: "Fermer" }).click();
+        const [title, create] = [await page.locator(".page-head h1").boundingBox(), await page.locator(".page-head .btn.primary").boundingBox()];
+        assert.ok(create.y < title.y + title.height, `${hash} : titre et bouton sur la même ligne`);
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, `recherche-${hash.slice(1)}-390.png`) });
+      }
+    });
+    step("(ff) rubrique déjà affichée : remonte en haut ; pages de création : retour en haut, « Annuler » ramène d'où l'on vient", async () => {
+      await open("/");
+      await page.evaluate(() => window.scrollTo(0, 600));
+      await page.locator(".nav-item[data-key=accueil]").click();
+      await page.waitForFunction(() => window.scrollY === 0);
+      for (const [hash, back] of [["/bobine/nouvelle", "Bobines"], ["/reference/nouvelle", "Filaments"], ["/commande/nouvelle", "Commandes"]]) {
+        await open(hash);
+        await page.locator(".back-link", { hasText: back }).waitFor();
+      }
+      await open(`/bobine/nouvelle?filament_id=${galaxy.id}`);
+      await page.getByRole("link", { name: "Annuler" }).click();
+      await page.waitForURL(`**/#/reference/${galaxy.id}`);
+    });
+  }
 
   step("(o) retirer l'AMS 2 et les supports externes : disparaissent du tableau de bord", async () => {
     await open("/");

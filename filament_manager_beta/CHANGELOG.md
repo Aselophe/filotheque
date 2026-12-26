@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 0.8.6-beta.1
+
+- Fenêtres : une croix en haut à droite. Toucher à côté ferme aussi la fenêtre, sauf si vous y avez saisi quelque chose. « Retour » du
+  téléphone ferme la fenêtre sans quitter la page.
+- Fiches d'une bobine, d'un filament, d'une commande et d'un client : « Modifier » est maintenant en haut, plus tout en bas. « Enregistrer »
+  reste visible pendant la saisie. Pour un filament, une commande ou un client, « Supprimer » est dans cette même fenêtre.
+- Recherche : une loupe, une croix pour effacer, et le scanner directement dans la barre sur Bobines et Filaments.
+- Toucher la rubrique déjà affichée remonte en haut de la page. Les pages « Nouvelle bobine », « Nouveau filament » et « Nouvelle
+  commande » ont un lien de retour, et « Annuler » vous ramène d'où vous venez.
+- Commandes : le fournisseur d'abord, la date en dessous. « Reçue → ranger… » s'appelle « Marquer comme reçue ».
+
 ## 0.8.5-beta.1
 
 - Plein écran : touchez l'image du modèle, la photo de fin ou une photo de bobine pour la voir sur tout l'écran. La caméra a son bouton

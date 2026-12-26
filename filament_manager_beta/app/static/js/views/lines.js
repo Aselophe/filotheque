@@ -79,7 +79,7 @@ async function renderLine(root, query) {
       h("h2", {}, "Fiche fabricant"),
       specList(d.spec, null, false) || h("p", { class: "muted" }, "Rien de renseigné."),
       h("div", { class: "actions" }, h("button", { type: "button", class: "btn", onclick: async () => {
-        const saved = await editValues({ title: `Fiche fabricant — ${d.brand} ${lineName(d)}`, fields: SPEC_FIELDS,
+        const saved = await editValues({ title: `Fiche fabricant : ${d.brand} ${lineName(d)}`, fields: SPEC_FIELDS,
           values: d.spec, hint: "Valeurs de la bobine ou de la fiche technique, pour toutes les couleurs. Champ vide = non renseigné.",
           save: (body) => api.put("api/lines/spec", { ...key, ...body }) });
         if (saved) { toast("Fiche enregistrée", "ok"); await reload(); }
@@ -101,7 +101,7 @@ async function renderLine(root, query) {
             st?.note ? h("span", { class: "row-sub" }, st.note) : null),
           h("div", { class: "row-actions" },
             h("button", { type: "button", class: "btn small", onclick: async () => {
-              const saved = await editValues({ title: `Réglages — ${n.label}`, fields: SETTING_FIELDS, values: st,
+              const saved = await editValues({ title: `Réglages : ${n.label}`, fields: SETTING_FIELDS, values: st,
                 hint: "Pour toutes les couleurs. Champ vide = non renseigné.",
                 save: (body) => api.put(`api/lines/settings/${n.id}`, { ...key, ...body }) });
               if (saved) { toast("Réglages enregistrés", "ok"); await reload(); }
