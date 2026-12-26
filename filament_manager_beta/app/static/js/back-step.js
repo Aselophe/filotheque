@@ -17,15 +17,16 @@ function settle() {
   for (const o of open) if (!o.added) { o.added = true; history.pushState({ step: o.id }, ""); }
 }
 
-window.addEventListener("popstate", () => {
+function onBack() {
   if (leaving) leaving = false;
   else while (open.length && open.at(-1).id !== step()) open.pop().close(); // « retour », ou autre page
   settle();
-});
+}
 
 /** À l'ouverture : `close` est appelée par « retour ». Renvoie la fonction à appeler à la fermeture, quelle qu'en soit la cause ;
  *  `wait` : le geste qui a fermé recule peut-être déjà de lui-même. */
 export function backStep(close) {
+  window.addEventListener("popstate", onBack); // la même fonction : ajoutée une seule fois
   const own = { id: `${Date.now()}-${++seq}`, close, added: false };
   const free = !leaving && step() && !known(); // étape d'une fenêtre qui vient de se fermer : reprise
   open.push(own);
