@@ -4,6 +4,7 @@ import { api } from "./api.js";
 import { grams } from "./format.js";
 import { isPrinterLocation, loadLocations, locationLabel } from "./locations.js";
 import { emptyPicks, matchesPicks, pickOptions, pickValue, togglePick } from "./pick-filters.js";
+import { searchBar } from "./search-bar.js";
 import { matcher } from "./text-search.js";
 import { attempt, confirmBox, h, modal, swatch, toast } from "./ui.js";
 import { icon } from "./icons.js";
@@ -175,7 +176,7 @@ export async function openLoadSheet(slot, current = null, seen = null) {
     return h("div", { class: "sheet-body" },
       there ? h("p", { class: "tray-seen" }, "L'imprimante y voit : ", trayLine(there)) : null,
       there?.type && !rankOf.size ? h("p", { class: "hint" }, "Aucune bobine rangée ne correspond : choisissez-la dans la liste, ou ajoutez-la.") : null,
-      list.length > 5 ? search : null,
+      list.length > 5 ? searchBar(search) : null,
       facets.length ? h("div", { class: "facet-box" }, facets) : null,
       current ? h("p", { class: "hint" }, `Ensuite, vous choisirez où ranger ${current.label}.`) : null,
       results,

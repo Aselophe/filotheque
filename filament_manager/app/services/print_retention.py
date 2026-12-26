@@ -100,7 +100,8 @@ def apply(data_dir: Path) -> None:
 
 def clear_pictures(conn, data_dir: Path, confirmed: int) -> dict:
     """Vide les images, sauf celles des impressions à valider."""
-    if storage(conn, data_dir)["images"]["clearable"] > confirmed:
-        raise Conflict(CHANGED)
-    print_pictures.clear(conn, data_dir)
-    return storage(conn, data_dir)
+    with data_lock:
+        if storage(conn, data_dir)["images"]["clearable"] > confirmed:
+            raise Conflict(CHANGED)
+        print_pictures.clear(conn, data_dir)
+        return storage(conn, data_dir)

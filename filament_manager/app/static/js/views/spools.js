@@ -9,6 +9,7 @@ import { toCheck } from "../spool-state.js";
 import { isPrinterLocation, locationLabel, placeFilterOptions } from "../locations.js";
 import { cumulText, groupSpools, refCostText } from "../grouping.js";
 import { emptyState } from "../icons.js";
+import { searchBar } from "../search-bar.js";
 import { bar, foldGroup, h, swatch } from "../ui.js";
 import { reviewBadges } from "../review.js";
 import { warnButton } from "../warnings.js";
@@ -177,6 +178,7 @@ export async function render(root, _params, query = {}) {
       clearTimeout(typing);
       typing = setTimeout(refresh, 250);
     } }));
+  const searchBox = searchBar(search, scanButton(true));
   const expandBox = h("input", { type: "checkbox", checked: expandAllBox, onchange: () => {
     expandAllBox = expandBox.checked;
     if (!expandAllBox) openGroups.clear(); // retour à l'affichage habituel
@@ -192,6 +194,7 @@ export async function render(root, _params, query = {}) {
     clearTimeout(typing);
     Object.assign(filters, NO_FILTERS);
     search.value = "";
+    searchBox.update();
     pills.update();
     refresh();
   }, () => pills.first());
@@ -202,10 +205,10 @@ export async function render(root, _params, query = {}) {
     h("div", { class: "page-head" },
       h("h1", {}, "Bobines"),
       h("div", { class: "head-actions" },
-        scanButton(),
+        owned.length ? null : scanButton(), // sinon dans la barre de recherche
         h("a", { class: "btn primary", href: "#/bobine/nouvelle" }, "Nouvelle bobine"))),
     ...(owned.length ? [
-      h("div", { class: "searchbar" }, search),
+      searchBox,
       pills.el,
       h("div", { class: "list-tools" }, count,
         h("label", { class: "check" }, expandBox, "Tout déplier"),

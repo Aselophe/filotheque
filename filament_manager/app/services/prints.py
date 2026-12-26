@@ -300,6 +300,11 @@ def _printing(state: dict) -> bool:
     return state["seen"] is not None and state["now"]["status"] in ha_printers.ACTIVE
 
 
+def busy(data_dir: Path) -> bool:
+    """Une impression est suivie en ce moment."""
+    return any(state["seen"] is not None for state in _load(Path(data_dir) / STATE_FILE).values())
+
+
 def live_picture(conn, data_dir: Path, printer_id: int) -> Path | None:
     """Fichier de l'image du modèle en cours d'impression."""
     for p, state in _fresh(conn, data_dir):

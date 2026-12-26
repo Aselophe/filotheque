@@ -13,7 +13,7 @@ async function openReuse(p, line, values) {
   const st = (await api.get(`api/filaments/${id}/settings`)).find((s) => s.nozzle_id === nozzle.id);
   if (Object.entries(values).every(([name, v]) => st?.[name] === v)) return toast("Ce sont déjà les réglages de ce filament", "ok");
   const used = p.conditions?.nozzles?.[0]?.mm;
-  const saved = await editValues({ title: `Réglages — ${nozzle.label}`, fields: SETTING_FIELDS, values: reused(values, st), placeholders: st?.gamme || null,
+  const saved = await editValues({ title: `Réglages : ${nozzle.label}`, fields: SETTING_FIELDS, values: reused(values, st), placeholders: st?.gamme || null,
     hint: [h("strong", { translate: "no" }, line.label), h("br", {}), `Rempli avec l'impression du ${dateTimeFr(p.ended_at)}. Vérifiez, puis enregistrez : ces valeurs remplaceront les réglages de ce filament.`,
       used === nozzle.diameter_mm ? null : [" ", used ? `Attention : elle utilisait une buse de ${used} mm.` : "Vérifiez aussi que c'était la même buse."]],
     save: (body) => api.put(`api/filaments/${id}/settings/${nozzle.id}`, body) });

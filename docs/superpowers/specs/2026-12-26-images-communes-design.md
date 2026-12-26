@@ -16,7 +16,8 @@ d'aucun côté, on n'affiche rien, comme aujourd'hui.
 
 - Même impression : pas notée à la main, même nom, même imprimante, fins à deux minutes près au plus. En cas de doute, aucune image.
 - Dans la bêta, l'image du module normal remplace la sienne. Dans le module normal, seules les images qui manquent sont prises.
-- Notes des impressions (texte et évaluation) : copiées seulement là où rien n'est écrit, jusqu'à sept jours après la fin.
+- Notes des impressions (texte et évaluation) : copiées seulement là où rien n'est écrit, jusqu'à sept jours après la fin,
+  et seulement par la bêta : le module normal ne reçoit jamais de notes, sa base ne change pas.
 - Pas partagés, car cela changerait les chiffres ou les données de la personne : grammes et restant, résultats, photos de bobine.
 - Seulement des lectures chez l'autre. Le module normal n'est jamais modifié.
 - La durée de conservation du module s'applique ; une image effacée par elle ou par « Vider » ne revient pas.

@@ -328,6 +328,14 @@ def test_notes_come_only_where_none_are_written(two):
     assert notes(other, b) == ("Celle de l'autre", 3)
 
 
+def test_normal_module_never_takes_notes_from_the_beta(two):
+    here, other = two
+    i, j = here.add(ago(hours=2)), other.add(ago(hours=2), picture=RED)
+    other.db("INSERT INTO print_notes(print_id, note, score) VALUES (?, 'Essai dans la bêta', 3)", j)
+    assert share(here, first=False) == 1 and here.color(i) == RED  # l'image qui manquait, rien d'autre
+    assert notes(here, i) == (None, None)
+
+
 def test_erased_notes_do_not_come_back(two):
     here, other = two
     received, written = here.add(ago(hours=2)), here.add(ago(hours=5))

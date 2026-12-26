@@ -15,12 +15,14 @@ from urllib.parse import quote
 
 from PIL import Image, UnidentifiedImageError
 
-from ..routers._common import spool_state
+from ..routers._common import now_at, spool_state
 from . import notify
 
 KEPT = 30  # dernières impressions dont l'image est gardée même si leurs bobines sont finies
 RESTORED = "restauration"  # fichier vide, daté de la dernière sauvegarde restaurée
+CLEARED = "images-videes"  # à côté de la base : date du dernier « Vider » : les images d'avant ne reviennent pas de l'autre module (voir print_sharing)
 LOST_KEPT_S = 30 * 86400  # après une restauration : le temps de revenir en arrière et de retrouver ces images
+COMING = 100 * 1024  # place comptée pour une image à venir
 MOST = 300  # impressions dont les images sont gardées, en plus de celles à valider : une cinquantaine de Mo au plus
 PICTURE_SIDE = 256
 CAMERA_SIDE = 1280
@@ -45,8 +47,16 @@ def print_file(data_dir: Path, p) -> Path:
     return _dir(data_dir) / f"{p['id']}-{_digits(p)}.png"
 
 
+def _url(f: Path, p, what: str) -> str | None:
+    """Adresse avec la date du fichier : le navigateur garde l'image, et celle de l'autre module peut la remplacer."""
+    try:
+        return f"api/prints/{p['id']}/{what}?v={_digits(p)}-{f.stat().st_mtime_ns}"
+    except FileNotFoundError:
+        return None
+
+
 def print_url(data_dir: Path, p) -> str | None:
-    return f"api/prints/{p['id']}/picture?v={_digits(p)}" if print_file(data_dir, p).is_file() else None
+    return _url(print_file(data_dir, p), p, "picture")
 
 
 def photo_file(data_dir: Path, p) -> Path:
@@ -55,7 +65,7 @@ def photo_file(data_dir: Path, p) -> Path:
 
 
 def photo_url(data_dir: Path, p) -> str | None:
-    return f"api/prints/{p['id']}/photo?v={_digits(p)}" if photo_file(data_dir, p).is_file() else None
+    return _url(photo_file(data_dir, p), p, "photo")
 
 
 def keep_current(data_dir: Path, printer_id: int, entity: str) -> bool:
@@ -128,13 +138,13 @@ def _files(data_dir: Path) -> set[Path]:
     return {f for f in folder.iterdir() if re.fullmatch(r"\d+-\d+(\.png|-fin\.jpg)", f.name)} if folder.is_dir() else set()
 
 
-def pictures(conn, data_dir: Path) -> tuple[list[Picture], set[Path]]:
-    """Images des impressions, la plus récente d'abord, et fichiers qui ne sont plus à aucune."""
-    files = _files(data_dir)  # avant les impressions : une image rangée pendant ce temps a déjà la sienne
+def pictures(conn, data_dir: Path, coming: set[Path] = frozenset()) -> tuple[list[Picture], set[Path]]:
+    """Images des impressions, la plus récente d'abord, et fichiers qui ne sont plus à aucune. `coming` : images à venir."""
+    files = _files(data_dir) | coming  # avant les impressions : une image rangée pendant ce temps a déjà la sienne
     spools: dict[int, set[int | None]] = {}
     for l in conn.execute("SELECT print_id, spool_id FROM print_lines"):
         spools.setdefault(l["print_id"], set()).add(l["spool_id"])
-    found = [Picture(f, size(f), n, p["status"] == "attente", p["ended_at"][:10], spools.get(p["id"], set()))
+    found = [Picture(f, size(f) or COMING, n, p["status"] == "attente", p["ended_at"][:10], spools.get(p["id"], set()))
              for n, p in enumerate(conn.execute("SELECT * FROM prints ORDER BY id DESC").fetchall())
              for f in (print_file(data_dir, p), photo_file(data_dir, p)) if f in files]
     return found, files - {p.file for p in found}
@@ -178,9 +188,10 @@ def kept(found: list[Picture], in_use: set[int], done: list[int], choice: str) -
     return [p for p in found if p.pending] + good
 
 
-def restored(data_dir: Path) -> None:
-    """Une sauvegarde vient d'être restaurée : les images des impressions qu'elle n'a pas sont gardées quelque temps."""
-    if _dir(data_dir).is_dir():
+def restored(data_dir: Path, again: bool = False) -> None:
+    """Une sauvegarde vient d'être restaurée : les images des impressions qu'elle n'a pas sont gardées quelque temps.
+    `again` : copie de chaque nuit, qui ne prolonge pas ce temps."""
+    if _dir(data_dir).is_dir() and not (again and _just_restored(data_dir)):
         (_dir(data_dir) / RESTORED).touch()
 
 
@@ -199,8 +210,23 @@ def clean(conn, data_dir: Path) -> None:
         f.unlink(missing_ok=True)
 
 
+def would_keep(conn, data_dir: Path, files: set[Path]) -> list[Path]:
+    """Parmi ces images à venir, celles que la règle choisie garderait."""
+    found, _ = pictures(conn, data_dir, files)
+    return [p.file for p in kept(found, *spools_in_order(conn), rule(conn)) if p.file in files]
+
+
+def cleared_at(data_dir: Path) -> str:
+    """Date du dernier « Vider » ; vide s'il n'y en a pas eu."""
+    try:
+        return (Path(data_dir) / CLEARED).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
 def clear(conn, data_dir: Path) -> None:
     """Supprime toutes les images, sauf celles des impressions à valider et en cours."""
+    (Path(data_dir) / CLEARED).write_text(now_at(), encoding="utf-8")
     found, lost = pictures(conn, data_dir)
     for f in lost | {p.file for p in found if not p.pending}:
         f.unlink(missing_ok=True)
