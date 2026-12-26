@@ -15,3 +15,15 @@ l'API ne changent.
 **Approches.** Retenue : une seule fenêtre pour tout, où la caméra est déplacée le temps du plein écran. Écartées : le plein écran du
 lecteur vidéo (pas pour les images, ni le badge « En direct ») ; une deuxième caméra dans la fenêtre (une connexion de plus à l'imprimante).
 Pendant que la caméra est en plein écran, la page derrière n'est pas redessinée : elle la reprendrait.
+
+## Suite (0.8.6) : passer d'une vue à l'autre
+
+**Pourquoi.** Glisser le doigt en plein écran faisait quitter la page. La personne veut défiler entre le dessin, l'image instantanée et le
+direct, avec les gestes « standard ».
+
+**Ce qu'on voit.** Comme dans une galerie de photos : gauche et droite changent de vue, vers le bas referme. La croix et « retour » referment
+aussi, sans quitter la page. En bas, le nom de chaque vue, à toucher ; sur PC, les flèches. Impression en cours : Dessin, Image instantanée,
+En direct. Impression finie : Dessin, Photo de fin. Une seule vue : pas de boutons. Les gestes suivent l'écran, même si l'image est tournée.
+
+**Comment.** Une étape est ajoutée à l'historique du navigateur à l'ouverture, retirée à la fermeture. Les deux vues de la caméra partagent la
+même caméra : « En direct » la lance, « Image instantanée » l'arrête. Depuis l'accueil, elle est créée en y arrivant et s'arrête à la fermeture.

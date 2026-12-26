@@ -1,4 +1,4 @@
-> **Version d'essai (0.8.4-beta.1).** Ce module bêta est indépendant de « Gestion filaments » :
+> **Version d'essai (0.8.7-beta.1).** Ce module bêta est indépendant de « Gestion filaments » :
 > ses données sont séparées et il peut tourner en même temps. Pour essayer avec vos bobines :
 > **Paramètres > Données du module normal > Copier les données dans la bêta**.
 > Ce que vous faites dans la bêta ne touche jamais le module normal, et n'y passe pas tout seul :
@@ -80,7 +80,9 @@ seulement comment est la pièce. Ce que chaque imprimante donne :
   Pendant le direct, un compteur avance avec la vidéo ; si elle se fige, « Image arrêtée » s'affiche et la connexion reprend seule. Ce que Home Assistant n'a pas n'est pas affiché : pour l'image, l'imprimante a parfois besoin d'une clé USB ou
   d'une carte ; pour la caméra d'une X1, H2, P2S ou X2D, activez dans l'imprimante l'accès à la vidéo sur le réseau local
   (« LAN Mode Liveview »).
-- **Plein écran** : touchez l'image du modèle ou la photo de fin, ou l'icône dans le coin de la caméra. La croix referme. Sur un
+- **Plein écran** : touchez l'image du modèle ou la photo de fin, ou l'icône dans le coin de la caméra. Glissez à gauche ou à
+  droite pour passer d'une vue à l'autre (dessin, image instantanée, direct ; photo de fin pour une impression finie), ou touchez son
+  nom en bas ; sur PC, les flèches du clavier. Pour sortir : la croix, glisser vers le bas, ou « retour » du téléphone. Sur un
   téléphone tenu droit, une image en largeur est tournée : couchez le téléphone. Sur iPhone, l'image remplit l'application
   plutôt que l'écran entier.
 - **Photo de fin** (Bambu Lab, avec ha-bambulab) : dès que l'impression finit ou s'arrête, l'application garde ce que montre la caméra.

@@ -1,11 +1,20 @@
 # Journal des modifications
 
-## 0.8.5-beta.2
+## 0.8.7-beta.1
 
 - Images des impressions : la bêta reprend toute seule celles du module normal, qui priment sur les siennes. S'il n'y en a pas, rien
-  n'est affiché.
-- Notes des impressions : reprises aussi, seulement là où vous n'avez rien écrit.
-- Le module normal est seulement lu, et doit être démarré. Bobines, grammes et résultats restent séparés.
+  n'est affiché. Ses notes sont reprises aussi, seulement là où vous n'avez rien écrit.
+- Données : après une première copie, la bêta se remet à jour chaque nuit avec celles du module normal.
+- Si ce n'est pas sûr, par exemple si vous avez saisi quelque chose dans la bêta, l'accueil demande avant de remplacer. « Garder la
+  bêta » arrête cette copie ; elle se remet dans Paramètres > Données du module normal.
+- Le module normal est seulement lu, et doit être démarré.
+
+## 0.8.6-beta.1
+
+- Plein écran, comme dans une galerie de photos : glissez à gauche ou à droite pour passer du dessin à l'image instantanée, puis au
+  direct. Les boutons du bas font la même chose. Pour une impression finie : le dessin et la photo de fin.
+- Pour sortir : la croix, glisser vers le bas, ou « retour » du téléphone. « Retour » ne fait plus quitter la page.
+- Depuis l'accueil aussi, le plein écran mène à la caméra. Elle n'est demandée à l'imprimante que lorsque vous y arrivez.
 
 ## 0.8.5-beta.1
 

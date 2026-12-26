@@ -81,8 +81,8 @@ function historyRow(p, several, refresh, marked, open = false) {
       p.status === "ignoree" ? null : h("span", { class: "print-figures num" }, h("strong", {}, grams(p.removed_g)),
         h("span", { class: "muted" }, p.cost_cents === null ? "prix inconnu" : chf(p.cost_cents)))),
     own.text,
-    openPicture(p.picture, printText(p), true),
-    endPhoto(p.photo, printText(p)),
+    openPicture(p.picture, printText(p), { large: true, photo: p.photo }),
+    endPhoto(p.photo, printText(p), { model: p.picture }),
     figureList(usedItems(p.conditions, p.start, p.minutes)),
     h("ul", { class: "list" }, (used.length ? used : p.lines).map((l) => h("li", { class: "row" },
       h("span", { class: "row-main" }, l.spool_id ? h("a", { class: "row-title", href: `#/bobine/${l.spool_id}` }, l.label)
