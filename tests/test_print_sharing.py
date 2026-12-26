@@ -243,6 +243,70 @@ def test_print_deleted_during_the_download(two, monkeypatch):
     assert share(here) == 0 and not list((here.folder / "prints").glob("*.png"))
 
 
+def test_replaced_picture_has_a_new_address(two):
+    """Le navigateur garde une image une semaine : à la même adresse, il montrerait encore l'ancienne."""
+    here, other = two
+    here.add(ago(hours=2), picture=BLUE)
+    other.add(ago(hours=2), picture=RED)
+    address = lambda: here.client.get("/api/prints/history").json()["prints"][0]["picture"]
+    old = address()
+    assert address() == old
+    share(here)
+    assert address() != old
+
+
+def test_a_longer_rule_does_not_bring_erased_pictures_back(two):
+    here, other = two
+    i = here.add(ago(days=70))
+    other.add(ago(days=70), picture=RED)
+    here.db("INSERT INTO settings(key, value) VALUES ('print_pictures_keep', 'mois-1')")
+    share(here)
+    here.db("UPDATE settings SET value = 'mois-12' WHERE key = 'print_pictures_keep'")
+    assert share(here) == 0 and here.color(i) is None
+
+
+def test_full_storage_downloads_nothing(two, monkeypatch):
+    here, other = two
+    monkeypatch.setitem(print_pictures.RULES, "mo-10", ("mo", 0.05))
+    here.db("INSERT INTO settings(key, value) VALUES ('print_pictures_keep', 'mo-10')")
+    here.add(ago(hours=2))
+    other.add(ago(hours=2), picture=RED)
+    assert share(here) == 0 and not [u for u in here.asked if "/picture" in u]
+
+
+def test_picture_damaged_for_good_is_asked_once(two, monkeypatch):
+    here, other = two
+    here.add(ago(days=9))
+    j = other.add(ago(days=9), picture=RED)
+    file, = (other.folder / "prints").glob(f"{j}-*.png")
+    file.write_bytes(b"abc")
+    share(here)
+    here.asked.clear()
+    share(here)
+    assert here.asked == []
+
+
+def test_pages_that_never_end_are_given_up(two, monkeypatch):
+    here, _ = two
+    here.add(ago(days=2))
+    page = b'{"pending": [], "recent": [], "more": true, "prints": [{"id": 5, "ended_at": "2099-01-01T00:00:00"}]}'
+    monkeypatch.setattr(print_sharing, "_read", lambda url, limit: page)
+    assert share(here) == 0
+
+
+def test_one_odd_print_does_not_block_the_others(two, monkeypatch):
+    here, other = two
+    i = here.add(ago(hours=2))
+    other.add(ago(hours=2), picture=RED)
+    real = print_sharing._read
+
+    def read(url, limit):
+        out = real(url, limit)
+        return out.replace(b'"prints":[', b'"prints":[{"id":1,"manual":false,"ended_at":"2026-12-01T10:00:00+01:00"},{},') if "history" in url else out
+    monkeypatch.setattr(print_sharing, "_read", read)
+    assert share(here) == 1 and here.color(i) == RED
+
+
 def note(module, i, text, score):
     assert module.client.put(f"/api/prints/{i}/note", json={"note": text, "score": score}).status_code == 200
 

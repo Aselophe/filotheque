@@ -20,8 +20,9 @@ from . import notify
 
 KEPT = 30  # dernières impressions dont l'image est gardée même si leurs bobines sont finies
 RESTORED = "restauration"  # fichier vide, daté de la dernière sauvegarde restaurée
-CLEARED = "videes"  # date du dernier « Vider » : les images d'avant ne reviennent pas de l'autre module (voir print_sharing)
+CLEARED = "images-videes"  # à côté de la base : date du dernier « Vider » : les images d'avant ne reviennent pas de l'autre module (voir print_sharing)
 LOST_KEPT_S = 30 * 86400  # après une restauration : le temps de revenir en arrière et de retrouver ces images
+COMING = 100 * 1024  # place comptée pour une image à venir
 MOST = 300  # impressions dont les images sont gardées, en plus de celles à valider : une cinquantaine de Mo au plus
 PICTURE_SIDE = 256
 CAMERA_SIDE = 1280
@@ -46,8 +47,16 @@ def print_file(data_dir: Path, p) -> Path:
     return _dir(data_dir) / f"{p['id']}-{_digits(p)}.png"
 
 
+def _url(f: Path, p, what: str) -> str | None:
+    """Adresse avec la date du fichier : le navigateur garde l'image, et celle de l'autre module peut la remplacer."""
+    try:
+        return f"api/prints/{p['id']}/{what}?v={_digits(p)}-{f.stat().st_mtime_ns}"
+    except FileNotFoundError:
+        return None
+
+
 def print_url(data_dir: Path, p) -> str | None:
-    return f"api/prints/{p['id']}/picture?v={_digits(p)}" if print_file(data_dir, p).is_file() else None
+    return _url(print_file(data_dir, p), p, "picture")
 
 
 def photo_file(data_dir: Path, p) -> Path:
@@ -56,7 +65,7 @@ def photo_file(data_dir: Path, p) -> Path:
 
 
 def photo_url(data_dir: Path, p) -> str | None:
-    return f"api/prints/{p['id']}/photo?v={_digits(p)}" if photo_file(data_dir, p).is_file() else None
+    return _url(photo_file(data_dir, p), p, "photo")
 
 
 def keep_current(data_dir: Path, printer_id: int, entity: str) -> bool:
@@ -135,7 +144,7 @@ def pictures(conn, data_dir: Path, coming: set[Path] = frozenset()) -> tuple[lis
     spools: dict[int, set[int | None]] = {}
     for l in conn.execute("SELECT print_id, spool_id FROM print_lines"):
         spools.setdefault(l["print_id"], set()).add(l["spool_id"])
-    found = [Picture(f, size(f), n, p["status"] == "attente", p["ended_at"][:10], spools.get(p["id"], set()))
+    found = [Picture(f, size(f) or COMING, n, p["status"] == "attente", p["ended_at"][:10], spools.get(p["id"], set()))
              for n, p in enumerate(conn.execute("SELECT * FROM prints ORDER BY id DESC").fetchall())
              for f in (print_file(data_dir, p), photo_file(data_dir, p)) if f in files]
     return found, files - {p.file for p in found}
@@ -209,15 +218,14 @@ def would_keep(conn, data_dir: Path, files: set[Path]) -> list[Path]:
 def cleared_at(data_dir: Path) -> str:
     """Date du dernier « Vider » ; vide s'il n'y en a pas eu."""
     try:
-        return (_dir(data_dir) / CLEARED).read_text(encoding="utf-8")
+        return (Path(data_dir) / CLEARED).read_text(encoding="utf-8")
     except OSError:
         return ""
 
 
 def clear(conn, data_dir: Path) -> None:
     """Supprime toutes les images, sauf celles des impressions à valider et en cours."""
-    _dir(data_dir).mkdir(parents=True, exist_ok=True)
-    (_dir(data_dir) / CLEARED).write_text(now_at(), encoding="utf-8")
+    (Path(data_dir) / CLEARED).write_text(now_at(), encoding="utf-8")
     found, lost = pictures(conn, data_dir)
     for f in lost | {p.file for p in found if not p.pending}:
         f.unlink(missing_ok=True)

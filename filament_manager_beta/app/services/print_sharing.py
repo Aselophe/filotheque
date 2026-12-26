@@ -6,6 +6,7 @@ Chacun a sa copie, avec sa propre durée de conservation (voir print_pictures) :
 import http.client
 import io
 import json
+import urllib.error
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -67,7 +68,7 @@ def _without_notes(conn, settled: set[str]) -> list:
 def _keep_notes(conn, p, other: dict) -> bool:
     """Note ici le texte et l'évaluation de l'autre, si rien n'est écrit ; faux s'il n'en a pas."""
     note, score = other["note"], other["score"]
-    note = note if isinstance(note, str) and 0 < len(note) <= print_notes.MAX_TEXT else None
+    note = note if note and len(note) <= print_notes.MAX_TEXT else None
     score = score if type(score) is int and 1 <= score <= 10 else None
     if note is None and score is None:
         return False
@@ -89,21 +90,43 @@ def _wanted(conn, data_dir: Path, settled: set[str], first: bool) -> list[tuple]
                 asked[path] = (p, kind)
     if not asked:
         return []
-    return [asked[f] for f in print_pictures.would_keep(conn, data_dir, set(asked))]
+    good = print_pictures.would_keep(conn, data_dir, set(asked))
+    settled |= {f.name for f in asked.keys() - set(good)}  # effacées ici, ou le seront : même si la règle change ensuite
+    return [asked[f] for f in good]
+
+
+def _text(value) -> str | None:
+    """Sans les demi-caractères que la base refuserait."""
+    return value.encode("utf-8", "ignore").decode("utf-8") if isinstance(value, str) else None
+
+
+def _entry(p) -> dict | None:
+    """Une impression de l'autre module ; None si elle est notée à la main ou illisible."""
+    try:
+        at = datetime.fromisoformat(p["ended_at"])
+        if p["manual"] or at.tzinfo is not None:
+            return None
+        return {"id": int(p["id"]), "name": p["name"], "printer": p["printer"], "at": at, "note": _text(p.get("note")), "score": p.get("score"),
+                **{k: bool(p.get(k)) for k in KINDS}}
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
 
 
 def _listed(url: str, oldest: str) -> list[dict]:
     """Impressions de l'autre module, jusqu'à cette date."""
+    oldest = (datetime.fromisoformat(oldest) - timedelta(seconds=SAME_END_S)).strftime("%Y-%m-%dT%H:%M:%S")
     home = json.loads(_read(f"{url}/api/prints", MAX_LIST))
-    found, before = home["pending"] + home["recent"], ""
+    found, last = home["pending"] + home["recent"], None
     while True:
-        page = json.loads(_read(f"{url}/api/prints/history?limit=100{before}", MAX_LIST))
+        page = json.loads(_read(f"{url}/api/prints/history?limit=100" + (f"&before={last}" if last else ""), MAX_LIST))
         found += page["prints"]
         if not page["more"] or page["prints"][-1]["ended_at"] < oldest:
             break
-        before = f"&before={int(page['prints'][-1]['id'])}"
-    return [{"id": int(p["id"]), "name": p["name"], "printer": p["printer"], "at": datetime.fromisoformat(p["ended_at"]),
-             "note": p.get("note"), "score": p.get("score"), **{k: bool(p.get(k)) for k in KINDS}} for p in {p["id"]: p for p in found}.values() if not p["manual"]]
+        end = int(page["prints"][-1]["id"])
+        if last is not None and end >= last:
+            raise ValueError("pages qui n'avancent pas")
+        last = end
+    return list({e["id"]: e for p in found if (e := _entry(p))}.values())
 
 
 def _same(p, others: list[dict]) -> dict | None:
@@ -138,8 +161,20 @@ def _keep(conn, data_dir: Path, p, kind: str, data: bytes, first: bool) -> bool:
             return False
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f"{path.name}.recue")
-        tmp.write_bytes(data)
-        tmp.replace(path)
+        try:
+            tmp.write_bytes(data)
+            tmp.replace(path)
+        finally:
+            tmp.unlink(missing_ok=True)
+    return True
+
+
+def _is_image(data: bytes, form: str) -> bool:
+    try:
+        with Image.open(io.BytesIO(data), formats=[form]) as img:
+            img.load()
+    except print_pictures.NOT_AN_IMAGE:
+        return False
     return True
 
 
@@ -148,13 +183,11 @@ def share(data_dir: Path, url: str | None, first: bool) -> int:
     if url is None:
         return 0
     data_dir, count = Path(data_dir), 0
+    before = _load(data_dir)
+    settled = set(before)
     conn = connect(data_dir)
     try:
-        before = _load(data_dir)
-        settled = set(before)
         wanted, bare = _wanted(conn, data_dir, settled, first), _without_notes(conn, settled)
-        if settled != before:  # tout de suite : l'autre est peut-être arrêté
-            _save(data_dir, settled)
         if not wanted and not bare:
             return 0
         try:
@@ -175,18 +208,22 @@ def share(data_dir: Path, url: str | None, first: bool) -> int:
                 continue
             try:
                 data = _read(f"{url}/api/prints/{other['id']}/{kind}", MAX_IMAGE)
-                with Image.open(io.BytesIO(data), formats=[form]) as img:
-                    img.load()
-            except (http.client.HTTPException, *print_pictures.NOT_AN_IMAGE):
+            except (urllib.error.HTTPError, ValueError):
+                data = b""  # effacée entre-temps, ou trop grosse
+            except (OSError, http.client.HTTPException):  # arrêté en route : la suite au prochain tour
+                break
+            if not _is_image(data, form):
+                if p["ended_at"] < _ago(LATE):
+                    settled.add(file(data_dir, p).name)
                 continue
             if _keep(conn, data_dir, p, kind, data, first):
                 settled.add(file(data_dir, p).name)
                 count += 1
-        prints = conn.execute("SELECT * FROM prints").fetchall()
-        here = {file(data_dir, p).name for p in prints for file, _ in KINDS.values()} | {_notes_name(p) for p in prints}
-        _save(data_dir, settled & here)
         if count:
-            print_pictures.clean(conn, data_dir)
+            with data_lock:
+                print_pictures.clean(conn, data_dir)
         return count
     finally:
         conn.close()
+        if settled != before:
+            _save(data_dir, settled)
