@@ -1604,6 +1604,39 @@ try {
     assert.ok((await names()).includes("Marque du normal"));
   });
 
+  if (existsSync(join(ROOT, ADDON, "app/static/js/normal-copy.js"))) step("(be2) copie de chaque nuit : l'accueil demande, et l'interrupteur la remet", async () => {
+    const url = "**/api/backup/normal/auto";
+    let state = { on: true, copied_at: `${YEAR}-12-20T03:00:00`, ask: "saisies" };
+    await page.route(url, async (route) => {
+      if (route.request().method() === "PUT") state = { ...state, ...route.request().postDataJSON(), ask: null };
+      await route.fulfill({ json: state });
+    });
+    try {
+      await open("/");
+      const card = page.locator("section.card", { has: page.locator("h2", { hasText: "Données du module normal" }) });
+      await card.getByText(/Vous avez saisi des choses dans la bêta/).waitFor();
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, "copie-nuit-accueil-390.png") });
+      await card.getByRole("button", { name: "Remplacer" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Remplacer" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Oui, remplacer" }).click(); // sauvegarde du dossier partagé, voir (be)
+      await page.getByText("Données copiées").waitFor();
+      await card.getByRole("button", { name: "Garder la bêta" }).click();
+      await page.getByText(/La copie de chaque nuit est arrêtée/).waitFor();
+      await card.waitFor({ state: "detached" });
+      assert.equal(state.on, false);
+      await open("/parametres?ouvrir=donnees-du-module-normal");
+      await page.getByText(`Dernière copie : 20.12.${YEAR} 03:00`).waitFor();
+      const box = page.getByLabel("Recopier chaque nuit");
+      assert.equal(await box.isChecked(), false);
+      await box.check();
+      await page.getByText("Paramètres enregistrés").waitFor();
+      assert.equal(state.on, true);
+      if (SHOTS) await page.screenshot({ path: join(SHOTS, "copie-nuit-parametres-390.png") });
+    } finally {
+      await page.unroute(url);
+    }
+  });
+
   step("(bf) alertes : sans Home Assistant, le choix reste possible et la page le dit", async () => {
     await open("/parametres?ouvrir=alertes-de-stock");
     const card = page.locator("section.card", { has: page.locator("h2", { hasText: "Alertes de stock" }) });

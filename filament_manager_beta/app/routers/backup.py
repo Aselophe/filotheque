@@ -10,12 +10,13 @@ from pathlib import Path
 
 from fastapi import APIRouter, File, Request, UploadFile
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 from starlette.background import BackgroundTask
 
 from ..db import FIRST_PRINTER, connect
-from ..errors import Invalid, NotFound
+from ..errors import Conflict, Invalid, NotFound
 from ..locations import DEFAULT_SETTINGS, DEFAULT_TABLES, all_locations, beyond_normal
-from ..services import auto_backup, normal_module, print_pictures
+from ..services import auto_backup, normal_copy, normal_module, print_pictures
 from ..services.auto_backup import data_lock
 from ..services.print_retention import HISTORY_KEY
 from ..services.prints import STATE_FILE
@@ -179,9 +180,17 @@ def _put_back(conn: sqlite3.Connection, places) -> None:
             conn.execute("UPDATE spools SET location = ? WHERE id = ? AND location = 'STOCK'", (code, int(spool_id)))
 
 
-def _replace_data(conn: sqlite3.Connection, tables: dict, names: list[str], places: dict) -> None:
+def _version(conn: sqlite3.Connection) -> int:
+    """Change quand une autre connexion a écrit dans la base."""
+    return conn.execute("PRAGMA data_version").fetchone()[0]
+
+
+def _replace_data(conn: sqlite3.Connection, tables: dict, names: list[str], places: dict, seen: int | None = None) -> None:
+    """`seen` : état de la base (voir _version) ; si autre chose y a écrit depuis, rien n'est remplacé."""
     conn.execute("BEGIN IMMEDIATE")
     try:
+        if seen is not None and seen != _version(conn):
+            raise Conflict("Quelque chose a été enregistré pendant la copie")
         here = [[dict(r) for r in conn.execute(f"SELECT * FROM {t}")] for t in ("printers", "printer_places")]
         conn.execute("PRAGMA defer_foreign_keys = ON")
         for t in names:
@@ -226,11 +235,12 @@ def _swap_photos(data_dir: Path, new_dir: Path) -> None:
     shutil.rmtree(old, ignore_errors=True)
 
 
-def restore_archive(data_dir: Path, archive: Path, keep: tuple[str, ...] = ()) -> dict:
+def restore_archive(data_dir: Path, archive: Path, keep: tuple[str, ...] = (), replaces: str | None = "") -> dict:
     """Remplace toutes les données par celles de `archive` (validée d'abord, copie de sécurité ensuite).
-    `keep` : réglages actuels conservés, en plus de INSTALL_SETTINGS quand l'archive ne les contient pas."""
+    `keep` : réglages actuels conservés, en plus de INSTALL_SETTINGS quand l'archive ne les contient pas.
+    `replaces` : copie de chaque nuit (voir services/normal_copy) ; copie de sécurité de la précédente, ou None, que la nouvelle remplace."""
     with data_lock:
-        return _restore(Path(data_dir), archive, keep)
+        return _restore(Path(data_dir), archive, keep, replaces)
 
 
 def _write_safety_copy(conn: sqlite3.Connection, data_dir: Path) -> Path:
@@ -255,7 +265,7 @@ def keep_safety_copy(conn: sqlite3.Connection, data_dir: Path) -> None:
     _prune_safety_copies(_write_safety_copy(conn, Path(data_dir)).parent)
 
 
-def _restore(data_dir: Path, archive: Path, keep: tuple[str, ...]) -> dict:
+def _restore(data_dir: Path, archive: Path, keep: tuple[str, ...], replaces: str | None) -> dict:
     work = Path(tempfile.mkdtemp(prefix="import-", dir=data_dir))
     conn = connect(data_dir)
     try:
@@ -271,11 +281,12 @@ def _restore(data_dir: Path, archive: Path, keep: tuple[str, ...]) -> dict:
             payload = _validate(zf, names)
             tables = payload["tables"]
             _keep_settings(conn, tables, keep)
+            seen = _version(conn) if replaces != "" else None  # copie de nuit : personne n'a confirmé
             # Validation terminée : seulement maintenant on écrit quelque chose.
             safety = _write_safety_copy(conn, data_dir)
             try:
                 _extract_photos(zf, [r["filename"] for r in tables["photos"]], work / "photos")
-                _replace_data(conn, tables, names, payload.get("places"))
+                _replace_data(conn, tables, names, payload.get("places"), seen)
             except BaseException:  # rien n'a été remplacé : cette copie ne doit pas en chasser une utile
                 safety.unlink(missing_ok=True)
                 raise
@@ -283,8 +294,10 @@ def _restore(data_dir: Path, archive: Path, keep: tuple[str, ...]) -> dict:
         # cet échange, la base est neuve mais le dossier photos est l'ancien (la copie de
         # sécurité permet de revenir en arrière).
         _swap_photos(data_dir, work / "photos")
-        print_pictures.restored(data_dir)
+        print_pictures.restored(data_dir, again=replaces != "")
         (data_dir / STATE_FILE).unlink(missing_ok=True)  # impression en cours : ses bobines ne sont peut-être plus les mêmes
+        if replaces and SAFETY_NAME.fullmatch(replaces):
+            (safety.parent / replaces).unlink(missing_ok=True)
         _prune_safety_copies(safety.parent)
     finally:
         conn.close()
@@ -411,7 +424,21 @@ def copy_normal(request: Request):
     """Lit les données du module normal (sans rien y changer) et remplace celles de la bêta."""
     if not normal_module.is_beta(request.app.state.slug):
         raise NotFound("Copie réservée à la bêta")
-    data_dir = Path(request.app.state.data_dir)
-    with tempfile.NamedTemporaryFile(prefix="import-", suffix=".zip", dir=data_dir) as tmp:
-        normal_module.fetch(request.app.state.share_dir, Path(tmp.name), MAX_UPLOAD_BYTES)
-        return restore_archive(data_dir, Path(tmp.name), keep=KEPT_FROM_BETA)
+    return normal_copy.copy(request.app.state.data_dir, request.app.state.share_dir)
+
+
+class NightlyCopy(BaseModel):
+    on: bool
+
+
+@router.get("/normal/auto")
+def nightly_copy(request: Request):
+    """Copie de chaque nuit : { on, copied_at, ask } ; null quand ce module n'est pas la bêta."""
+    return normal_copy.public(request.app.state.data_dir) if normal_module.is_beta(request.app.state.slug) else None
+
+
+@router.put("/normal/auto")
+def choose_nightly_copy(body: NightlyCopy, request: Request):
+    if not normal_module.is_beta(request.app.state.slug):
+        raise NotFound("Copie réservée à la bêta")
+    return normal_copy.switch(request.app.state.data_dir, body.on)

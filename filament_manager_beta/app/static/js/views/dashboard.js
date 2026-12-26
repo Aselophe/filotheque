@@ -13,6 +13,7 @@ import { toCheck } from "../spool-state.js";
 import { warnButton } from "../warnings.js";
 import { printsCard } from "../print-card.js";
 import { livePart } from "../print-live.js";
+import { askCard } from "../normal-copy.js";
 
 /** « À racheter » : seulement s'il y a au moins une alerte déclenchée (Paramètres > Alertes de stock). */
 function restockCard(restock) {
@@ -206,6 +207,7 @@ export async function render(root) {
   const [d, app, prints, now] = await Promise.all([api.get("api/dashboard"), api.get("api/settings"), api.get("api/prints"),
     api.get("api/prints/live")]);
   const printed = await printsCard(prints, () => refreshHome());
+  const ask = app.beta ? await askCard(() => refreshHome()) : null;
   const live = livePart(root, now, prints, () => refreshHome());
   seenAt = live.seen;
   // une section par AMS, puis les bobines posées sur les imprimantes (Paramètres > Mon installation)
@@ -229,6 +231,7 @@ export async function render(root) {
       h("a", { class: "quick quick-print" }, icon("impressions"), "Impression"), // adresse : voir print-live.js
       h("a", { class: "quick", href: "#/commande/nouvelle" }, icon("commandes"), "Commande"),
       h("a", { class: "quick", href: "#/compta" }, icon("compta"), "Compta")),
+    ...(ask ? [ask] : []),
     ...(d.has_spools ? [] : [firstStepsCard()]),
     live.el,
     ...(printed ? [printed] : []),

@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 0.8.7-beta.1
+
+- Images des impressions : la bêta reprend toute seule celles du module normal, qui priment sur les siennes. S'il n'y en a pas, rien
+  n'est affiché. Ses notes sont reprises aussi, seulement là où vous n'avez rien écrit.
+- Données : après une première copie, la bêta se remet à jour chaque nuit avec celles du module normal.
+- Si ce n'est pas sûr, par exemple si vous avez saisi quelque chose dans la bêta, l'accueil demande avant de remplacer. « Garder la
+  bêta » arrête cette copie ; elle se remet dans Paramètres > Données du module normal.
+- Le module normal est seulement lu, et doit être démarré.
+
 ## 0.8.6-beta.1
 
 - Plein écran, comme dans une galerie de photos : glissez à gauche ou à droite pour passer du dessin à l'image instantanée, puis au
