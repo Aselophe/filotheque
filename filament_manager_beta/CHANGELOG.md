@@ -1,6 +1,6 @@
 # Journal des modifications
 
-## 0.8.7-beta.1
+## 0.8.8-beta.1
 
 - Fenêtres : une croix en haut à droite. Toucher à côté ferme aussi la fenêtre, sauf si vous y avez saisi quelque chose. « Retour » du
   téléphone ferme la fenêtre sans quitter la page.
@@ -10,6 +10,15 @@
 - Toucher la rubrique déjà affichée remonte en haut de la page. Les pages « Nouvelle bobine », « Nouveau filament » et « Nouvelle
   commande » ont un lien de retour, et « Annuler » vous ramène d'où vous venez.
 - Commandes : le fournisseur d'abord, la date en dessous. « Reçue → ranger… » s'appelle « Marquer comme reçue ».
+
+## 0.8.7-beta.1
+
+- Images des impressions : la bêta reprend toute seule celles du module normal, qui priment sur les siennes. S'il n'y en a pas, rien
+  n'est affiché. Ses notes sont reprises aussi, seulement là où vous n'avez rien écrit.
+- Données : après une première copie, la bêta se remet à jour chaque nuit avec celles du module normal.
+- Si ce n'est pas sûr, par exemple si vous avez saisi quelque chose dans la bêta, l'accueil demande avant de remplacer. « Garder la
+  bêta » arrête cette copie ; elle se remet dans Paramètres > Données du module normal.
+- Le module normal est seulement lu, et doit être démarré.
 
 ## 0.8.6-beta.1
 

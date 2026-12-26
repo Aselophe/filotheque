@@ -4,7 +4,7 @@ import logging
 import os
 import re
 from contextlib import asynccontextmanager, suppress
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI
@@ -15,7 +15,7 @@ from .db import connect
 from .errors import register_error_handlers
 from .services.auto_backup import run_auto_backup
 from .services.notify import notify_alerts
-from .services import print_retention
+from .services import normal_copy, normal_module, print_retention, print_sharing
 from .services.prints import watch_prints
 from .routers import alerts, backup, catalog, customers, installation, labels, lines, notifications, orders, photos, printers, prints, settings, spools, stats
 
@@ -37,12 +37,13 @@ def read_slug() -> str:
 AUTO_BACKUP_EVERY_S = 3600
 ALERTS_EVERY_S = 300
 PRINTS_EVERY_S = 30
+SHARING_EVERY_S = 600
 log = logging.getLogger(__name__)
 
 
 async def _auto_backup_loop(app: FastAPI) -> None:
     """Au démarrage puis toutes les heures : sauvegarde du jour là où elle manque (voir services/auto_backup),
-    puis impressions et images trop anciennes (voir services/print_retention)."""
+    puis impressions et images trop anciennes (voir services/print_retention), et dans la bêta, copie du module normal."""
     while True:
         try:
             await asyncio.to_thread(run_auto_backup, app.state.data_dir, app.state.share_dir, date.today())
@@ -52,6 +53,11 @@ async def _auto_backup_loop(app: FastAPI) -> None:
             await asyncio.to_thread(print_retention.apply, app.state.data_dir)
         except Exception:
             log.exception("Impressions : échec du nettoyage")
+        if normal_module.is_beta(app.state.slug):
+            try:
+                await asyncio.to_thread(normal_copy.nightly, app.state.data_dir, datetime.now())
+            except Exception:
+                log.exception("Copie du module normal : échec")
         await asyncio.sleep(AUTO_BACKUP_EVERY_S)
 
 
@@ -75,13 +81,24 @@ async def _prints_loop(app: FastAPI) -> None:
             log.exception("Suivi des impressions : échec de la vérification")
 
 
+async def _sharing_loop(app: FastAPI) -> None:
+    """Toutes les dix minutes : images et notes des impressions de l'autre module, normal ou bêta (voir services/print_sharing)."""
+    while True:
+        try:
+            await asyncio.to_thread(print_sharing.share, app.state.data_dir, normal_module.other_address(app.state.slug),
+                                    normal_module.is_beta(app.state.slug))
+        except Exception:  # la tâche ne doit jamais s'arrêter
+            log.exception("Images et notes de l'autre module : échec")
+        await asyncio.sleep(SHARING_EVERY_S)
+
+
 def create_app(data_dir: Path, share_dir: Path | None = None, schedule: bool = False) -> FastAPI:
     """`share_dir` : dossier de l'add-on dans le dossier partagé de Home Assistant (None : aucun) ;
     `schedule` : lance la sauvegarde automatique, l'annonce des alertes et le suivi des impressions (désactivés dans les tests)."""
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         connect(app.state.data_dir).close()  # crée le schéma avant la première requête
-        tasks = [asyncio.create_task(loop(app)) for loop in (_auto_backup_loop, _alerts_loop, _prints_loop)] if schedule else []
+        tasks = [asyncio.create_task(loop(app)) for loop in (_auto_backup_loop, _alerts_loop, _prints_loop, _sharing_loop)] if schedule else []
         yield
         for task in tasks:
             task.cancel()
@@ -131,6 +148,8 @@ def create_app(data_dir: Path, share_dir: Path | None = None, schedule: bool = F
         response = await call_next(request)
         if not request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-cache"
+        elif response.status_code < 400 and normal_module.is_beta(app.state.slug):
+            await asyncio.to_thread(normal_copy.entered, app.state.data_dir, request.method, request.url.path)
         return response
 
     return app

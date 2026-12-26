@@ -1113,6 +1113,24 @@ export const EN = {
     "Are you sure? What you entered in the beta will be replaced. The normal add-on is not changed.",
   "Données copiées": "Data copied",
   "Copier les données dans la bêta": "Copy the data into the beta",
+  "La bêta peut reprendre vos bobines du module normal, puis rester à jour chaque nuit.":
+    "The beta can take your spools from the normal add-on, then stay up to date every night.",
+  "Vous avez saisi des choses dans la bêta depuis la dernière copie. Les remplacer par les données du module normal ?":
+    "You have entered things in the beta since the last copy. Replace them with the normal add-on's data?",
+  "La bêta a suivi des impressions que le module normal n'a pas. Remplacer quand même les données de la bêta ?":
+    "The beta followed prints that the normal add-on does not have. Replace the beta's data anyway?",
+  "Le module normal a beaucoup moins de bobines que la bêta. Vérifiez-le avant de remplacer les données de la bêta.":
+    "The normal add-on has far fewer spools than the beta. Check it before replacing the beta's data.",
+  "Remplacer": "Replace",
+  "Oui, remplacer": "Yes, replace",
+  "Garder la bêta": "Keep the beta",
+  "La copie de chaque nuit est arrêtée. Pour la remettre : Paramètres > Données du module normal.":
+    "The nightly copy is off. To turn it back on: Settings > Data from the normal add-on.",
+  "Recopier chaque nuit": "Copy again every night",
+  "Si vous avez saisi quelque chose dans la bêta, l'accueil vous demande avant de le remplacer.":
+    "If you entered something in the beta, the home page asks before replacing it.",
+  "Dernière copie : {0}": "Last copy: {0}",
+  "Aucune copie pour l'instant.": "No copy yet.",
 
   // Paramètres : à quoi sert chaque section
   "La langue, les couleurs et le mode clair ou sombre de l'application.":
