@@ -507,7 +507,6 @@ export const EN = {
   "Supprimer le filament « {0} » ? Ses codes-barres et ses réglages d'impression seront aussi supprimés.":
     "Delete filament \"{0}\"? Its barcodes and the print settings of this filament will also be deleted.",
   "Filament supprimé": "Filament deleted",
-  "Supprimer le filament": "Delete filament",
 
   // ---------- Réglages par gamme ----------
   "Touchez un filament pour noter ses températures et ses réglages. Ils valent pour toutes ses couleurs ; une couleur peut aussi avoir les siens.":
@@ -607,7 +606,6 @@ export const EN = {
   " Ses {0} bobines sont conservées, détachées de la commande.{1}": " Its {0} spools are kept, detached from the order.{1}",
   "Supprimer cette commande ?{0}": "Delete this order?{0}",
   "Commande supprimée": "Order deleted",
-  "Supprimer la commande": "Delete order",
   "Partielle {0}/{1}": "Partial {0}/{1}",
   "Pas livrée": "Not delivered",
   "Nombre reçu": "Number received",

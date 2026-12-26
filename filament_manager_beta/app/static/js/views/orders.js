@@ -274,14 +274,14 @@ async function renderNew(root) {
 
 async function renderOrder(root, id) {
   async function draw() {
-    const [o, suppliers] = await Promise.all([api.get(`api/orders/${id}`), api.get("api/suppliers")]);
+    const o = await api.get(`api/orders/${id}`);
     root.replaceChildren(
       backLink("#/commandes", "Commandes"),
       h("div", { class: "page-head" },
         h("div", {}, h("h1", {}, orderTitle(o)),
           h("p", { class: "muted" }, [o.supplier || "Sans fournisseur", o.order_number ? `n° ${o.order_number}` : null]
             .filter(Boolean).join(" · "))),
-        editButton(() => editOrder(o, suppliers, reload))),
+        editButton(() => editOrder(o, reload))),
       ...[deliveryCard(o), // null sans lien, contact ni colis (replaceChildren écrirait « null »)
         summaryCard(o),
         spoolsCard(o, reload)].filter(Boolean));
@@ -412,7 +412,9 @@ function receiveBox(o, reload) {
     h("div", { class: "actions wrap" }, receive));
 }
 
-async function editOrder(o, suppliers, reload) {
+async function editOrder(o, reload) {
+  const suppliers = await attempt(() => api.get("api/suppliers"));
+  if (!suppliers) return;
   const form = orderForm(o, suppliers);
   let removed = false;
   const saved = await formModal("Modifier la commande", form.el, () => form.submit((body) => api.put(`api/orders/${o.id}`, body)), "Enregistrer", { wide: true,

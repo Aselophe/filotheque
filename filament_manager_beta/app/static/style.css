@@ -302,7 +302,7 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; min-hei
 .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .modal-head h2 { margin: 0; }
 .modal-close { margin: -6px -8px -6px 0; background: var(--bar-bg); width: 40px; height: 40px; }
-.modal.wide { width: min(94vw, 760px); }
+@media (min-width: 700px) { .modal.wide { width: min(94vw, 760px); } }
 .modal .actions .remove { margin-right: auto; }
 
 /* ---------- Tableau de bord ---------- */
@@ -1518,10 +1518,12 @@ form + h3, .actions + .hint, .actions + .period-dates, .actions + form, .actions
 .btn.edit .icon { width: 18px; height: 18px; }
 /* Long formulaire dans une fenêtre : la croix et « Enregistrer » restent visibles pendant qu'on fait défiler */
 .modal.wide .modal-head { position: sticky; top: -20px; z-index: 2; margin: -8px -20px 8px; padding: 8px 20px; background: var(--surface); }
-.modal.wide form > .actions { position: sticky; bottom: -20px; z-index: 2; margin: 12px -20px -20px; padding: 12px 20px; background: var(--surface);
+.modal-foot { margin-top: 12px; }
+.modal.wide .modal-foot { position: sticky; bottom: -20px; z-index: 2; margin: 12px -20px -20px; padding: 12px 20px; background: var(--surface);
   border-top: 1px solid var(--border); }
 @media (max-width: 699px) {
-  .modal.wide form > .actions { bottom: calc(-20px - env(safe-area-inset-bottom)); margin-bottom: calc(-20px - env(safe-area-inset-bottom));
+  .modal.wide .modal-foot { bottom: calc(-20px - env(safe-area-inset-bottom)); margin-bottom: calc(-20px - env(safe-area-inset-bottom));
     padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 420px) { .modal .actions:has(.remove) .btn { padding: 0 12px; } }
+.modal-foot .actions { flex-wrap: wrap; margin-top: 0; }
+@media (max-width: 420px) { .modal .actions:has(.remove) { gap: 6px; } .modal .actions:has(.remove) .btn { padding: 0 11px; } }

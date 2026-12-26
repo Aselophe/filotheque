@@ -3742,6 +3742,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       await dlg.getByRole("button", { name: "Fermer" }).click();
       await dlg.waitFor({ state: "detached" });
     });
+    const settled = (dlg) => dlg.evaluate((d) => Promise.all(d.getAnimations().map((x) => x.finished))); // fenêtre arrivée à sa place
     step("(fd) fiches : « Modifier » en haut ouvre une fenêtre, l'erreur s'y affiche, l'enregistrement met la fiche à jour", async () => {
       const f = await api("POST", "api/filaments", { brand_id: poly.id, model: "Standard", material_id: pla.id, color_name: "Rose", color_hex: "#E91E63" });
       const s = await api("POST", "api/spools", { filament_id: f.id, purchase_date: `${YEAR}-01-01` });
@@ -3754,6 +3755,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
         const dlg = page.getByRole("dialog", { name: title });
         await dlg.getByLabel("Note", { exact: true }).evaluate((el) => { for (let d = el.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; });
         await dlg.getByLabel("Note", { exact: true }).fill(`note de ${title}`);
+        await settled(dlg);
         for (const name of ["Fermer", "Enregistrer"]) { // toujours visibles, même dans un long formulaire
           const box = await dlg.getByRole("button", { name, exact: true }).boundingBox();
           assert.ok(box.y >= 0 && box.y + box.height <= 844, `${title} : « ${name} » visible`);
@@ -3770,12 +3772,62 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       const dlg = page.getByRole("dialog", { name: "Modifier le filament" });
       await dlg.getByLabel("Nom de la couleur").fill("");
       await dlg.getByRole("button", { name: "Enregistrer", exact: true }).click();
-      await dlg.getByText("Indiquez le nom de la couleur").waitFor();
+      const said = await dlg.getByText("Indiquez le nom de la couleur").boundingBox();
+      assert.ok(said.y >= 0 && said.y + said.height <= 844, "erreur visible sans faire défiler");
       await page.keyboard.press("Escape");
       await dlg.waitFor({ state: "detached" });
       await api("DELETE", `api/spools/${s.id}`);
-      await api("DELETE", `api/filaments/${f.id}`);
-      await api("DELETE", `api/orders/${o.id}`);
+      // supprimer : dans la même fenêtre, double confirmation, puis la liste ; tout tient sur un petit écran
+      await page.setViewportSize({ width: 320, height: 640 });
+      try {
+        for (const [hash, list] of [[`/reference/${f.id}`, "/references"], [`/commande/${o.id}`, "/commandes"]]) {
+          await open(hash);
+          await page.getByRole("button", { name: "Modifier", exact: true }).first().click();
+          const remove = dlg.or(page.getByRole("dialog", { name: "Modifier la commande" })).getByRole("button", { name: "Supprimer", exact: true });
+          await settled(page.locator("dialog[open]"));
+          const box = await remove.boundingBox();
+          assert.ok(box.x >= 0 && box.x + box.width <= 320, `${hash} : « Supprimer » entier`);
+          await remove.click();
+          await page.getByRole("dialog", { name: "Confirmation" }).getByRole("button", { name: "Supprimer" }).click();
+          await page.getByRole("dialog", { name: "Dernière vérification" }).getByRole("button", { name: "Oui, supprimer" }).click();
+          await page.waitForURL(`**/#${list}`);
+          assert.equal(await page.locator("dialog[open]").count(), 0);
+          await page.waitForTimeout(150);
+          assert.ok(page.url().endsWith(`#${list}`)); // pas de retour en arrière
+        }
+      } finally { await page.setViewportSize({ width: 390, height: 844 }); }
+      assert.ok(!(await api("GET", "api/filaments")).some((x) => x.id === f.id));
+      assert.ok(!(await api("GET", "api/orders")).some((x) => x.id === o.id));
+    });
+    step("(fg) « Noter une impression » depuis l'accueil : « retour » ferme la fenêtre ; une note choisie n'est pas perdue en touchant à côté", async () => {
+      await open("/impressions?noter=1");
+      const dlg = page.getByRole("dialog", { name: "Noter une impression" });
+      await dlg.waitFor();
+      await page.goBack();
+      await dlg.waitFor({ state: "detached" });
+      assert.ok(page.url().endsWith("#/impressions"));
+      await page.getByRole("button", { name: "Noter une impression" }).click();
+      await dlg.getByRole("button", { name: "Ajouter une bobine" }).click();
+      await page.mouse.click(195, 8);
+      await page.waitForTimeout(100);
+      assert.equal(await dlg.count(), 1);
+      await dlg.getByRole("button", { name: "Fermer" }).click();
+    });
+    step("(fh) fenêtre fermée pendant l'enregistrement : la fiche se met quand même à jour", async () => {
+      const c = await api("POST", "api/customers", { last_name: "Lent" });
+      await open(`/client/${c.id}`);
+      await page.route(`**/api/customers/${c.id}`, async (r) => {
+        if (r.request().method() === "PUT") await new Promise((ok) => setTimeout(ok, 400));
+        await r.continue();
+      });
+      await page.getByRole("button", { name: "Modifier", exact: true }).click();
+      const dlg = page.getByRole("dialog", { name: "Modifier le client" });
+      await dlg.getByLabel("Nom", { exact: true }).fill("Rapide");
+      await dlg.getByRole("button", { name: "Enregistrer", exact: true }).click();
+      await dlg.getByRole("button", { name: "Fermer" }).click();
+      await page.getByRole("heading", { name: "Rapide" }).waitFor();
+      await page.unroute(`**/api/customers/${c.id}`);
+      await api("DELETE", `api/customers/${c.id}`);
     });
     step("(fe) recherche : loupe, croix pour effacer, scanner dans la barre ; une seule ligne d'en-tête sur téléphone", async () => {
       for (const hash of ["/bobines", "/references"]) {

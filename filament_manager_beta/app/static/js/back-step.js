@@ -30,6 +30,7 @@ if (globalThis.window) {
  *  `wait` : le geste qui a fermé recule peut-être déjà de lui-même. */
 export function backStep(close) {
   open.push(close);
+  address = location.href; // a pu changer sans navigation (history.replaceState)
   if (depth < open.length) {
     depth = open.length;
     history.pushState({ depth }, "");

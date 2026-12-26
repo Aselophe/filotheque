@@ -405,13 +405,13 @@ async function renderNew(root, query) {
 
 async function renderFilament(root, id) {
   async function draw() {
-    const [f, settings, nozzles, lists, summaries, alerts, spec] = await Promise.all([
-      api.get(`api/filaments/${id}`), api.get(`api/filaments/${id}/settings`), api.get("api/nozzles"), loadLists(),
+    const [f, settings, nozzles, summaries, alerts, spec] = await Promise.all([
+      api.get(`api/filaments/${id}`), api.get(`api/filaments/${id}/settings`), api.get("api/nozzles"),
       api.get("api/filaments/summary"), api.get("api/stock-alerts"), api.get(`api/filaments/${id}/spec`)]);
     const alert = alerts.find((a) => a.filament_id === id) || null;
     const lineHref = `#/gamme?${new URLSearchParams({ brand_id: f.brand_id, material_id: f.material_id, model: f.model.trim() })}`;
     const warningsCard = await filamentWarningsCard(f, lineHref, reload);
-    const ctx = { f, settings, nozzles, lists, spec, reload };
+    const ctx = { f, settings, nozzles, spec, reload };
     // replaceChildren écrirait « null » pour un bloc absent (pas d'alerte) : on les retire
     root.replaceChildren(...[
       backLink("#/references", "Filaments"),
@@ -558,7 +558,9 @@ async function copySettings(f, nozzle, st, sources, reload) {
   }
 }
 
-async function editFilament({ f, lists, reload }) {
+async function editFilament({ f, reload }) {
+  const lists = await attempt(loadLists); // relues : une marque a pu être ajoutée depuis
+  if (!lists) return;
   const form = filamentForm(f, lists);
   let removed = false;
   const saved = await formModal("Modifier le filament", form.el, () => api.put(`api/filaments/${f.id}`, form.read()), "Enregistrer", { wide: true,

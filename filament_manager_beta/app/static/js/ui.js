@@ -89,6 +89,8 @@ export function modal(title, build, { wide = false } = {}) {
     dlg.addEventListener("cancel", (e) => { if (e.target === dlg) { e.preventDefault(); close(null); } });
     let typed = wide, pressedOutside = false;
     dlg.addEventListener("input", (e) => { if (e.target.type !== "search") typed = true; });
+    // dans un formulaire, un bouton touché (note, client, couleur…) est aussi une saisie
+    dlg.addEventListener("click", (e) => { if (e.target.closest("form button:not(.search-btn)")) typed = true; });
     // un geste commencé dans la fenêtre (texte sélectionné à la souris) et fini à côté ne la ferme pas
     const outside = (e) => {
       const box = dlg.getBoundingClientRect();
@@ -128,10 +130,13 @@ export async function confirmBox(message, okLabel = "Confirmer", danger = false,
 /**
  * Fenêtre contenant un formulaire. `submit()` (asynchrone) enregistre et renvoie le résultat ;
  * une erreur s'affiche dans la fenêtre sans la fermer. Résout avec le résultat (true si aucun),
- * null si l'utilisateur annule. `wide` : long formulaire, qu'un toucher à côté ne ferme jamais. `remove` : { label, run } ajoute un bouton rouge ; `run()` renvoie vrai si c'est fait.
+ * null si l'utilisateur annule. Fermée pendant l'enregistrement, elle résout quand même avec son résultat.
+ * `wide` : long formulaire, qu'un toucher à côté ne ferme jamais. `remove` : { label, run } ajoute un bouton rouge ; `run()` renvoie vrai
+ * si c'est fait.
  */
-export function formModal(title, content, submit, submitLabel = "Enregistrer", { wide = false, remove = null } = {}) {
-  return modal(title, (close) => {
+export async function formModal(title, content, submit, submitLabel = "Enregistrer", { wide = false, remove = null } = {}) {
+  let saving = null;
+  const done = await modal(title, (close) => {
     const err = errorLine();
     const save = h("button", { type: "submit", class: "btn primary" }, submitLabel);
     return h("form", {
@@ -139,9 +144,11 @@ export function formModal(title, content, submit, submitLabel = "Enregistrer", {
         e.preventDefault();
         save.disabled = true;
         try {
-          const result = await submit();
+          saving = submit();
+          const result = await saving;
           close(result ?? true);
         } catch (ex) {
+          if (err.isConnected) saving = null; // sinon : dit plus bas
           err.show(ex.message || String(ex));
         } finally {
           save.disabled = false;
@@ -149,8 +156,7 @@ export function formModal(title, content, submit, submitLabel = "Enregistrer", {
       },
     },
     content,
-    err,
-    h("div", { class: "actions" },
+    h("div", { class: "modal-foot" }, err, h("div", { class: "actions" }, // l'erreur à côté du bouton : toujours visible
       remove ? h("button", { type: "button", class: "btn danger remove", onclick: async () => {
         err.show("");
         try {
@@ -159,8 +165,10 @@ export function formModal(title, content, submit, submitLabel = "Enregistrer", {
           err.show(ex.message || String(ex));
         }
       } }, remove.label) : null,
-      h("button", { type: "button", class: "btn", onclick: () => close(null) }, "Annuler"), save));
+      h("button", { type: "button", class: "btn", onclick: () => close(null) }, "Annuler"), save)));
   }, { wide });
+  if (done !== null || !saving) return done;
+  return (await attempt(async () => (await saving) ?? true)) ?? null;
 }
 
 let fieldSeq = 0;
@@ -210,7 +218,7 @@ export const editButton = (onclick, small = false) => h("button", { type: "butto
 
 /** Zone d'erreur à l'intérieur d'une fenêtre (les messages en bas d'écran seraient masqués). */
 export function errorLine() {
-  const el = h("p", { class: "error-box", hidden: true });
+  const el = h("p", { class: "error-box", role: "alert", hidden: true });
   el.show = (msg) => { el.textContent = nbsp(msg); el.hidden = !msg; };
   return el;
 }

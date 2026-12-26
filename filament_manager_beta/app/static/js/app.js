@@ -119,6 +119,7 @@ function parseHash() {
 }
 
 // Position de défilement de chaque page : retour sur une liste à l'endroit où on l'avait quittée.
+history.scrollRestoration = "manual"; // tenue ici : celle du navigateur ferait sauter la page à la fermeture d'une fenêtre
 const scrollByHash = new Map();
 let shownHash = null;
 

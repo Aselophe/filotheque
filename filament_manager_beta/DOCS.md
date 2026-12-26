@@ -147,7 +147,7 @@ Corriger le restant et ignorer une impression ne comptent pas. Si votre impriman
 ratées : notez-les plutôt à la main.
 
 **Quand vous commandez.** Créez la **commande** (frais de port, douane, taxes, suivi des colis), puis ajoutez-y ses
-bobines. Elles restent « Commandée », hors du stock, jusqu'à leur arrivée : **Tout recevoir**, ou **Reçue → ranger…**
+bobines. Elles restent « Commandée », hors du stock, jusqu'à leur arrivée : **Tout recevoir**, ou **Marquer comme reçue**
 sur une seule. Les frais sont répartis sur les bobines selon leur prix : c'est leur **coût réel**.
 
 **Quand une bobine part.** Sur sa fiche, **Vendre, donner ou jeter** : vendue (avec un client si vous voulez), donnée ou
