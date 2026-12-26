@@ -1,10 +1,10 @@
 // Plein écran des images et de la caméra : une seule fenêtre, où l'on passe d'une vue à l'autre.
+import { backStep } from "./back-step.js";
 import { icon } from "./icons.js";
 import { h } from "./ui.js";
 
 const WIDE = 1.2; // largeur sur hauteur : au-delà, l'image est tournée sur un téléphone tenu droit
 const SWIPE_PX = 50;
-const BACK_MS = 300;
 
 const shown = () => document.querySelector("dialog.viewer[open]");
 
@@ -13,31 +13,6 @@ export const viewerOpen = () => Boolean(shown());
 
 /** Résout à la fermeture du plein écran, ou tout de suite s'il n'y en a pas. */
 export const viewerClosed = () => new Promise((done) => { if (viewerOpen()) shown().addEventListener("close", () => done(), { once: true }); else done(); });
-
-// « retour » d'Android ferme le plein écran, pas la page : une étape de plus dans l'historique du navigateur tant qu'il est ouvert.
-let seq = 0;
-let leaving = false; // retour demandé, pas encore fait
-const mine = (id) => history.state?.viewer === id;
-
-function addStep(id, close) {
-  const add = () => history.pushState({ viewer: id }, "");
-  const onpop = () => {
-    if (leaving) { leaving = false; add(); return; } // celui de la fenêtre d'avant
-    if (!mine(id)) close();
-  };
-  window.addEventListener("popstate", onpop);
-  if (!leaving) add();
-  /** `wait` : le geste qui a fermé recule peut-être déjà de lui-même. */
-  return (wait) => {
-    window.removeEventListener("popstate", onpop);
-    setTimeout(() => {
-      if (!mine(id)) return; // déjà reculé, ou autre page
-      leaving = true;
-      window.addEventListener("popstate", () => { leaving = false; }, { once: true });
-      history.back();
-    }, wait ? BACK_MS : 0);
-  };
-}
 
 /** Glisser à gauche ou à droite change de vue, vers le bas referme, comme dans une galerie de photos. */
 function onSwipe(stage, { step, close }) {
@@ -50,6 +25,7 @@ function onSwipe(stage, { step, close }) {
     from = null;
     if (Math.max(Math.abs(x), Math.abs(y)) < SWIPE_PX) return;
     swiped = true;
+    setTimeout(() => { swiped = false; }); // le clic, s'il y en a un, vient tout de suite
     if (Math.abs(x) > Math.abs(y)) step(x < 0 ? 1 : -1);
     else if (y > 0) close();
   });
@@ -62,7 +38,6 @@ function onSwipe(stage, { step, close }) {
  *  Une vue : { label, create } et, au besoin, `light` : fond clair, `wide` : plus large que haut, `key` : contenu partagé avec une
  *  autre vue, `enter(changed)` : elle est montrée, `changed` prévient que le contenu a changé de lui-même, `leave` : fermeture. */
 export function fullViews(title, views, start = 0) {
-  const id = `${Date.now()}-${++seq}`;
   const panels = new Map();
   let at = -1, done = false, entered = false;
   const tabs = views.length < 2 ? [] : views.map((v, i) => h("button", { type: "button", onclick: () => go(i) }, v.label));
@@ -87,7 +62,9 @@ export function fullViews(title, views, start = 0) {
   function go(i) {
     if (i === at || !views[i]) return;
     const panel = panelOf(views[i]);
+    const focused = [...panels.values()].some((p) => p !== panel && p.contains(document.activeElement));
     for (const p of panels.values()) p.hidden = p !== panel;
+    if (focused) tabs[i].focus({ preventScroll: true }); // cachée, elle perdrait les flèches du clavier
     stage.classList.toggle("light", Boolean(views[i].light));
     if (at >= 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) { // elle arrive du côté où l'on glisse
       panel.animate([{ translate: `${i > at ? 60 : -60}px`, opacity: 0 }, { translate: "0px", opacity: 1 }], { duration: 180, easing: "ease-out" });
@@ -120,7 +97,7 @@ export function fullViews(title, views, start = 0) {
   document.body.append(dlg);
   dlg.showModal();
   go(start);
-  const removeStep = addStep(id, close);
+  const removeStep = backStep(() => close());
   stage.requestFullscreen?.().then(() => {
     entered = true;
     if (document.fullscreenElement !== stage) close(true); // déjà ressorti

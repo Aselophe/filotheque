@@ -99,6 +99,7 @@ export function cameraView(url, others = () => []) {
     video.hidden = !playing && mode !== "starting"; // pendant l'ouverture : là, mais transparente, sinon elle ne se charge pas partout
     video.classList.toggle("opening", mode === "starting");
     img.hidden = playing;
+    if (playing) frame.hidden = false; // l'image instantanée n'est peut-être jamais venue
     if (text.textContent !== HINTS[mode]) text.textContent = HINTS[mode]; // sinon relu à voix haute à chaque image
     text.hidden = false;
   }

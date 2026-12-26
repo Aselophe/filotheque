@@ -3034,16 +3034,16 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     const old = { id: 903, name: "Couvercle", printer: "X2D", status: "retiree", ended_at: `${YEAR}-01-02T10:00:00`, completed: true, manual: false, auto: false,
       can_undo: true, removed_g: 5, cost_cents: null, result: "reussie", picture: "api/prints/903/picture?v=1", photo: "api/prints/903/photo?v=1", conditions: null,
       lines: [{ id: 1, place: null, grams: 5, removed_g: 5, spool_id: null, label: null, color_hex: null }] };
-    let shots = 0, asked = 0;
+    let shots = 0, asked = 0, videos = 0, works = true;
     await own.route("**/api/prints/live", (r) => r.fulfill({ json: [live] }));
     await own.route("**/api/prints", (r) => r.fulfill({ json: { watching: true, pending: [], recent: [] } }));
     await own.route("**/api/prints/history*", async (r) => r.fulfill({ json: { ...await (await r.fetch()).json(), prints: [old] } }));
     await own.route("**/picture?*", (r) => r.fulfill(svg(300, 300, "#d32f2f")));
     await own.route("**/photo?*", (r) => r.fulfill(svg(960, 540, "#1e60d0")));
-    await own.route("**/api/prints/live/1/camera?*", (r) => { shots++; return r.fulfill(svg(960, 540, "#888")); });
+    await own.route("**/api/prints/live/1/camera?*", (r) => { shots++; return works ? r.fulfill(svg(960, 540, "#888")) : r.fulfill({ status: 502 }); });
     await own.route("**/api/prints/live/1/camera/webrtc", (r) => r.fulfill({ status: 404, json: { detail: "non" } }));
     await own.route("**/api/prints/live/1/camera/stream", (r) => { asked++; return r.fulfill({ json: { url: "api/prints/live/1/camera/stream/playlist.m3u8" } }); });
-    await own.route("**/api/prints/live/1/camera/stream/*", (r) => r.fulfill({ path: join(ROOT, "tests/e2e/live-video", new URL(r.request().url()).pathname.split("/").pop()) }));
+    await own.route("**/api/prints/live/1/camera/stream/*", (r) => { videos++; return r.fulfill({ path: join(ROOT, "tests/e2e/live-video", new URL(r.request().url()).pathname.split("/").pop()) }); });
     const viewer = own.locator("dialog.viewer"), tab = (name) => viewer.locator(".viewer-tabs").getByRole("button", { name, exact: true });
     const on = async (name) => { await viewer.locator('.viewer-tabs [aria-current="true"]', { hasText: name }).waitFor(); };
     const swipe = async (dx, dy = 0) => {
@@ -3082,13 +3082,37 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       await on("Dessin");
       await swipe(200);
       await on("Dessin");
+      await tab("En direct").click();
+      await viewer.locator(".camera-badge.is-live").waitFor();
       // « retour » d'Android : referme, sans changer de page
       await own.goBack();
       await closed();
       assert.match(own.url(), /#\/$/);
-      const left = shots;
-      await own.waitForTimeout(1500);
-      assert.equal(shots, left); // plus de caméra une fois fermé
+      await own.waitForTimeout(700);
+      const left = videos;
+      await own.waitForTimeout(2500);
+      assert.equal(videos, left); // plus de caméra une fois fermé
+      // l'image instantanée ne répond pas, le direct si : il se voit quand même
+      works = false;
+      await own.locator(".live .picture-open").click();
+      await tab("Image instantanée").click();
+      await viewer.getByText("La caméra ne répond pas pour l'instant.").waitFor();
+      await tab("En direct").click();
+      await viewer.locator(".camera-badge.is-live").waitFor();
+      assert.equal(await viewer.locator(".camera-view video").isVisible(), true);
+      works = true;
+      // fermé et rouvert aussitôt, puis la page rechargée en plein écran : pas d'étape perdue, « retour » reste juste
+      for (const pause of [0, 1, 100]) {
+        await own.evaluate(async (ms) => {
+          document.querySelector(".viewer-close").click();
+          await new Promise((done) => setTimeout(done, ms));
+          document.querySelector(".live .picture-open").click();
+        }, pause);
+        await own.waitForTimeout(500);
+        assert.equal(await viewer.count(), 1, `rouvert après ${pause} ms`);
+      }
+      await own.reload();
+      await own.locator(".live .print-picture").waitFor();
       // refermé par la croix ou par la sortie du plein écran : « retour » mène encore à la page d'avant
       await own.locator(".live .picture-open").click();
       await viewer.getByRole("button", { name: "Fermer" }).click();
@@ -3114,6 +3138,8 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       await on("Dessin");
       assert.equal(await viewer.locator(".camera-view").isVisible(), false);
       assert.equal(asked, 1);
+      await own.keyboard.press("ArrowRight"); // les flèches marchent encore, l'image touchée étant cachée
+      await on("Image instantanée");
       await viewer.getByRole("button", { name: "Fermer" }).click();
       await closed();
       await own.locator(".live-holder .camera-view img").waitFor();

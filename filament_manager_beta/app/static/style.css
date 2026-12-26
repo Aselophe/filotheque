@@ -1149,6 +1149,7 @@ a.slot:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
   border-radius: 999px; background: rgb(0 0 0 / 0.6); }
 .viewer-tabs button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: #fff; font: inherit; font-size: 0.88rem; font-weight: 600;
   white-space: nowrap; cursor: pointer; }
+@media (max-width: 359px) { .viewer-tabs button { padding: 0 9px; } }
 .viewer-tabs [aria-current] { background: #fff; color: #1f1d2e; }
 .viewer-tabs button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .viewer .live-camera { display: grid; grid-template: 100% / 100%; place-items: center; width: 100%; height: 100%; margin: 0; }
