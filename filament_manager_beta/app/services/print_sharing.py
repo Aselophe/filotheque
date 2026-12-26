@@ -1,0 +1,192 @@
+"""Images et notes des impressions communes au module normal et à la bêta : chacun copie chez lui celles de l'autre.
+
+L'image du module normal prime ; des notes déjà écrites ici ne sont jamais remplacées. L'autre module est seulement lu, et rien
+d'autre n'est repris : ni grammes, ni résultats, ni bobines.
+Chacun a sa copie, avec sa propre durée de conservation (voir print_pictures) : effacer d'un côté ne retire rien de l'autre."""
+import http.client
+import io
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from PIL import Image
+
+from ..db import connect
+from . import normal_module, print_notes, print_pictures
+from .auto_backup import data_lock
+
+SETTLED = "communes.json"  # noms des images déjà reçues, ou que l'autre n'a pas : plus redemandées ; de même pour les notes
+SAME_END_S = 120  # les deux modules regardent l'imprimante chacun de leur côté
+WAIT = timedelta(minutes=5)  # d'abord la photo prise ici
+LATE = timedelta(days=1)  # au-delà, l'autre n'aura plus d'image s'il n'en a pas
+LATE_NOTES = timedelta(days=7)  # des notes s'écrivent parfois plus tard
+TIMEOUT_S = 20
+MAX_LIST, MAX_IMAGE = 20 * 1024 * 1024, 10 * 1024 * 1024
+KINDS = {"picture": (print_pictures.print_file, "PNG"), "photo": (print_pictures.photo_file, "JPEG")}
+
+
+def _read(url: str, limit: int) -> bytes:
+    with normal_module.open_url(url, TIMEOUT_S) as r:
+        data = r.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("réponse trop longue")
+    return data
+
+
+def _load(data_dir: Path) -> set[str]:
+    try:
+        return set(json.loads((data_dir / "prints" / SETTLED).read_text(encoding="utf-8")))
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
+def _save(data_dir: Path, names: set[str]) -> None:
+    path = data_dir / "prints" / SETTLED
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(sorted(names)), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _ago(delay: timedelta) -> str:
+    return (datetime.now() - delay).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def _notes_name(p) -> str:
+    return f"{print_pictures.print_file(Path(), p).stem}-notes"
+
+
+def _without_notes(conn, settled: set[str]) -> list:
+    """Impressions sans notes ici, à demander. Celles qui en ont sont réglées : effacées plus tard, elles restent effacées."""
+    noted = print_notes.all_notes(conn)
+    prints = conn.execute("SELECT * FROM prints WHERE manual = 0 AND ended_at < ?", (_ago(WAIT),)).fetchall()
+    settled |= {_notes_name(p) for p in prints if p["id"] in noted}
+    return [p for p in prints if _notes_name(p) not in settled]
+
+
+def _keep_notes(conn, p, other: dict) -> bool:
+    """Note ici le texte et l'évaluation de l'autre, si rien n'est écrit ; faux s'il n'en a pas."""
+    note, score = other["note"], other["score"]
+    note = note if isinstance(note, str) and 0 < len(note) <= print_notes.MAX_TEXT else None
+    score = score if type(score) is int and 1 <= score <= 10 else None
+    if note is None and score is None:
+        return False
+    with data_lock:
+        conn.execute("INSERT OR IGNORE INTO print_notes(print_id, note, score) SELECT id, ?, ? FROM prints WHERE id = ? AND ended_at = ?",
+                     (note, score, p["id"], p["ended_at"]))
+        conn.commit()
+    return True
+
+
+def _wanted(conn, data_dir: Path, settled: set[str], first: bool) -> list[tuple]:
+    """[(impression, sorte)] à demander : celles que la durée de conservation garderait. `first` : l'image de l'autre prime."""
+    since = print_pictures.cleared_at(data_dir)
+    asked = {}
+    for p in conn.execute("SELECT * FROM prints WHERE manual = 0 AND ended_at < ? AND ended_at > ?", (_ago(WAIT), since)).fetchall():
+        for kind, (file, _) in KINDS.items():
+            path = file(data_dir, p)
+            if path.name not in settled and (first or not path.is_file()):
+                asked[path] = (p, kind)
+    if not asked:
+        return []
+    return [asked[f] for f in print_pictures.would_keep(conn, data_dir, set(asked))]
+
+
+def _listed(url: str, oldest: str) -> list[dict]:
+    """Impressions de l'autre module, jusqu'à cette date."""
+    home = json.loads(_read(f"{url}/api/prints", MAX_LIST))
+    found, before = home["pending"] + home["recent"], ""
+    while True:
+        page = json.loads(_read(f"{url}/api/prints/history?limit=100{before}", MAX_LIST))
+        found += page["prints"]
+        if not page["more"] or page["prints"][-1]["ended_at"] < oldest:
+            break
+        before = f"&before={int(page['prints'][-1]['id'])}"
+    return [{"id": int(p["id"]), "name": p["name"], "printer": p["printer"], "at": datetime.fromisoformat(p["ended_at"]),
+             "note": p.get("note"), "score": p.get("score"), **{k: bool(p.get(k)) for k in KINDS}} for p in {p["id"]: p for p in found}.values() if not p["manual"]]
+
+
+def _same(p, others: list[dict]) -> dict | None:
+    """La même impression parmi `others` ; None si aucune, ou si plusieurs peuvent l'être."""
+    at = datetime.fromisoformat(p["ended_at"])
+    near = [o for o in others if (o["name"], o["printer"]) == (p["name"], p["printer"]) and abs((o["at"] - at).total_seconds()) <= SAME_END_S]
+    exact = [o for o in near if o["at"] == at]
+    found = exact or near
+    return found[0] if len(found) == 1 else None
+
+
+def _pairs(conn, others: list[dict]) -> dict[int, dict]:
+    """{ impression d'ici : la même chez l'autre } ; une impression de l'autre ne va qu'à une seule d'ici."""
+    pairs = {p["id"]: (p["ended_at"], o) for p in conn.execute("SELECT * FROM prints WHERE manual = 0").fetchall() if (o := _same(p, others))}
+    claims: dict[int, list[int]] = {}
+    for i, (_, o) in pairs.items():
+        claims.setdefault(o["id"], []).append(i)
+    out = {}
+    for ids in claims.values():
+        exact = [i for i in ids if datetime.fromisoformat(pairs[i][0]) == pairs[i][1]["at"]]
+        if len(found := exact or ids) == 1:
+            out[found[0]] = pairs[found[0]][1]
+    return out
+
+
+def _keep(conn, data_dir: Path, p, kind: str, data: bytes, first: bool) -> bool:
+    """Range l'image reçue, si l'impression est toujours là et que les images n'ont pas été vidées entre-temps."""
+    path = KINDS[kind][0](data_dir, p)
+    with data_lock:
+        if conn.execute("SELECT 1 FROM prints WHERE id = ? AND ended_at = ?", (p["id"], p["ended_at"])).fetchone() is None \
+                or p["ended_at"] <= print_pictures.cleared_at(data_dir) or path.is_file() and not first:
+            return False
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.recue")
+        tmp.write_bytes(data)
+        tmp.replace(path)
+    return True
+
+
+def share(data_dir: Path, url: str | None, first: bool) -> int:
+    """Copie les images et les notes de l'autre module, à l'adresse `url` ; renvoie le nombre d'images. `first` : les siennes priment."""
+    if url is None:
+        return 0
+    data_dir, count = Path(data_dir), 0
+    conn = connect(data_dir)
+    try:
+        before = _load(data_dir)
+        settled = set(before)
+        wanted, bare = _wanted(conn, data_dir, settled, first), _without_notes(conn, settled)
+        if settled != before:  # tout de suite : l'autre est peut-être arrêté
+            _save(data_dir, settled)
+        if not wanted and not bare:
+            return 0
+        try:
+            others = _listed(url, min(p["ended_at"] for p in [*(p for p, _ in wanted), *bare]))
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, IndexError, AttributeError):  # arrêté, absent, ou version sans historique
+            return 0
+        pairs = _pairs(conn, others)
+        for p in bare:
+            other = pairs.get(p["id"])
+            if other and _keep_notes(conn, p, other) or p["ended_at"] < _ago(LATE_NOTES):
+                settled.add(_notes_name(p))
+        for p, kind in wanted:
+            file, form = KINDS[kind]
+            other = pairs.get(p["id"])
+            if other is None or not other[kind]:
+                if p["ended_at"] < _ago(LATE):
+                    settled.add(file(data_dir, p).name)
+                continue
+            try:
+                data = _read(f"{url}/api/prints/{other['id']}/{kind}", MAX_IMAGE)
+                with Image.open(io.BytesIO(data), formats=[form]) as img:
+                    img.load()
+            except (http.client.HTTPException, *print_pictures.NOT_AN_IMAGE):
+                continue
+            if _keep(conn, data_dir, p, kind, data, first):
+                settled.add(file(data_dir, p).name)
+                count += 1
+        prints = conn.execute("SELECT * FROM prints").fetchall()
+        here = {file(data_dir, p).name for p in prints for file, _ in KINDS.values()} | {_notes_name(p) for p in prints}
+        _save(data_dir, settled & here)
+        if count:
+            print_pictures.clean(conn, data_dir)
+        return count
+    finally:
+        conn.close()

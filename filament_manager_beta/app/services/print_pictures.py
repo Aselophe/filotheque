@@ -15,11 +15,12 @@ from urllib.parse import quote
 
 from PIL import Image, UnidentifiedImageError
 
-from ..routers._common import spool_state
+from ..routers._common import now_at, spool_state
 from . import notify
 
 KEPT = 30  # dernières impressions dont l'image est gardée même si leurs bobines sont finies
 RESTORED = "restauration"  # fichier vide, daté de la dernière sauvegarde restaurée
+CLEARED = "videes"  # date du dernier « Vider » : les images d'avant ne reviennent pas de l'autre module (voir print_sharing)
 LOST_KEPT_S = 30 * 86400  # après une restauration : le temps de revenir en arrière et de retrouver ces images
 MOST = 300  # impressions dont les images sont gardées, en plus de celles à valider : une cinquantaine de Mo au plus
 PICTURE_SIDE = 256
@@ -128,9 +129,9 @@ def _files(data_dir: Path) -> set[Path]:
     return {f for f in folder.iterdir() if re.fullmatch(r"\d+-\d+(\.png|-fin\.jpg)", f.name)} if folder.is_dir() else set()
 
 
-def pictures(conn, data_dir: Path) -> tuple[list[Picture], set[Path]]:
-    """Images des impressions, la plus récente d'abord, et fichiers qui ne sont plus à aucune."""
-    files = _files(data_dir)  # avant les impressions : une image rangée pendant ce temps a déjà la sienne
+def pictures(conn, data_dir: Path, coming: set[Path] = frozenset()) -> tuple[list[Picture], set[Path]]:
+    """Images des impressions, la plus récente d'abord, et fichiers qui ne sont plus à aucune. `coming` : images à venir."""
+    files = _files(data_dir) | coming  # avant les impressions : une image rangée pendant ce temps a déjà la sienne
     spools: dict[int, set[int | None]] = {}
     for l in conn.execute("SELECT print_id, spool_id FROM print_lines"):
         spools.setdefault(l["print_id"], set()).add(l["spool_id"])
@@ -199,8 +200,24 @@ def clean(conn, data_dir: Path) -> None:
         f.unlink(missing_ok=True)
 
 
+def would_keep(conn, data_dir: Path, files: set[Path]) -> list[Path]:
+    """Parmi ces images à venir, celles que la règle choisie garderait."""
+    found, _ = pictures(conn, data_dir, files)
+    return [p.file for p in kept(found, *spools_in_order(conn), rule(conn)) if p.file in files]
+
+
+def cleared_at(data_dir: Path) -> str:
+    """Date du dernier « Vider » ; vide s'il n'y en a pas eu."""
+    try:
+        return (_dir(data_dir) / CLEARED).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+
+
 def clear(conn, data_dir: Path) -> None:
     """Supprime toutes les images, sauf celles des impressions à valider et en cours."""
+    _dir(data_dir).mkdir(parents=True, exist_ok=True)
+    (_dir(data_dir) / CLEARED).write_text(now_at(), encoding="utf-8")
     found, lost = pictures(conn, data_dir)
     for f in lost | {p.file for p in found if not p.pending}:
         f.unlink(missing_ok=True)

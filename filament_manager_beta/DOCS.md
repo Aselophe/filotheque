@@ -191,8 +191,13 @@ Dans l'application, ouvrez **Paramètres**, section **Sauvegarde** :
 
 ### Passer ses données d'un module à l'autre (normal ↔ bêta)
 
-Le module normal et la bêta ont **chacun leurs données** : rien ne passe de l'un à l'autre tout seul, ni pendant
-les essais, ni quand une nouveauté de la bêta devient définitive.
+Le module normal et la bêta ont **chacun leurs données** : bobines, grammes et réglages ne passent pas de l'un à l'autre
+tout seuls, ni pendant les essais, ni quand une nouveauté de la bêta devient définitive.
+
+Seule exception, **les images et les notes des impressions**. Quand les deux modules tournent et ont suivi la même impression,
+la bêta reprend l'image du modèle et la photo de fin du module normal, qui priment sur les siennes, et ses notes là où vous n'avez
+rien écrit. S'il n'y en a pas, rien n'est affiché. Le module normal est seulement lu : rien n'y change. Chacun garde sa copie, avec
+sa propre durée de conservation, et une image vidée ne revient pas. Comptez une dizaine de minutes.
 
 **Du module normal vers la bêta**, un bouton suffit : dans la bêta, **Paramètres > Données du module normal > Copier les
 données dans la bêta**. Le module normal doit être démarré ; s'il est arrêté, sa dernière sauvegarde automatique du

@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.8.5-beta.2
+
+- Images des impressions : la bêta reprend toute seule celles du module normal, qui priment sur les siennes. S'il n'y en a pas, rien
+  n'est affiché.
+- Notes des impressions : reprises aussi, seulement là où vous n'avez rien écrit.
+- Le module normal est seulement lu, et doit être démarré. Bobines, grammes et résultats restent séparés.
+
 ## 0.8.5-beta.1
 
 - Plein écran : touchez l'image du modèle, la photo de fin ou une photo de bobine pour la voir sur tout l'écran. La caméra a son bouton
