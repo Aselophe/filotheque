@@ -192,9 +192,9 @@ Dans l'application, ouvrez **Paramètres**, section **Sauvegarde** :
 ### Passer ses données d'un module à l'autre (normal ↔ bêta)
 
 Le module normal et la bêta ont **chacun leurs données** : bobines, grammes et réglages ne passent pas de l'un à l'autre
-tout seuls, ni pendant les essais, ni quand une nouveauté de la bêta devient définitive.
+tout seuls vers le module normal. Dans l'autre sens, la bêta peut se remettre à jour chaque nuit (voir plus bas).
 
-Seule exception, **les images et les notes des impressions**. Quand les deux modules tournent et ont suivi la même impression,
+**Les images et les notes des impressions** sont reprises aussi. Quand les deux modules tournent et ont suivi la même impression,
 la bêta reprend l'image du modèle et la photo de fin du module normal, qui priment sur les siennes, et ses notes là où vous n'avez
 rien écrit. S'il n'y en a pas, rien n'est affiché. Le module normal est seulement lu : rien n'y change. Chacun garde sa copie, avec
 sa propre durée de conservation, et une image vidée ne revient pas. Comptez une dizaine de minutes.
@@ -202,6 +202,11 @@ sa propre durée de conservation, et une image vidée ne revient pas. Comptez un
 **Du module normal vers la bêta**, un bouton suffit : dans la bêta, **Paramètres > Données du module normal > Copier les
 données dans la bêta**. Le module normal doit être démarré ; s'il est arrêté, sa dernière sauvegarde automatique du
 dossier partagé est prise, s'il y en a une. Rien n'est changé dans le module normal.
+
+Ensuite, la bêta se remet à jour **toute seule chaque nuit** entre 2 h et 6 h, si le module normal est démarré et qu'aucune
+impression n'est en cours. Si vous avez saisi quelque chose dans la bêta, ou si le module normal a beaucoup moins de bobines, rien
+n'est remplacé : l'accueil de la bêta vous demande. **Remplacer** demande deux confirmations ; **Garder la bêta** arrête la copie de
+chaque nuit. Vous la remettez avec **Recopier chaque nuit**, au même endroit.
 
 **Dans l'autre sens**, ou à la main :
 

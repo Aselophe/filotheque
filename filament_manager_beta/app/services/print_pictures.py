@@ -188,9 +188,10 @@ def kept(found: list[Picture], in_use: set[int], done: list[int], choice: str) -
     return [p for p in found if p.pending] + good
 
 
-def restored(data_dir: Path) -> None:
-    """Une sauvegarde vient d'être restaurée : les images des impressions qu'elle n'a pas sont gardées quelque temps."""
-    if _dir(data_dir).is_dir():
+def restored(data_dir: Path, again: bool = False) -> None:
+    """Une sauvegarde vient d'être restaurée : les images des impressions qu'elle n'a pas sont gardées quelque temps.
+    `again` : copie de chaque nuit, qui ne prolonge pas ce temps."""
+    if _dir(data_dir).is_dir() and not (again and _just_restored(data_dir)):
         (_dir(data_dir) / RESTORED).touch()
 
 

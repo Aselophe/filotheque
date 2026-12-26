@@ -4,7 +4,7 @@ import logging
 import os
 import re
 from contextlib import asynccontextmanager, suppress
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, FastAPI
@@ -15,7 +15,7 @@ from .db import connect
 from .errors import register_error_handlers
 from .services.auto_backup import run_auto_backup
 from .services.notify import notify_alerts
-from .services import normal_module, print_retention, print_sharing
+from .services import normal_copy, normal_module, print_retention, print_sharing
 from .services.prints import watch_prints
 from .routers import alerts, backup, catalog, customers, installation, labels, lines, notifications, orders, photos, printers, prints, settings, spools, stats
 
@@ -43,7 +43,7 @@ log = logging.getLogger(__name__)
 
 async def _auto_backup_loop(app: FastAPI) -> None:
     """Au démarrage puis toutes les heures : sauvegarde du jour là où elle manque (voir services/auto_backup),
-    puis impressions et images trop anciennes (voir services/print_retention)."""
+    puis impressions et images trop anciennes (voir services/print_retention), et dans la bêta, copie du module normal."""
     while True:
         try:
             await asyncio.to_thread(run_auto_backup, app.state.data_dir, app.state.share_dir, date.today())
@@ -53,6 +53,11 @@ async def _auto_backup_loop(app: FastAPI) -> None:
             await asyncio.to_thread(print_retention.apply, app.state.data_dir)
         except Exception:
             log.exception("Impressions : échec du nettoyage")
+        if normal_module.is_beta(app.state.slug):
+            try:
+                await asyncio.to_thread(normal_copy.nightly, app.state.data_dir, app.state.share_dir, datetime.now())
+            except Exception:
+                log.exception("Copie du module normal : échec")
         await asyncio.sleep(AUTO_BACKUP_EVERY_S)
 
 
@@ -143,6 +148,8 @@ def create_app(data_dir: Path, share_dir: Path | None = None, schedule: bool = F
         response = await call_next(request)
         if not request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-cache"
+        elif response.status_code < 400 and normal_module.is_beta(app.state.slug):
+            await asyncio.to_thread(normal_copy.entered, app.state.data_dir, request.method, request.url.path)
         return response
 
     return app

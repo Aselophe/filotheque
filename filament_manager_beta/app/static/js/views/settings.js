@@ -8,6 +8,7 @@ import { api } from "../api.js";
 import { foldCard } from "../fold-card.js";
 import { dateFr, dateTimeFr, fileSize, grams } from "../format.js";
 import { loadLocations } from "../locations.js";
+import { confirmCopy, nightlySwitch } from "../normal-copy.js";
 import { parseGrams } from "../parse.js";
 import {
   attempt, confirmBox, field, formModal, go, h, numberInput, readNumber, select, setText, toast, whileBusy,
@@ -697,13 +698,11 @@ function normalCard() {
         : "Module normal introuvable : démarrez-le dans Home Assistant, puis revenez sur cette page.");
   }).catch((e) => setText(from, e.message));
   const button = h("button", { type: "button", class: "btn", disabled: true, onclick: async () => {
-    const ok = await confirmBox("Toutes les données de la bêta seront remplacées par celles du module normal. "
-      + "Une copie de sécurité est conservée.", "Copier", true,
-    "Êtes-vous sûr ? Ce que vous avez saisi dans la bêta sera remplacé. Le module normal n'est pas modifié.");
-    if (ok) await whileBusy([button], () => replaceData(() => api.post("api/backup/normal"), "Données copiées"));
+    if (await confirmCopy("Copier")) await whileBusy([button], () => replaceData(() => api.post("api/backup/normal"), "Données copiées"));
   } }, "Copier les données dans la bêta");
   return h("section", { class: "card" },
     h("h2", {}, "Données du module normal"),
     from,
-    h("div", { class: "actions" }, button));
+    h("div", { class: "actions" }, button),
+    nightlySwitch());
 }

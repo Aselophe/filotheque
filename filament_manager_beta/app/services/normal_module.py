@@ -58,6 +58,11 @@ def _version(url: str | None) -> str | None:
         return None
 
 
+def running() -> bool:
+    """Le module normal répond."""
+    return _version(address()) is not None
+
+
 def _shared_backups(share_dir: Path | None) -> list:
     if share_dir is None:
         return []
