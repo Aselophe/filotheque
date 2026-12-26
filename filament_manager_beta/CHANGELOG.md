@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.8.6-beta.1
+
+- Plein écran, comme dans une galerie de photos : glissez à gauche ou à droite pour passer du dessin à l'image instantanée, puis au
+  direct. Les boutons du bas font la même chose. Pour une impression finie : le dessin et la photo de fin.
+- Pour sortir : la croix, glisser vers le bas, ou « retour » du téléphone. « Retour » ne fait plus quitter la page.
+- Depuis l'accueil aussi, le plein écran mène à la caméra. Elle n'est demandée à l'imprimante que lorsque vous y arrivez.
+
 ## 0.8.5-beta.1
 
 - Plein écran : touchez l'image du modèle, la photo de fin ou une photo de bobine pour la voir sur tout l'écran. La caméra a son bouton
