@@ -83,7 +83,23 @@ function buildNav() {
       moreBtn.setAttribute("aria-expanded", "false");
     }
   });
+  nav.addEventListener("keydown", (e) => { // Échap referme « Plus », comme tout menu
+    if (e.key !== "Escape" || more.hidden) return;
+    more.hidden = true;
+    moreBtn.setAttribute("aria-expanded", "false");
+    moreBtn.focus();
+  });
 }
+
+// Toucher la rubrique (ou un lien) déjà affichée remonte en haut de la page.
+document.addEventListener("click", (e) => {
+  const link = e.target.closest?.('a[href^="#/"]');
+  if (!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || link.getAttribute("href") !== (location.hash || "#/")) return;
+  e.preventDefault();
+  nav.querySelector(".nav-more").hidden = true;
+  nav.querySelector(".nav-more-btn").setAttribute("aria-expanded", "false");
+  window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+});
 
 function setActive(key) {
   for (const a of nav.querySelectorAll("a[data-key]")) {
@@ -103,6 +119,7 @@ function parseHash() {
 }
 
 // Position de défilement de chaque page : retour sur une liste à l'endroit où on l'avait quittée.
+history.scrollRestoration = "manual"; // tenue ici : celle du navigateur ferait sauter la page à la fermeture d'une fenêtre
 const scrollByHash = new Map();
 let shownHash = null;
 

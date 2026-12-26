@@ -1,7 +1,9 @@
 // Codes-barres : lecture par la caméra (BarcodeDetector du navigateur, sinon ZXing embarqué),
 // par une photo (ZXing), ou par une douchette USB (champ de recherche) ; suite donnée au code lu.
 import { api } from "./api.js";
+import { icon } from "./icons.js";
 import { spoolFromCode } from "./labels.js";
+import { searchBar } from "./search-bar.js";
 import { matcher } from "./text-search.js";
 import { attempt, errorLine, go, h, modal, swatch, toast } from "./ui.js";
 
@@ -259,7 +261,7 @@ async function linkToFilament(code) {
     }
     search.addEventListener("input", draw);
     draw();
-    return h("div", {}, h("p", {}, `Code-barres ${code}`), h("div", { class: "searchbar" }, search), err, list);
+    return h("div", {}, h("p", {}, `Code-barres ${code}`), searchBar(search), err, list);
   });
   if (linked) {
     toast("Code-barres associé au filament", "ok");
@@ -269,12 +271,12 @@ async function linkToFilament(code) {
 
 // ---------- Aides pour les listes ----------
 
-/** Bouton « Scanner » : lecture puis suite donnée au code. */
-export function scanButton() {
-  return h("button", { type: "button", class: "btn", onclick: async () => {
+/** Bouton « Scanner » : lecture puis suite donnée au code. `inBar` : en icône, au bout de la barre de recherche. */
+export function scanButton(inBar = false) {
+  return h("button", { type: "button", class: inBar ? "search-btn scan" : "btn", "aria-label": "Scanner", title: "Scanner un code-barres", onclick: async () => {
     const code = await attempt(scanBarcode);
     if (code) await openCode(code);
-  } }, "Scanner");
+  } }, inBar ? icon("scanner") : "Scanner");
 }
 
 const SCANNED = /^\d{8,14}$/;

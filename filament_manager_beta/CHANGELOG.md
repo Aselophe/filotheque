@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 0.8.8-beta.1
+
+- Fenêtres : une croix en haut à droite. Toucher à côté ferme aussi la fenêtre, sauf si vous y avez saisi quelque chose. « Retour » du
+  téléphone ferme la fenêtre sans quitter la page.
+- Fiches d'une bobine, d'un filament, d'une commande et d'un client : « Modifier » est maintenant en haut, plus tout en bas. « Enregistrer »
+  reste visible pendant la saisie. Pour un filament, une commande ou un client, « Supprimer » est dans cette même fenêtre.
+- Recherche : une loupe, une croix pour effacer, et le scanner directement dans la barre sur Bobines et Filaments.
+- Toucher la rubrique déjà affichée remonte en haut de la page. Les pages « Nouvelle bobine », « Nouveau filament » et « Nouvelle
+  commande » ont un lien de retour, et « Annuler » vous ramène d'où vous venez.
+- Commandes : le fournisseur d'abord, la date en dessous. « Reçue → ranger… » s'appelle « Marquer comme reçue ».
+
 ## 0.8.7-beta.1
 
 - Images des impressions : la bêta reprend toute seule celles du module normal, qui priment sur les siennes. S'il n'y en a pas, rien
