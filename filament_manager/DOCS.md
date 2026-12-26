@@ -191,7 +191,7 @@ Le module normal et la bêta ont **chacun leurs données** : bobines, grammes, r
 passent jamais tout seuls dans le module normal. Dans l'autre sens, la bêta peut se remettre à jour chaque nuit (voir plus bas).
 
 **Les images des impressions** sont communes. Quand les deux modules tournent et ont suivi la même impression, le module normal
-prend dans la bêta l'image du modèle ou la photo de fin qui lui manque, sans jamais remplacer les siennes. La bêta fait de même, mais
+prend dans la bêta l'image du modèle ou la photo de fin qui lui manque, s'il reste de la place, sans jamais remplacer les siennes. La bêta fait de même, mais
 celles du module normal y priment, et elle reprend aussi ses notes. S'il n'y a d'image nulle part, rien n'est affiché. Chacun garde sa
 copie, avec sa propre durée de conservation, et une image vidée ne revient pas. Comptez une dizaine de minutes.
 

@@ -22,8 +22,9 @@ Pages plus simples à utiliser
 - Commandes : le fournisseur d'abord, la date en dessous. « Reçue → ranger… » s'appelle « Marquer comme reçue ».
 
 Si vous utilisez aussi la bêta
-- Une image d'impression qui manque ici est prise dans la bêta, si elle l'a. Vos images ne sont jamais remplacées, et rien d'autre ne
-  vient de la bêta : ni bobines, ni grammes, ni notes.
+- Une image d'impression qui manque ici est prise dans la bêta, si elle l'a et s'il reste de la place. Vos images ne sont jamais
+  remplacées, et rien d'autre ne vient de la bêta : ni bobines, ni grammes, ni notes.
+- Des images vidées avant cette version peuvent revenir de la bêta. Videz-les de nouveau : elles ne reviendront plus.
 
 ## 0.8.4
 

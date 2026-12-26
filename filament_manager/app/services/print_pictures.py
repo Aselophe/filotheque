@@ -216,6 +216,17 @@ def would_keep(conn, data_dir: Path, files: set[Path]) -> list[Path]:
     return [p.file for p in kept(found, *spools_in_order(conn), rule(conn)) if p.file in files]
 
 
+def would_push_out(conn, data_dir: Path, file: Path, weight: int) -> bool:
+    """Cette image à venir, de `weight` octets, en ferait partir une qui est gardée aujourd'hui, ou ne serait pas gardée."""
+    order, choice = spools_in_order(conn), rule(conn)
+    before = {p.file for p in kept(pictures(conn, data_dir)[0], *order, choice)}
+    found, _ = pictures(conn, data_dir, {file})
+    for p in found:
+        if p.file == file:
+            p.size = weight
+    return not before | {file} <= {p.file for p in kept(found, *order, choice)}
+
+
 def cleared_at(data_dir: Path) -> str:
     """Date du dernier « Vider » ; vide s'il n'y en a pas eu."""
     try:

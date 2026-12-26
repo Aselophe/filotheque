@@ -198,7 +198,7 @@ tout seuls vers le module normal. Dans l'autre sens, la bêta peut se remettre �
 
 **Les images et les notes des impressions** sont reprises aussi. Quand les deux modules tournent et ont suivi la même impression,
 la bêta reprend l'image du modèle et la photo de fin du module normal, qui priment sur les siennes, et ses notes là où vous n'avez
-rien écrit. Le module normal, lui, prend dans la bêta seulement les images qui lui manquent, jamais les notes ni le reste.
+rien écrit. Le module normal, lui, prend dans la bêta seulement les images qui lui manquent, s'il reste de la place, jamais les notes ni le reste.
 S'il n'y a d'image nulle part, rien n'est affiché. Chacun garde sa copie, avec
 sa propre durée de conservation, et une image vidée ne revient pas. Comptez une dizaine de minutes.
 
