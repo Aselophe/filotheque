@@ -62,6 +62,7 @@ const USE_CHART = existsSync(join(ROOT, ADDON, "app/static/js/use-chart.js"));
 const PICK_FILTERS = existsSync(join(ROOT, ADDON, "app/static/js/pick-filters.js"));
 const STORE_DOUBT = readFileSync(join(ROOT, ADDON, "app/static/js/print-live.js"), "utf8").includes("Ranger la bobine");
 const FULL = existsSync(join(ROOT, ADDON, "app/static/js/fullscreen.js"));
+const FULL_VIEWS = FULL && readFileSync(join(ROOT, ADDON, "app/static/js/fullscreen.js"), "utf8").includes("viewer-tabs");
 const QUALITY = existsSync(join(ROOT, ADDON, "app/static/js/explain.js"));
 // mots changés par la bêta 0.7.31 : le module normal garde les anciens jusqu'à la prochaine version officielle
 const NEW_WORDS = { "Référence": "Filament", "Références": "Filaments", "référence": "filament", "Une référence": "Un filament",
@@ -2895,7 +2896,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       await row.locator(".end-photo").scrollIntoViewIfNeeded();
       await shot("historique");
       await row.getByRole("button", { name: "Agrandir la photo de la pièce" }).click();
-      await viewer.locator(".viewer-stage.wide").waitFor();
+      await viewer.locator(FULL_VIEWS ? ".viewer-media.wide" : ".viewer-stage.wide").waitFor();
       const turned = () => viewer.locator(".viewer-media").evaluate((m) => getComputedStyle(m).transform !== "none");
       assert.equal(await turned(), true);
       assert.ok((await size(".viewer-media"))[1] > 700);
@@ -3019,6 +3020,114 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       await own.waitForTimeout(500);
       await back();
     } finally { await own.close(); }
+  });
+
+  step("(ds) plein écran : dessin, image instantanée et direct au doigt ; « retour » ne quitte pas la page", async () => {
+    if (!FULL_VIEWS) return; // bêta
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "fr-FR", hasTouch: true, isMobile: true });
+    const own = await context.newPage(), cdp = await context.newCDPSession(own);
+    own.setDefaultTimeout(6000);
+    const svg = (w, h_, color) => ({ contentType: "image/svg+xml",
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h_}"><rect width="100%" height="100%" fill="${color}"/></svg>` });
+    const live = { printer_id: 1, printer: "X2D", status: "printing", name: "Casque de moto", progress: 34, active: null, short: [], doubts: [], trays: {}, uses: [],
+      humidity: {}, picture: "api/prints/live/1/picture?v=1", camera: "api/prints/live/1/camera" };
+    const old = { id: 903, name: "Couvercle", printer: "X2D", status: "retiree", ended_at: `${YEAR}-01-02T10:00:00`, completed: true, manual: false, auto: false,
+      can_undo: true, removed_g: 5, cost_cents: null, result: "reussie", picture: "api/prints/903/picture?v=1", photo: "api/prints/903/photo?v=1", conditions: null,
+      lines: [{ id: 1, place: null, grams: 5, removed_g: 5, spool_id: null, label: null, color_hex: null }] };
+    let shots = 0, asked = 0;
+    await own.route("**/api/prints/live", (r) => r.fulfill({ json: [live] }));
+    await own.route("**/api/prints", (r) => r.fulfill({ json: { watching: true, pending: [], recent: [] } }));
+    await own.route("**/api/prints/history*", async (r) => r.fulfill({ json: { ...await (await r.fetch()).json(), prints: [old] } }));
+    await own.route("**/picture?*", (r) => r.fulfill(svg(300, 300, "#d32f2f")));
+    await own.route("**/photo?*", (r) => r.fulfill(svg(960, 540, "#1e60d0")));
+    await own.route("**/api/prints/live/1/camera?*", (r) => { shots++; return r.fulfill(svg(960, 540, "#888")); });
+    await own.route("**/api/prints/live/1/camera/webrtc", (r) => r.fulfill({ status: 404, json: { detail: "non" } }));
+    await own.route("**/api/prints/live/1/camera/stream", (r) => { asked++; return r.fulfill({ json: { url: "api/prints/live/1/camera/stream/playlist.m3u8" } }); });
+    await own.route("**/api/prints/live/1/camera/stream/*", (r) => r.fulfill({ path: join(ROOT, "tests/e2e/live-video", new URL(r.request().url()).pathname.split("/").pop()) }));
+    const viewer = own.locator("dialog.viewer"), tab = (name) => viewer.locator(".viewer-tabs").getByRole("button", { name, exact: true });
+    const on = async (name) => { await viewer.locator('.viewer-tabs [aria-current="true"]', { hasText: name }).waitFor(); };
+    const swipe = async (dx, dy = 0) => {
+      const touch = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+      await touch("touchStart", 195 - dx / 2, 420 - dy / 2);
+      for (let i = 1; i <= 6; i++) await touch("touchMove", 195 - dx / 2 + dx * i / 6, 420 - dy / 2 + dy * i / 6);
+      await touch("touchEnd");
+    };
+    const closed = async () => { await viewer.waitFor({ state: "detached" }); await own.waitForFunction(() => !document.fullscreenElement); await own.waitForTimeout(500); };
+    const shot = async (name) => { if (SHOTS) { await own.waitForTimeout(400); await own.screenshot({ path: join(SHOTS, `defiler-${name}.png`) }); } };
+    try {
+      // depuis l'accueil, où la caméra n'est demandée qu'en y arrivant
+      await own.goto(`${BASE}/#/bobines`);
+      await own.locator("h1", { hasText: "Bobines" }).waitFor();
+      await own.evaluate(() => { location.hash = "#/"; });
+      await own.locator(".live").getByRole("button", { name: "Voir l'image en plein écran" }).click();
+      await on("Dessin");
+      assert.equal(shots, 0);
+      await shot("dessin");
+      await swipe(-200);
+      await on("Image instantanée");
+      await viewer.locator(".camera-view img").waitFor();
+      await shot("image");
+      await swipe(-200);
+      await on("En direct");
+      await viewer.locator(".camera-badge.is-live").waitFor();
+      await shot("direct");
+      await swipe(-200); // la dernière : rien après
+      await own.waitForTimeout(300);
+      await on("En direct");
+      assert.equal(await viewer.locator(".camera-badge.is-live").count(), 1); // glisser n'est pas toucher
+      await swipe(200);
+      await on("Image instantanée");
+      await viewer.locator(".camera-badge.is-still").waitFor();
+      await tab("Dessin").click();
+      await on("Dessin");
+      await swipe(200);
+      await on("Dessin");
+      // « retour » d'Android : referme, sans changer de page
+      await own.goBack();
+      await closed();
+      assert.match(own.url(), /#\/$/);
+      const left = shots;
+      await own.waitForTimeout(1500);
+      assert.equal(shots, left); // plus de caméra une fois fermé
+      // refermé par la croix ou par la sortie du plein écran : « retour » mène encore à la page d'avant
+      await own.locator(".live .picture-open").click();
+      await viewer.getByRole("button", { name: "Fermer" }).click();
+      await closed();
+      await own.locator(".live .picture-open").click();
+      await own.waitForFunction(() => document.fullscreenElement);
+      await own.evaluate(() => document.exitFullscreen());
+      await closed();
+      assert.match(own.url(), /#\/$/);
+      await own.goBack();
+      await own.locator("h1", { hasText: "Bobines" }).waitFor();
+      // page Impressions, depuis la caméra : le toucher change aussi l'onglet, et la caméra revient à sa place
+      await own.evaluate(() => { location.hash = "#/impressions"; });
+      await own.getByRole("button", { name: "Voir la caméra en plein écran" }).click();
+      await on("Image instantanée");
+      asked = 0;
+      await viewer.locator(".camera-view").click();
+      await on("En direct");
+      await viewer.locator(".camera-badge.is-live").waitFor();
+      await own.keyboard.press("ArrowLeft");
+      await on("Image instantanée");
+      await own.keyboard.press("ArrowLeft");
+      await on("Dessin");
+      assert.equal(await viewer.locator(".camera-view").isVisible(), false);
+      assert.equal(asked, 1);
+      await viewer.getByRole("button", { name: "Fermer" }).click();
+      await closed();
+      await own.locator(".live-holder .camera-view img").waitFor();
+      // historique : dessin et photo de fin
+      const row = own.locator(".print-history", { hasText: "Couvercle" });
+      await row.locator("summary").click();
+      await row.getByRole("button", { name: "Agrandir la photo de la pièce" }).click();
+      await on("Photo de fin");
+      await swipe(200);
+      await on("Dessin");
+      await swipe(0, 300); // vers le bas : fermé, comme dans une galerie
+      await closed();
+      assert.match(own.url(), /impressions$/);
+    } finally { await context.close(); }
   });
 
   step("(cv) impression en cours : l'essentiel sur l'accueil, le détail sur la page Impressions", async () => {
