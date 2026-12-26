@@ -13,7 +13,8 @@
 
 - Entre 2 h et 6 h, une fois par nuit, si le module normal répond et si aucune impression suivie n'est en cours.
 - Copie toute seule seulement si rien n'a été saisi dans la bêta depuis la dernière copie. Ce que la bêta note seule en suivant
-  l'imprimante ne compte pas : le module normal l'a noté aussi.
+  l'imprimante ne compte pas, si le module normal a la même impression ; sinon, elle demande.
+- Si quelque chose est enregistré pendant la copie, rien n'est remplacé ; nouvel essai une heure après.
 - Sinon, l'accueil de la bêta demande : « Remplacer » (avec la double confirmation habituelle) ou « Garder la bêta », qui arrête la copie
   de chaque nuit. De même si aucune copie n'a encore été faite, ou si le module normal a moins de la moitié des bobines de la bêta.
 - Une saisie : toute demande acceptée qui modifie des données, sauf fermer un message, la caméra et les essais. Pour les

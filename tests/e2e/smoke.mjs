@@ -1617,14 +1617,14 @@ try {
       if (SHOTS) await page.screenshot({ path: join(SHOTS, "copie-nuit-accueil-390.png") });
       await card.getByRole("button", { name: "Remplacer" }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Remplacer" }).click();
-      await page.getByRole("dialog").getByText(/Êtes-vous sûr/).waitFor();
-      await page.getByRole("dialog").getByRole("button", { name: "Annuler" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Oui, remplacer" }).click(); // sauvegarde du dossier partagé, voir (be)
+      await page.getByText("Données copiées").waitFor();
       await card.getByRole("button", { name: "Garder la bêta" }).click();
       await page.getByText(/La copie de chaque nuit est arrêtée/).waitFor();
       await card.waitFor({ state: "detached" });
       assert.equal(state.on, false);
       await open("/parametres?ouvrir=donnees-du-module-normal");
-      await page.getByText(/Dernière copie : 20.12/).waitFor();
+      await page.getByText(`Dernière copie : 20.12.${YEAR} 03:00`).waitFor();
       const box = page.getByLabel("Recopier chaque nuit");
       assert.equal(await box.isChecked(), false);
       await box.check();

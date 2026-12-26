@@ -1,6 +1,7 @@
 """Bêta : données du module normal recopiées chaque nuit, ou demande de confirmation."""
 import json
-from datetime import datetime
+import sqlite3
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -32,7 +33,7 @@ def two(tmp_path, monkeypatch):
 
 
 def night(beta, now=NIGHT):
-    return normal_copy.nightly(beta.folder, None, now)
+    return normal_copy.nightly(beta.folder, now)
 
 
 def state(beta):
@@ -76,7 +77,7 @@ def test_copied_every_night_when_nothing_was_entered(two):
     add(normal, "Mardi")
     assert night(beta, NIGHT.replace(hour=4)) is False  # une fois par nuit
     assert night(beta, NEXT) is True and has(beta, "Mardi")
-    assert not has(normal, "De la bêta")
+    assert {b["name"] for b in normal.get("/api/brands").json()} >= {"Lundi", "Mardi"}
 
 
 def test_something_entered_in_the_beta_asks_first(two):
@@ -189,6 +190,91 @@ def test_nights_do_not_protect_lost_pictures_forever(two):
     os.utime(mark, (mark.stat().st_mtime - 86400,) * 2)
     before = mark.stat().st_mtime
     assert night(beta) is True and mark.stat().st_mtime == before
+
+
+def printed(client, name="Casque", **ago):
+    conn = sqlite3.connect(client.app.state.data_dir / "filaments.db")
+    conn.execute("INSERT INTO prints(name, ended_at, completed) VALUES (?, ?, 1)",
+                 (name, (datetime.now() - timedelta(**ago)).strftime("%Y-%m-%dT%H:%M:%S")))
+    conn.commit()
+    conn.close()
+
+
+def copied_yesterday(beta):
+    copy(beta)
+    normal_copy._change(beta.folder, copied_at=(datetime.now() - timedelta(days=1)).isoformat(timespec="seconds"))
+
+
+def test_print_followed_by_the_beta_alone_asks_first(two):
+    beta, normal = two
+    copied_yesterday(beta)
+    printed(beta, hours=2)
+    printed(normal, "Vase", hours=2)
+    assert night(beta) is False and state(beta)["ask"] == "impressions"
+    printed(normal, hours=1, minutes=50)  # fin vue plus tard : la même
+    assert night(beta) is True
+
+
+def test_print_that_just_ended_waits_without_asking(two):
+    beta, _ = two
+    copied_yesterday(beta)
+    printed(beta, minutes=1)
+    assert night(beta) is False and state(beta)["ask"] is None
+
+
+@pytest.mark.parametrize("alone", [True, False])
+def test_entry_made_during_the_copy_is_never_lost(two, monkeypatch, alone):
+    from app.routers import backup
+    beta, normal = two
+    copy(beta)
+    add(normal, "Du normal")
+    real = backup._extract_photos
+
+    def slow(*args):
+        real(*args)
+        monkeypatch.setattr(backup, "_extract_photos", real)
+        add(beta, "Pendant la copie")
+    monkeypatch.setattr(backup, "_extract_photos", slow)
+    if alone:
+        assert night(beta) is False and has(beta, "Pendant la copie") and not has(beta, "Du normal")
+        assert night(beta) is False and state(beta)["ask"] == "saisies"
+    else:  # confirmée par la personne ; la saisie compte quand même
+        copy(beta)
+        assert night(beta) is False and state(beta)["ask"] == "saisies"
+
+
+def test_alerts_already_announced_are_not_entries(two):
+    beta, _ = two
+    copy(beta)
+    conn = sqlite3.connect(beta.folder / "filaments.db")
+    conn.execute("INSERT OR REPLACE INTO settings(key, value) VALUES ('alerts_notified', '[1]')")
+    conn.commit()
+    assert night(beta) is True
+    assert conn.execute("SELECT value FROM settings WHERE key = 'alerts_notified'").fetchone()[0] == "[1]"
+    conn.close()
+
+
+def test_entry_is_saved_even_if_it_cannot_be_flagged(two, monkeypatch):
+    beta, _ = two
+    copy(beta)
+
+    def full(*a, **k):
+        raise OSError("disque plein")
+    with monkeypatch.context() as m:
+        m.setattr(normal_copy, "_change", full)
+        add(beta, "De la bêta")
+    assert night(beta) is False and has(beta, "De la bêta") and state(beta)["ask"] == "saisies"
+    copy(beta)
+    assert night(beta) is True
+
+
+def test_never_from_an_old_shared_backup(two, monkeypatch):
+    beta, _ = two
+    copy(beta)
+    asked = []
+    monkeypatch.setattr(normal_module, "fetch", lambda share, target, n: asked.append(share) or target.write_bytes(b"abc"))
+    night(beta)
+    assert asked == [None]
 
 
 def test_only_in_the_beta(two):

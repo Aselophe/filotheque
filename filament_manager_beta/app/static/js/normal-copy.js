@@ -8,6 +8,7 @@ const URL = "api/backup/normal/auto";
 const WHY = {
   premiere: "La bêta peut reprendre vos bobines du module normal, puis rester à jour chaque nuit.",
   saisies: "Vous avez saisi des choses dans la bêta depuis la dernière copie. Les remplacer par les données du module normal ?",
+  impressions: "La bêta a suivi des impressions que le module normal n'a pas. Remplacer quand même les données de la bêta ?",
   moins: "Le module normal a beaucoup moins de bobines que la bêta. Vérifiez-le avant de remplacer les données de la bêta.",
 };
 

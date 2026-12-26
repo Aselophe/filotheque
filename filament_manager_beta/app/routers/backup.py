@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from starlette.background import BackgroundTask
 
 from ..db import FIRST_PRINTER, connect
-from ..errors import Invalid, NotFound
+from ..errors import Conflict, Invalid, NotFound
 from ..locations import DEFAULT_SETTINGS, DEFAULT_TABLES, all_locations, beyond_normal
 from ..services import auto_backup, normal_copy, normal_module, print_pictures
 from ..services.auto_backup import data_lock
@@ -180,9 +180,17 @@ def _put_back(conn: sqlite3.Connection, places) -> None:
             conn.execute("UPDATE spools SET location = ? WHERE id = ? AND location = 'STOCK'", (code, int(spool_id)))
 
 
-def _replace_data(conn: sqlite3.Connection, tables: dict, names: list[str], places: dict) -> None:
+def _version(conn: sqlite3.Connection) -> int:
+    """Change quand une autre connexion a écrit dans la base."""
+    return conn.execute("PRAGMA data_version").fetchone()[0]
+
+
+def _replace_data(conn: sqlite3.Connection, tables: dict, names: list[str], places: dict, seen: int | None = None) -> None:
+    """`seen` : état de la base (voir _version) ; si autre chose y a écrit depuis, rien n'est remplacé."""
     conn.execute("BEGIN IMMEDIATE")
     try:
+        if seen is not None and seen != _version(conn):
+            raise Conflict("Quelque chose a été enregistré pendant la copie")
         here = [[dict(r) for r in conn.execute(f"SELECT * FROM {t}")] for t in ("printers", "printer_places")]
         conn.execute("PRAGMA defer_foreign_keys = ON")
         for t in names:
@@ -273,11 +281,12 @@ def _restore(data_dir: Path, archive: Path, keep: tuple[str, ...], replaces: str
             payload = _validate(zf, names)
             tables = payload["tables"]
             _keep_settings(conn, tables, keep)
+            seen = _version(conn) if replaces != "" else None  # copie de nuit : personne n'a confirmé
             # Validation terminée : seulement maintenant on écrit quelque chose.
             safety = _write_safety_copy(conn, data_dir)
             try:
                 _extract_photos(zf, [r["filename"] for r in tables["photos"]], work / "photos")
-                _replace_data(conn, tables, names, payload.get("places"))
+                _replace_data(conn, tables, names, payload.get("places"), seen)
             except BaseException:  # rien n'a été remplacé : cette copie ne doit pas en chasser une utile
                 safety.unlink(missing_ok=True)
                 raise

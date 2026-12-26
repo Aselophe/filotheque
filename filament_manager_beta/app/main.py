@@ -55,7 +55,7 @@ async def _auto_backup_loop(app: FastAPI) -> None:
             log.exception("Impressions : échec du nettoyage")
         if normal_module.is_beta(app.state.slug):
             try:
-                await asyncio.to_thread(normal_copy.nightly, app.state.data_dir, app.state.share_dir, datetime.now())
+                await asyncio.to_thread(normal_copy.nightly, app.state.data_dir, datetime.now())
             except Exception:
                 log.exception("Copie du module normal : échec")
         await asyncio.sleep(AUTO_BACKUP_EVERY_S)

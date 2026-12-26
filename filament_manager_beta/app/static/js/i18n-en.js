@@ -1117,6 +1117,8 @@ export const EN = {
     "The beta can take your spools from the normal add-on, then stay up to date every night.",
   "Vous avez saisi des choses dans la bêta depuis la dernière copie. Les remplacer par les données du module normal ?":
     "You have entered things in the beta since the last copy. Replace them with the normal add-on's data?",
+  "La bêta a suivi des impressions que le module normal n'a pas. Remplacer quand même les données de la bêta ?":
+    "The beta followed prints that the normal add-on does not have. Replace the beta's data anyway?",
   "Le module normal a beaucoup moins de bobines que la bêta. Vérifiez-le avant de remplacer les données de la bêta.":
     "The normal add-on has far fewer spools than the beta. Check it before replacing the beta's data.",
   "Remplacer": "Replace",
