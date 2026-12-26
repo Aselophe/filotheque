@@ -74,6 +74,11 @@ seulement comment est la pièce. Ce que chaque imprimante donne :
   Pendant le direct, un compteur avance avec la vidéo ; si elle se fige, « Image arrêtée » s'affiche et la connexion reprend seule. Ce que Home Assistant n'a pas n'est pas affiché : pour l'image, l'imprimante a parfois besoin d'une clé USB ou
   d'une carte ; pour la caméra d'une X1, H2, P2S ou X2D, activez dans l'imprimante l'accès à la vidéo sur le réseau local
   (« LAN Mode Liveview »).
+- **Plein écran** : touchez l'image du modèle ou la photo de fin, ou l'icône dans le coin de la caméra. Glissez à gauche ou à
+  droite pour passer d'une vue à l'autre (dessin, image instantanée, direct ; photo de fin pour une impression finie), ou touchez son
+  nom en bas ; sur PC, les flèches du clavier. Pour sortir : la croix, glisser vers le bas, ou « retour » du téléphone. Sur un
+  téléphone tenu droit, une image en largeur est tournée : couchez le téléphone. Sur iPhone, l'image remplit l'application
+  plutôt que l'écran entier.
 - **Photo de fin** (Bambu Lab, avec ha-bambulab) : dès que l'impression finit ou s'arrête, l'application garde ce que montre la caméra.
   La photo aide à dire si la pièce est réussie, et reste dans l'historique ; elle suit les mêmes durées que les images. Rien n'est
   envoyé à l'imprimante : si la lumière du caisson est éteinte, il n'y a pas de photo. L'application réessaie pendant deux minutes.
@@ -136,7 +141,7 @@ Corriger le restant et ignorer une impression ne comptent pas. Si votre impriman
 ratées : notez-les plutôt à la main.
 
 **Quand vous commandez.** Créez la **commande** (frais de port, douane, taxes, suivi des colis), puis ajoutez-y ses
-bobines. Elles restent « Commandée », hors du stock, jusqu'à leur arrivée : **Tout recevoir**, ou **Reçue → ranger…**
+bobines. Elles restent « Commandée », hors du stock, jusqu'à leur arrivée : **Tout recevoir**, ou **Marquer comme reçue**
 sur une seule. Les frais sont répartis sur les bobines selon leur prix : c'est leur **coût réel**.
 
 **Quand une bobine part.** Sur sa fiche, **Vendre, donner ou jeter** : vendue (avec un client si vous voulez), donnée ou
@@ -182,12 +187,21 @@ Dans l'application, ouvrez **Paramètres**, section **Sauvegarde** :
 
 ### Passer ses données d'un module à l'autre (normal ↔ bêta)
 
-Le module normal et la bêta ont **chacun leurs données** : rien ne passe de l'un à l'autre tout seul, ni pendant
-les essais, ni quand une nouveauté de la bêta devient définitive.
+Le module normal et la bêta ont **chacun leurs données** : bobines, grammes, réglages et notes de la bêta ne
+passent jamais tout seuls dans le module normal. Dans l'autre sens, la bêta peut se remettre à jour chaque nuit (voir plus bas).
+
+**Les images des impressions** sont communes. Quand les deux modules tournent et ont suivi la même impression, le module normal
+prend dans la bêta l'image du modèle ou la photo de fin qui lui manque, s'il reste de la place, sans jamais remplacer les siennes. La bêta fait de même, mais
+celles du module normal y priment, et elle reprend aussi ses notes. S'il n'y a d'image nulle part, rien n'est affiché. Chacun garde sa
+copie, avec sa propre durée de conservation, et une image vidée ne revient pas. Comptez une dizaine de minutes.
 
 **Du module normal vers la bêta**, un bouton suffit : dans la bêta, **Paramètres > Données du module normal > Copier les
 données dans la bêta**. Le module normal doit être démarré ; s'il est arrêté, sa dernière sauvegarde automatique du
 dossier partagé est prise, s'il y en a une. Rien n'est changé dans le module normal.
+
+Ensuite, la bêta se remet à jour **toute seule chaque nuit** entre 2 h et 6 h, si le module normal est démarré et qu'aucune
+impression n'est en cours. En cas de doute, par exemple si vous avez saisi quelque chose dans la bêta, son accueil demande avant de
+remplacer.
 
 **Dans l'autre sens**, ou à la main :
 

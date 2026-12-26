@@ -1,7 +1,8 @@
-"""Images et notes des impressions communes au module normal et à la bêta : chacun copie chez lui celles de l'autre.
+"""Images des impressions communes au module normal et à la bêta : chacun copie chez lui celles de l'autre.
 
-L'image du module normal prime ; des notes déjà écrites ici ne sont jamais remplacées. L'autre module est seulement lu, et rien
-d'autre n'est repris : ni grammes, ni résultats, ni bobines.
+L'image du module normal prime. La bêta reprend aussi ses notes, sans remplacer celles déjà écrites ; jamais l'inverse : le module normal
+ne reçoit que des images qui lui manquent, s'il reste de la place, et sa base ne change pas. L'autre module est seulement lu, et rien d'autre n'est repris : ni
+grammes, ni résultats, ni bobines.
 Chacun a sa copie, avec sa propre durée de conservation (voir print_pictures) : effacer d'un côté ne retire rien de l'autre."""
 import http.client
 import io
@@ -179,7 +180,8 @@ def _is_image(data: bytes, form: str) -> bool:
 
 
 def share(data_dir: Path, url: str | None, first: bool) -> int:
-    """Copie les images et les notes de l'autre module, à l'adresse `url` ; renvoie le nombre d'images. `first` : les siennes priment."""
+    """Copie les images de l'autre module, à l'adresse `url` ; renvoie leur nombre. `first` (bêta) : les siennes priment, et ses notes
+    sont reprises."""
     if url is None:
         return 0
     data_dir, count = Path(data_dir), 0
@@ -187,7 +189,7 @@ def share(data_dir: Path, url: str | None, first: bool) -> int:
     settled = set(before)
     conn = connect(data_dir)
     try:
-        wanted, bare = _wanted(conn, data_dir, settled, first), _without_notes(conn, settled)
+        wanted, bare = _wanted(conn, data_dir, settled, first), _without_notes(conn, settled) if first else []
         if not wanted and not bare:
             return 0
         try:
@@ -215,6 +217,9 @@ def share(data_dir: Path, url: str | None, first: bool) -> int:
             if not _is_image(data, form):
                 if p["ended_at"] < _ago(LATE):
                     settled.add(file(data_dir, p).name)
+                continue
+            if not first and print_pictures.would_push_out(conn, data_dir, file(data_dir, p), len(data)):
+                settled.add(file(data_dir, p).name)  # plus de place : le module normal garde d'abord ses propres images
                 continue
             if _keep(conn, data_dir, p, kind, data, first):
                 settled.add(file(data_dir, p).name)

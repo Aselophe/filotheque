@@ -1605,7 +1605,7 @@ try {
     assert.ok((await names()).includes("Marque du normal"));
   });
 
-  if (existsSync(join(ROOT, ADDON, "app/static/js/normal-copy.js"))) step("(be2) copie de chaque nuit : l'accueil demande, et l'interrupteur la remet", async () => {
+  if (BETA && existsSync(join(ROOT, ADDON, "app/static/js/normal-copy.js"))) step("(be2) copie de chaque nuit : l'accueil demande, et l'interrupteur la remet", async () => {
     const url = "**/api/backup/normal/auto";
     let state = { on: true, copied_at: `${YEAR}-12-20T03:00:00`, ask: "saisies" };
     await page.route(url, async (route) => {

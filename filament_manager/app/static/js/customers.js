@@ -1,6 +1,7 @@
 // Clients : champs de la fiche, fenêtre de création ou de modification, choix d'un client avec recherche
 // (vente d'une bobine). Le client est facultatif : une vente sans client est « inconnu ».
 import { api } from "./api.js";
+import { searchBar } from "./search-bar.js";
 import { field, formModal, h } from "./ui.js";
 
 /** Champs d'un client ; `prefill` : texte cherché, réparti en prénom et nom (« Jean Dupont »). */
@@ -28,12 +29,12 @@ function customerFields(c, prefill = "") {
   };
 }
 
-/** Nouveau client (prérempli avec `prefill`) ou modification ; résout le client enregistré, ou null. */
-export function openCustomerDialog(c = null, prefill = "") {
+/** Nouveau client (prérempli avec `prefill`) ou modification (`remove` : bouton rouge, voir formModal) ; résout le client enregistré, ou null. */
+export function openCustomerDialog(c = null, prefill = "", remove = null) {
   const f = customerFields(c, prefill);
   return formModal(c ? "Modifier le client" : "Nouveau client", f.fields,
     () => (c ? api.put(`api/customers/${c.id}`, f.read()) : api.post("api/customers", f.read())),
-    c ? "Enregistrer" : "Ajouter le client");
+    c ? "Enregistrer" : "Ajouter le client", { remove });
 }
 
 /** Coordonnées en liens à toucher (appel, e-mail) et adresse. */
@@ -51,6 +52,7 @@ export function customerPicker(initial = null) {
   let chosen = initial;
   const search = h("input", { type: "search", autocomplete: "off", placeholder: "Rechercher un client (nom, e-mail, téléphone…)",
     "aria-label": "Rechercher un client" });
+  const bar = searchBar(search);
   const results = h("div", { class: "customer-results", role: "group", "aria-label": "Clients trouvés" });
   const chosenBox = h("div", { class: "customer-chosen" });
   let token = 0;
@@ -81,7 +83,8 @@ export function customerPicker(initial = null) {
       ? h("div", { class: "customer-chip" }, h("span", { translate: "no" }, `👤 ${chosen.name}`),
         h("button", { type: "button", class: "btn small ghost", onclick: () => { chosen = null; draw(); search.focus(); } }, "Retirer"))
       : h("p", { class: "muted" }, "Aucun client choisi : la vente sera notée « client inconnu »."));
-    search.hidden = Boolean(chosen);
+    bar.hidden = Boolean(chosen);
+    bar.update();
   }
   search.addEventListener("input", () => { find().catch(() => {}); });
   // Entrée dans la recherche ne doit pas envoyer le formulaire de la vente
@@ -89,7 +92,7 @@ export function customerPicker(initial = null) {
   draw();
   return {
     el: h("div", { class: "field customer-picker" }, h("span", { class: "field-label" }, "Client (facultatif)"),
-      chosenBox, search, results),
+      chosenBox, bar, results),
     value: () => (chosen ? chosen.id : null),
   };
 }

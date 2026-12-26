@@ -1,5 +1,31 @@
 # Journal des modifications
 
+## 0.8.8
+
+Toutes les nouveautés essayées dans la bêta. Vos données sont gardées telles quelles.
+
+Plein écran
+- Touchez l'image du modèle, la photo de fin ou une photo de bobine pour la voir sur tout l'écran. La caméra a son bouton dans le coin.
+- Comme dans une galerie de photos : glissez à gauche ou à droite pour passer du dessin à l'image instantanée, puis au direct. Pour une
+  impression finie : le dessin et la photo de fin.
+- Pour sortir : la croix, glisser vers le bas, ou « retour » du téléphone.
+- Historique : une ligne dépliée montre aussi l'image du modèle en plus grand.
+
+Pages plus simples à utiliser
+- Fenêtres : une croix en haut à droite. Toucher à côté ferme aussi la fenêtre, sauf si vous y avez saisi quelque chose. « Retour » du
+  téléphone ferme la fenêtre sans quitter la page.
+- Fiches d'une bobine, d'un filament, d'une commande et d'un client : « Modifier » est maintenant en haut, plus tout en bas. « Enregistrer »
+  reste visible pendant la saisie. Pour un filament, une commande ou un client, « Supprimer » est dans cette même fenêtre.
+- Recherche : une loupe, une croix pour effacer, et le scanner directement dans la barre sur Bobines et Filaments.
+- Toucher la rubrique déjà affichée remonte en haut de la page. Les pages « Nouvelle bobine », « Nouveau filament » et « Nouvelle
+  commande » ont un lien de retour, et « Annuler » vous ramène d'où vous venez.
+- Commandes : le fournisseur d'abord, la date en dessous. « Reçue → ranger… » s'appelle « Marquer comme reçue ».
+
+Si vous utilisez aussi la bêta
+- Une image d'impression qui manque ici est prise dans la bêta, si elle l'a et s'il reste de la place. Vos images ne sont jamais
+  remplacées, et rien d'autre ne vient de la bêta : ni bobines, ni grammes, ni notes.
+- Des images vidées avant cette version peuvent revenir de la bêta. Videz-les de nouveau : elles ne reviendront plus.
+
 ## 0.8.4
 
 - « Mettre une bobine » : nouveau filtre tout en haut, « Toutes », « Entamées » ou « Neuves ».

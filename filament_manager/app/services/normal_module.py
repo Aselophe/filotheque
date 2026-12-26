@@ -35,6 +35,18 @@ def address(hostname: str | None = None) -> str | None:
     return f"http://{name.removesuffix('-beta')}:{PORT}" if name.endswith("-beta") else None
 
 
+def other_address(slug: str, hostname: str | None = None) -> str | None:
+    """Adresse interne de l'autre module : le normal pour la bêta, la bêta pour le normal ; None hors de Home Assistant."""
+    name = hostname or socket.gethostname()
+    if is_beta(slug):
+        return address(name)
+    return f"http://{name}-beta:{PORT}" if name.endswith("-filament-manager") else None
+
+
+def open_url(url: str, timeout: float):
+    return _opener.open(url, timeout=timeout)
+
+
 def _version(url: str | None) -> str | None:
     if url is None:
         return None
@@ -44,6 +56,11 @@ def _version(url: str | None) -> str | None:
         return str(data["version"]) if data.get("ok") else None
     except (OSError, ValueError, KeyError, AttributeError):
         return None
+
+
+def running() -> bool:
+    """Le module normal répond."""
+    return _version(address()) is not None
 
 
 def _shared_backups(share_dir: Path | None) -> list:

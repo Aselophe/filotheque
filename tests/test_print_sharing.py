@@ -274,6 +274,27 @@ def test_full_storage_downloads_nothing(two, monkeypatch):
     assert share(here) == 0 and not [u for u in here.asked if "/picture" in u]
 
 
+@pytest.mark.parametrize("rule, limit", [("mo-10", ("mo", 0.05)), ("auto", None)])
+def test_normal_module_never_loses_its_own_pictures_to_the_beta(two, monkeypatch, rule, limit):
+    here, other = two
+    if limit:  # il reste de la place pour une image à venir comptée 1 ko, pas pour sa vraie taille
+        monkeypatch.setitem(print_pictures.RULES, rule, limit)
+        monkeypatch.setattr(print_pictures, "COMING", 1024)
+    else:
+        monkeypatch.setattr(print_pictures, "MOST", 1)
+    here.db("INSERT INTO settings(key, value) VALUES ('print_pictures_keep', ?)", rule)
+    i, j = here.add(ago(hours=5), photo=BLUE), here.add(ago(hours=2))
+    k = other.add(ago(hours=2), picture=RED)
+    for module, name in ((here, f"{i}-*-fin.jpg"), (other, f"{k}-*.png")):
+        file, = (module.folder / "prints").glob(name)
+        file.write_bytes(file.read_bytes() + bytes(30_000))
+    assert share(here, first=False) == 0
+    assert here.color(i, "photo") == BLUE and here.color(j) is None
+    here.asked.clear()
+    share(here, first=False)
+    assert not [u for u in here.asked if "/picture" in u]  # pas téléchargée de nouveau toutes les dix minutes
+
+
 def test_picture_damaged_for_good_is_asked_once(two, monkeypatch):
     here, other = two
     here.add(ago(days=9))
@@ -326,6 +347,14 @@ def test_notes_come_only_where_none_are_written(two):
     share(here)
     assert notes(here, empty) == ("Buse à nettoyer", 7) and notes(here, written) == ("La mienne", None)
     assert notes(other, b) == ("Celle de l'autre", 3)
+
+
+def test_normal_module_never_takes_notes_from_the_beta(two):
+    here, other = two
+    i, j = here.add(ago(hours=2)), other.add(ago(hours=2), picture=RED)
+    other.db("INSERT INTO print_notes(print_id, note, score) VALUES (?, 'Essai dans la bêta', 3)", j)
+    assert share(here, first=False) == 1 and here.color(i) == RED  # l'image qui manquait, rien d'autre
+    assert notes(here, i) == (None, None)
 
 
 def test_erased_notes_do_not_come_back(two):

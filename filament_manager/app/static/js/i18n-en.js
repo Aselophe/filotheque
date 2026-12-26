@@ -314,8 +314,8 @@ export const EN = {
   "Mode de saisie": "Input mode",
   "Pourcentage du filament au départ ({0}).": "Percentage of the filament at the start ({0}).",
   "Filament restant, sans le support (0 à {0}).": "Filament left, without the spool (0 to {0}).",
-  "Poids de la bobine vide inconnu : indiquez-le dans « Modifier la fiche ».":
-    "Empty spool weight unknown: enter it in \"Edit details\".",
+  "Poids de la bobine vide inconnu : indiquez-le avec « Modifier », en haut de la fiche.":
+    "Empty spool weight unknown: set it with \"Edit\", at the top of the page.",
   "Poids lu sur la balance ; la bobine vide ({0}) est déduite.": "Weight read on the scale; the empty spool ({0}) is subtracted.",
   "Saisissez une valeur": "Enter a value",
   "Restant enregistré": "Remaining weight saved",
@@ -375,7 +375,10 @@ export const EN = {
   "Supprimer cette photo ?": "Delete this photo?",
   "Aucune photo.": "No photo.",
   "Prendre ou choisir une photo": "Take or choose a photo",
-  "Modifier la fiche": "Edit details",
+  "Modifier la bobine": "Edit spool",
+  "Bobine enregistrée": "Spool saved",
+  "Effacer la recherche": "Clear search",
+  "Scanner un code-barres": "Scan a barcode",
   "Fournisseur ": "Supplier ",
   "Date d'achat": "Purchase date",
   "Prix d'achat": "Purchase price",
@@ -460,11 +463,11 @@ export const EN = {
   "Alerte : {0}": "Alert: {0}",
   " · à racheter": " · to buy again",
   "Mes bobines": "My spools",
-  "Aucun code-barres. Ajoutez-en dans « Modifier le filament ».": "No barcode. Add some in \"Edit filament\".",
+  "Aucun code-barres. Ajoutez-en avec « Modifier », en haut de la fiche.": "No barcode. Add some with \"Edit\", at the top of the page.",
   "Fiche fabricant": "Manufacturer data",
   "Rien de noté : températures conseillées, séchage… Une seule saisie suffit pour toutes les couleurs.":
     "Nothing entered yet: recommended temperatures, drying… Enter it once for all colours.",
-  "Fiche fabricant — {0} seulement": "Manufacturer data — {0} only",
+  "Fiche fabricant : {0} seulement": "Manufacturer data: {0} only",
   "Pour cette couleur seulement. En gris : la valeur commune à toutes les couleurs, gardée si le champ reste vide.":
     "For this colour only. In grey: the value shared by all colours, kept if the field stays empty.",
   "Fiche enregistrée": "Data saved",
@@ -486,7 +489,7 @@ export const EN = {
   "Réglages supprimés": "Settings deleted",
   "Revenir aux réglages communs": "Back to shared settings",
   "Réglages communs à toutes les couleurs : ": "Settings shared by all colours: ",
-  "Réglages — {0}": "Settings — {0}",
+  "Réglages : {0}": "Settings: {0}",
   "Pour cette couleur seulement. Champ vide = non renseigné.": "For this colour only. Empty field = not set.",
   "Réglages enregistrés": "Settings saved",
   "Reprendre ces réglages": "Reuse these settings", "Ce sont déjà les réglages de ce filament": "These are already this filament's settings",
@@ -504,7 +507,6 @@ export const EN = {
   "Supprimer le filament « {0} » ? Ses codes-barres et ses réglages d'impression seront aussi supprimés.":
     "Delete filament \"{0}\"? Its barcodes and the print settings of this filament will also be deleted.",
   "Filament supprimé": "Filament deleted",
-  "Supprimer le filament": "Delete filament",
 
   // ---------- Réglages par gamme ----------
   "Touchez un filament pour noter ses températures et ses réglages. Ils valent pour toutes ses couleurs ; une couleur peut aussi avoir les siens.":
@@ -518,7 +520,7 @@ export const EN = {
   "{0} avec ses valeurs": "{0} with its own values",
   "Tous les réglages": "All settings",
   "Rien de renseigné.": "Nothing entered.",
-  "Fiche fabricant — {0} {1}": "Manufacturer data — {0} {1}",
+  "Fiche fabricant : {0} {1}": "Manufacturer data: {0} {1}",
   "Valeurs de la bobine ou de la fiche technique, pour toutes les couleurs. Champ vide = non renseigné.":
     "Values from the spool or the datasheet, for all colours. Empty field = not set.",
   "Ce qui ne dépend pas de la buse : plages de température, ventilateur, séchage…": "What does not depend on the nozzle: temperature ranges, fan, drying…",
@@ -574,8 +576,7 @@ export const EN = {
   "Autres frais": "Other fees",
   "Commande du {0}": "Order of {0}",
   "À recevoir ({0})": "To receive ({0})",
-  "Ouvrez la commande pour ranger ses bobines (« Tout recevoir » ou « Reçue → ranger… »), ou passez par l'encadré « En commande » de l'accueil.":
-    "Open the order to store its spools (\"Receive all\" or \"Received → store…\"), or use the \"On order\" box on the home page.",
+  "Ouvrez la commande quand le colis arrive, pour ranger ses bobines.": "Open the order when the parcel arrives, to store its spools.",
   "{0} commande{1} · {2}": "{0} order{1} · {2}",
   "Nouvelle commande": "New order",
   "Toutes les commandes sont consommées (masquées dans les Paramètres).": "All orders are used up (hidden in Settings).",
@@ -605,7 +606,6 @@ export const EN = {
   " Ses {0} bobines sont conservées, détachées de la commande.{1}": " Its {0} spools are kept, detached from the order.{1}",
   "Supprimer cette commande ?{0}": "Delete this order?{0}",
   "Commande supprimée": "Order deleted",
-  "Supprimer la commande": "Delete order",
   "Partielle {0}/{1}": "Partial {0}/{1}",
   "Pas livrée": "Not delivered",
   "Nombre reçu": "Number received",
@@ -615,7 +615,7 @@ export const EN = {
   "Réception": "Receiving",
   "Nombre reçu : de 1 à {0}": "Number received: from 1 to {0}",
   "Reçues": "Received",
-  "Reçue → ranger…": "Received → store…",
+  "Marquer comme reçue": "Mark as received",
   "Bobine n° {0} reçue : choisir où la ranger": "Spool no. {0} received: choose where to store it",
   "Bobine n° {0} reçue": "Spool no. {0} received",
   "Où la ranger ?": "Where should it go?",
@@ -628,13 +628,13 @@ export const EN = {
   "Vérifiez avant de ranger": "Check before storing",
   "La bobine encore en commande passe de « Commandé » à « {0} ».": "The spool still on order moves from \"Ordered\" to \"{0}\".",
   "Les {0} bobines encore en commande passent de « Commandé » à « {1} ».": "The {0} spools still on order move from \"Ordered\" to \"{1}\".",
-  "Si une seule est arrivée, annulez et utilisez « Reçue → ranger… » sur sa ligne.": "If only one has arrived, cancel and use \"Received → store…\" on its line.",
+  "Si une seule est arrivée, annulez et touchez « Marquer comme reçue » sur sa ligne.": "If only one has arrived, cancel and tap \"Mark as received\" on its line.",
   "Oui, ranger la bobine": "Yes, store the spool",
   "Oui, ranger les {0} bobines": "Yes, store the {0} spools",
   "{0} sur {1} reçue": "{0} of {1} received",
   "{0} sur {1} reçues": "{0} of {1} received",
   "{0} en commande": "{0} on order",
-  "Pas encore dans votre stock. Si une seule est arrivée, touchez « Reçue → ranger… » sur sa ligne.": "Not in your stock yet. If only one has arrived, tap \"Received → store…\" on its line.",
+  "Pas encore dans votre stock. Si une seule est arrivée, touchez « Marquer comme reçue » sur sa ligne.": "Not in your stock yet. If only one has arrived, tap \"Mark as received\" on its line.",
   "la bobine": "the spool",
   "les {0} bobines": "the {0} spools",
 
@@ -1113,6 +1113,24 @@ export const EN = {
     "Are you sure? What you entered in the beta will be replaced. The normal add-on is not changed.",
   "Données copiées": "Data copied",
   "Copier les données dans la bêta": "Copy the data into the beta",
+  "La bêta peut reprendre vos bobines du module normal, puis rester à jour chaque nuit.":
+    "The beta can take your spools from the normal add-on, then stay up to date every night.",
+  "Vous avez saisi des choses dans la bêta depuis la dernière copie. Les remplacer par les données du module normal ?":
+    "You have entered things in the beta since the last copy. Replace them with the normal add-on's data?",
+  "La bêta a suivi des impressions que le module normal n'a pas. Remplacer quand même les données de la bêta ?":
+    "The beta followed prints that the normal add-on does not have. Replace the beta's data anyway?",
+  "Le module normal a beaucoup moins de bobines que la bêta. Vérifiez-le avant de remplacer les données de la bêta.":
+    "The normal add-on has far fewer spools than the beta. Check it before replacing the beta's data.",
+  "Remplacer": "Replace",
+  "Oui, remplacer": "Yes, replace",
+  "Garder la bêta": "Keep the beta",
+  "La copie de chaque nuit est arrêtée. Pour la remettre : Paramètres > Données du module normal.":
+    "The nightly copy is off. To turn it back on: Settings > Data from the normal add-on.",
+  "Recopier chaque nuit": "Copy again every night",
+  "Si vous avez saisi quelque chose dans la bêta, l'accueil vous demande avant de le remplacer.":
+    "If you entered something in the beta, the home page asks before replacing it.",
+  "Dernière copie : {0}": "Last copy: {0}",
+  "Aucune copie pour l'instant.": "No copy yet.",
 
   // Paramètres : à quoi sert chaque section
   "La langue, les couleurs et le mode clair ou sombre de l'application.":
@@ -1296,6 +1314,8 @@ export const EN = {
   "Début": "Start", "Début {0}": "Started {0}", "Début hier {0}": "Started yesterday {0}", "Début le {0}": "Started on {0}",
   "Reste ≈ {0}": "≈ {0} left", "Temps d'impression": "Print time", "≈ {0} imprimés": "≈ {0} printed",
   "Photo de fin": "End photo", "Agrandir la photo de la pièce": "Enlarge the photo of the part",
+  "Dessin": "Model", "Image instantanée": "Snapshot", "Vues": "Views", "Plein écran": "Full screen", "Voir l'image en plein écran": "View the picture in full screen", "Image de la pièce": "Picture of the part",
+  "Voir la caméra en plein écran": "View the camera in full screen",
   "Photo de la pièce à la fin de l'impression": "Photo of the part at the end of the print",
   "Noter la valeur K": "Enter the K value", "Noter la valeur K : {0}": "Enter the K value: {0}", "Valeur K": "K value", "Valeur K notée": "K value saved",
   "Votre imprimante ne la donne pas à Home Assistant. Elle est gardée avec cette impression, et pour ce filament.":

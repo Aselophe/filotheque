@@ -1,4 +1,6 @@
 // Petits outils d'interface partagés par les vues : création d'éléments, messages, fenêtres.
+import { backStep } from "./back-step.js";
+import { icon } from "./icons.js";
 import { nbsp } from "./typography.js";
 
 // leur texte est une valeur (enregistrée ou relue) : jamais modifié
@@ -66,30 +68,44 @@ export async function attempt(fn) {
 
 /**
  * Fenêtre modale. `build(close)` renvoie le contenu ; close(valeur) ferme et résout la promesse.
- * Échap ou « Fermer » résout avec null.
+ * La croix, Échap, « retour » ou un toucher à côté (si rien n'est saisi) résolvent avec null.
  */
 let modalSeq = 0;
 
-export function modal(title, build) {
+export function modal(title, build, { wide = false } = {}) {
   return new Promise((resolve) => {
     const titleId = `fenetre-${++modalSeq}`;
-    const dlg = h("dialog", { class: "modal", "aria-labelledby": titleId });
+    const dlg = h("dialog", { class: `modal${wide ? " wide" : ""}`, "aria-labelledby": titleId });
     let done = false;
     const close = (value) => {
       if (done) return;
       done = true;
+      leave();
       dlg.close();
       dlg.remove();
       resolve(value === undefined ? null : value);
     };
-    dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(null); });
+    // « cancel » et « input » remontent aussi du contenu (choix d'un fichier annulé) : seul celui de la fenêtre la ferme
+    dlg.addEventListener("cancel", (e) => { if (e.target === dlg) { e.preventDefault(); close(null); } });
+    let typed = wide, pressedOutside = false;
+    dlg.addEventListener("input", (e) => { if (e.target.type !== "search") typed = true; });
+    // dans un formulaire, un bouton touché (note, client, couleur…) est aussi une saisie
+    dlg.addEventListener("click", (e) => { if (e.target.closest("form button:not(.search-btn)")) typed = true; });
+    // un geste commencé dans la fenêtre (texte sélectionné à la souris) et fini à côté ne la ferme pas
+    const outside = (e) => {
+      const box = dlg.getBoundingClientRect();
+      return e.target === dlg && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom);
+    };
+    dlg.addEventListener("pointerdown", (e) => { pressedOutside = outside(e); });
+    dlg.addEventListener("click", (e) => { if (pressedOutside && outside(e) && !typed) close(null); });
     dlg.append(
       h("div", { class: "modal-head" },
         h("h2", { id: titleId }, title),
-        h("button", { type: "button", class: "btn ghost", onclick: () => close(null) }, "Fermer")),
+        h("button", { type: "button", class: "modal-close", "aria-label": "Fermer", title: "Fermer", onclick: () => close(null) }, icon("fermer"))),
       build(close));
     document.body.append(dlg);
     dlg.showModal();
+    const leave = backStep(() => close(null));
   });
 }
 
@@ -114,10 +130,13 @@ export async function confirmBox(message, okLabel = "Confirmer", danger = false,
 /**
  * Fenêtre contenant un formulaire. `submit()` (asynchrone) enregistre et renvoie le résultat ;
  * une erreur s'affiche dans la fenêtre sans la fermer. Résout avec le résultat (true si aucun),
- * null si l'utilisateur annule.
+ * null si l'utilisateur annule. Fermée pendant l'enregistrement, elle résout quand même avec son résultat.
+ * `wide` : long formulaire, qu'un toucher à côté ne ferme jamais. `remove` : { label, run } ajoute un bouton rouge ; `run()` renvoie vrai
+ * si c'est fait.
  */
-export function formModal(title, content, submit, submitLabel = "Enregistrer") {
-  return modal(title, (close) => {
+export async function formModal(title, content, submit, submitLabel = "Enregistrer", { wide = false, remove = null } = {}) {
+  let saving = null;
+  const done = await modal(title, (close) => {
     const err = errorLine();
     const save = h("button", { type: "submit", class: "btn primary" }, submitLabel);
     return h("form", {
@@ -125,9 +144,11 @@ export function formModal(title, content, submit, submitLabel = "Enregistrer") {
         e.preventDefault();
         save.disabled = true;
         try {
-          const result = await submit();
+          saving = submit();
+          const result = await saving;
           close(result ?? true);
         } catch (ex) {
+          if (err.isConnected) saving = null; // sinon : dit plus bas
           err.show(ex.message || String(ex));
         } finally {
           save.disabled = false;
@@ -135,10 +156,19 @@ export function formModal(title, content, submit, submitLabel = "Enregistrer") {
       },
     },
     content,
-    err,
-    h("div", { class: "actions" },
-      h("button", { type: "button", class: "btn", onclick: () => close(null) }, "Annuler"), save));
-  });
+    h("div", { class: "modal-foot" }, err, h("div", { class: "actions" }, // l'erreur à côté du bouton : toujours visible
+      remove ? h("button", { type: "button", class: "btn danger remove", onclick: async () => {
+        err.show("");
+        try {
+          if (await remove.run()) close(null);
+        } catch (ex) {
+          err.show(ex.message || String(ex));
+        }
+      } }, remove.label) : null,
+      h("button", { type: "button", class: "btn", onclick: () => close(null) }, "Annuler"), save)));
+  }, { wide });
+  if (done !== null || !saving) return done;
+  return (await attempt(async () => (await saving) ?? true)) ?? null;
 }
 
 let fieldSeq = 0;
@@ -183,9 +213,12 @@ export function readNumber(input, parser, label) {
   return v;
 }
 
+/** Bouton « Modifier », en haut d'une fiche. */
+export const editButton = (onclick, small = false) => h("button", { type: "button", class: `btn edit${small ? " small" : ""}`, onclick }, icon("modifier"), "Modifier");
+
 /** Zone d'erreur à l'intérieur d'une fenêtre (les messages en bas d'écran seraient masqués). */
 export function errorLine() {
-  const el = h("p", { class: "error-box", hidden: true });
+  const el = h("p", { class: "error-box", role: "alert", hidden: true });
   el.show = (msg) => { el.textContent = nbsp(msg); el.hidden = !msg; };
   return el;
 }

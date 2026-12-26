@@ -7,7 +7,7 @@ import { groupOrders, SIMPLE_UP_TO } from "../orders-grouping.js";
 import { stateLabel, stateSummary } from "../spool-state.js";
 import { toReceive } from "../order-receipt.js";
 import { parseAmountToCents } from "../parse.js";
-import { attempt, backLink, confirmBox, field, foldGroup, go, h, modal, numberInput, readNumber, select, toast } from "../ui.js";
+import { attempt, backLink, confirmBox, editButton, field, foldGroup, formModal, go, h, modal, numberInput, readNumber, select, toast } from "../ui.js";
 import { emptyState } from "../icons.js";
 import { currencySymbol } from "../format.js";
 import { contactLinks } from "../contact.js";
@@ -46,11 +46,10 @@ function toReceiveCard(due) {
     h("ul", { class: "list" }, due.map(({ order: o, state: st }) => h("li", {},
       h("a", { class: "row", href: `#/commande/${o.id}` },
         h("span", { class: "row-main" },
-          h("span", { class: "row-title" }, `${dateFr(o.order_date)} — ${o.supplier || "Sans fournisseur"}`),
-          h("span", { class: "row-sub" }, `${st.received} sur ${st.total} reçue${st.received > 1 ? "s" : ""}`)),
+          h("span", { class: "row-title" }, o.supplier || "Sans fournisseur"),
+          h("span", { class: "row-sub" }, `${dateFr(o.order_date)} · ${st.received} sur ${st.total} reçue${st.received > 1 ? "s" : ""}`)),
         receiptPill(st))))),
-    h("p", { class: "hint" }, "Ouvrez la commande pour ranger ses bobines (« Tout recevoir » ou « Reçue → ranger… »), "
-      + "ou passez par l'encadré « En commande » de l'accueil."));
+    h("p", { class: "hint" }, "Ouvrez la commande quand le colis arrive, pour ranger ses bobines."));
 }
 
 // Groupes ouverts ou fermés, conservés le temps de la session : clé -> ouvert.
@@ -66,14 +65,14 @@ function orderGroup(key, level, defaultOpen, node, content) {
 }
 
 function orderRow(o) {
-  const sub = [o.order_number ? `n° ${o.order_number}` : null,
-    o.spool_count === 1 ? "1 bobine" : `${o.spool_count} bobines`,
+  const sub = [dateFr(o.order_date), o.order_number ? `n° ${o.order_number}` : null,
+    o.spool_count === 1 ? "1\u00a0bobine" : `${o.spool_count}\u00a0bobines`,
     o.consumed ? "consommée" : null].filter(Boolean).join(" · ");
   const st = receipts.get(o.id);
   return h("li", {}, h("a", { class: `row${o.consumed ? " consumed" : ""}${st ? ` due ${st.kind}` : ""}`,
     href: `#/commande/${o.id}` },
     h("span", { class: "row-main" },
-      h("span", { class: "row-title" }, `${dateFr(o.order_date)} — ${o.supplier || "Sans fournisseur"}`),
+      h("span", { class: "row-title" }, o.supplier || "Sans fournisseur"),
       h("span", { class: "row-sub" }, sub, st ? receiptPill(st) : null)),
     h("span", { class: "num strong" }, chf(o.total_cents))));
 }
@@ -250,7 +249,8 @@ async function renderNew(root) {
   const suppliers = await api.get("api/suppliers");
   const form = orderForm(null, suppliers);
   const save = h("button", { type: "submit", class: "btn primary" }, "Créer la commande");
-  root.append(
+  const back = backLink("#/commandes", "Commandes");
+  root.append(back,
     h("div", { class: "page-head" }, h("h1", {}, "Nouvelle commande")),
     h("form", {
       class: "card",
@@ -267,24 +267,24 @@ async function renderNew(root) {
           }
         });
       },
-    }, form.el, h("div", { class: "actions" }, h("a", { class: "btn", href: "#/commandes" }, "Annuler"), save)));
+    }, form.el, h("div", { class: "actions" }, h("a", { class: "btn", href: back.getAttribute("href") }, "Annuler"), save)));
 }
 
 // ---------- Fiche ----------
 
 async function renderOrder(root, id) {
   async function draw() {
-    const [o, suppliers] = await Promise.all([api.get(`api/orders/${id}`), api.get("api/suppliers")]);
+    const o = await api.get(`api/orders/${id}`);
     root.replaceChildren(
       backLink("#/commandes", "Commandes"),
       h("div", { class: "page-head" },
         h("div", {}, h("h1", {}, orderTitle(o)),
           h("p", { class: "muted" }, [o.supplier || "Sans fournisseur", o.order_number ? `n° ${o.order_number}` : null]
-            .filter(Boolean).join(" · ")))),
+            .filter(Boolean).join(" · "))),
+        editButton(() => editOrder(o, reload))),
       ...[deliveryCard(o), // null sans lien, contact ni colis (replaceChildren écrirait « null »)
         summaryCard(o),
-        spoolsCard(o, reload),
-        editCard(o, suppliers, reload)].filter(Boolean));
+        spoolsCard(o, reload)].filter(Boolean));
   }
   async function reload() {
     const y = window.scrollY;
@@ -327,7 +327,7 @@ function spoolStateLine(s, reload) {
           toast(`Bobine n° ${s.id} reçue, rangée : ${locationLabel(place)}`, "ok");
           await reload();
         });
-      } }, "Reçue → ranger…") : null);
+      } }, "Marquer comme reçue") : null);
 }
 
 /** Choix d'un emplacement de stock (Stock et emplacements de Paramètres > Mon installation) en gros boutons.
@@ -365,7 +365,7 @@ function spoolsCard(o, reload) {
         h("th", { class: "right" }, "Coût réel"), h("th", { class: "right" }, "Coût au kg"))),
       h("tbody", {}, o.spools.map((s) => h("tr", {},
         h("td", { "data-label": "Bobine" }, h("div", { class: "spool-cell" },
-          h("a", { href: `#/bobine/${s.id}` }, `n° ${s.id} — ${s.label}`), spoolStateLine(s, reload))),
+          h("a", { href: `#/bobine/${s.id}` }, `n° ${s.id} · ${s.label}`), spoolStateLine(s, reload))),
         h("td", { class: "num right", "data-label": "Prix" }, chf(s.price_cents)),
         h("td", { class: "num right fee-share", "data-label": "Part des frais" }, chf(s.fee_share_cents)),
         h("td", { class: "num right", "data-label": "Coût réel" }, chf(s.real_cost_cents)),
@@ -379,7 +379,7 @@ function spoolsCard(o, reload) {
     h("div", { class: "actions wrap" }, add));
 }
 
-/** Bobines encore « Commandé » : chacune a son bouton « Reçue → ranger… » (dans la liste) ; ici, « Tout recevoir »
+/** Bobines encore « Commandé » : chacune a son bouton « Marquer comme reçue » (dans la liste) ; ici, « Tout recevoir »
  *  en deux étapes : où les ranger, puis un récapitulatif à confirmer. */
 function receiveBox(o, reload) {
   const waiting = o.spools.filter((s) => s.status === "commandee").length;
@@ -393,7 +393,7 @@ function receiveBox(o, reload) {
       h("p", { class: "receive-recap" }, waiting === 1
         ? `La bobine encore en commande passe de « Commandé » à « ${locationLabel(place)} ».`
         : `Les ${waiting} bobines encore en commande passent de « Commandé » à « ${locationLabel(place)} ».`),
-      h("p", { class: "hint" }, "Si une seule est arrivée, annulez et utilisez « Reçue → ranger… » sur sa ligne."),
+      h("p", { class: "hint" }, "Si une seule est arrivée, annulez et touchez « Marquer comme reçue » sur sa ligne."),
       h("div", { class: "actions wrap" },
         h("button", { type: "button", class: "btn", onclick: () => close(false) }, "Annuler"),
         h("button", { type: "button", class: "btn primary", onclick: () => close(true) },
@@ -408,39 +408,33 @@ function receiveBox(o, reload) {
   return h("div", { class: "receive-box" },
     h("p", { class: "strong" }, `${received} sur ${o.spools.length} reçue${received > 1 ? "s" : ""}`,
       ` · ${waiting} en commande`),
-    h("p", { class: "hint" }, "Pas encore dans votre stock. Si une seule est arrivée, touchez « Reçue → ranger… » sur sa ligne."),
+    h("p", { class: "hint" }, "Pas encore dans votre stock. Si une seule est arrivée, touchez « Marquer comme reçue » sur sa ligne."),
     h("div", { class: "actions wrap" }, receive));
 }
 
-function editCard(o, suppliers, reload) {
+async function editOrder(o, reload) {
+  const suppliers = await attempt(() => api.get("api/suppliers"));
+  if (!suppliers) return;
   const form = orderForm(o, suppliers);
-  return h("details", { class: "card edit-card" },
-    h("summary", {}, h("h2", {}, "Modifier la commande")),
-    h("form", {
-      onsubmit: (e) => {
-        e.preventDefault();
-        attempt(async () => {
-          await form.submit((body) => api.put(`api/orders/${o.id}`, body));
-          toast("Commande enregistrée", "ok");
-          await reload();
-        });
-      },
-    },
-    form.el,
-    h("div", { class: "actions" },
-      h("button", { type: "button", class: "btn danger", onclick: async () => {
-        const n = o.spools.length;
-        // les frais répartis sur les bobines disparaissent : leur coût (et la valeur du stock) baisse d'autant
-        const fees = o.fees_total_cents ? ` Les frais (${chf(o.fees_total_cents)}) ne seront plus comptés dans leur coût.` : "";
-        let detail = "";
-        if (n === 1) detail = ` Sa bobine est conservée, détachée de la commande.${fees}`;
-        else if (n > 1) detail = ` Ses ${n} bobines sont conservées, détachées de la commande.${fees}`;
-        if (!(await confirmBox(`Supprimer cette commande ?${detail}`, "Supprimer", true))) return;
-        await attempt(async () => {
-          await api.del(`api/orders/${o.id}`);
-          toast("Commande supprimée", "ok");
-          go("#/commandes");
-        });
-      } }, "Supprimer la commande"),
-      h("button", { type: "submit", class: "btn primary" }, "Enregistrer"))));
+  let removed = false;
+  const saved = await formModal("Modifier la commande", form.el, () => form.submit((body) => api.put(`api/orders/${o.id}`, body)), "Enregistrer", { wide: true,
+    remove: { label: "Supprimer", run: async () => {
+      const n = o.spools.length;
+      // les frais répartis sur les bobines disparaissent : leur coût (et la valeur du stock) baisse d'autant
+      const fees = o.fees_total_cents ? ` Les frais (${chf(o.fees_total_cents)}) ne seront plus comptés dans leur coût.` : "";
+      let detail = "";
+      if (n === 1) detail = ` Sa bobine est conservée, détachée de la commande.${fees}`;
+      else if (n > 1) detail = ` Ses ${n} bobines sont conservées, détachées de la commande.${fees}`;
+      if (!(await confirmBox(`Supprimer cette commande ?${detail}`, "Supprimer", true))) return false;
+      await api.del(`api/orders/${o.id}`);
+      removed = true;
+      return true;
+    } } });
+  if (removed) {
+    toast("Commande supprimée", "ok");
+    go("#/commandes");
+  } else if (saved) {
+    toast("Commande enregistrée", "ok");
+    await reload();
+  }
 }

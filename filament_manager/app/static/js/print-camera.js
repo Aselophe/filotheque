@@ -1,5 +1,6 @@
 // Caméra de l'imprimante (donnée par Home Assistant) : une image de temps en temps, et le direct quand on la touche.
 import { hasWebrtc, playHls, playWebrtc } from "./camera-players.js";
+import { fullIcon, fullViews } from "./fullscreen.js";
 import { h } from "./ui.js";
 
 const STILL_EVERY_MS = 10_000;
@@ -34,8 +35,9 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /** Caméra : une image toutes les dix secondes tant qu'elle est affichée ; touchée, elle passe en direct, ou à défaut à une image
  *  par seconde, jusqu'à ce qu'on la touche de nouveau ou qu'on quitte la page.
- *  { el, start } : `start` après l'avoir mise dans la page. */
-export function cameraView(url) {
+ *  { el, start, views } : `start` après l'avoir mise dans la page, `views` : ses vues du plein écran ; `others` : celles d'avant. */
+export function cameraView(url, others = () => []) {
+  let onmode = null; // plein écran : prévenu quand elle passe au direct ou s'arrête
   let running = false, mode = "still", turn = 0, timer = null, close = null, fail = null;
   let far = false, near = false; // WebRTC n'a pas marché ici : inutile de le faire attendre de nouveau ; ou il a bien marché
   let frames = () => 0, moved = 0; // images montrées par l'essai en cours, et quand la dernière est arrivée
@@ -48,12 +50,48 @@ export function cameraView(url) {
   };
   let video = newVideo();
   const badge = h("span", { class: "camera-badge is-still" }, label, time);
-  const button = h("button", { type: "button", class: "camera-view", hidden: true, onclick: () => (mode === "still" ? live() : stop()) }, img, video, badge);
+  const button = h("button", { type: "button", class: "camera-view", onclick: () => toggle() }, img, video, badge);
   const text = h("p", { class: "hint", role: "status" }, "Caméra : chargement…");
-  const el = h("div", { class: "live-camera", role: "group", "aria-label": "Caméra" }, button, text);
+  const fullButton = h("button", { type: "button", class: "camera-full", title: "Plein écran", "aria-label": "Voir la caméra en plein écran", onclick: full }, fullIcon());
+  const frame = h("div", { class: "camera-frame", hidden: true }, button, fullButton);
+  const el = h("div", { class: "live-camera", role: "group", "aria-label": "Caméra" }, frame, text);
+
+  /** Ses deux vues du plein écran. La caméra elle-même y va, puis revient à sa place, sans se reconnecter. */
+  function views() {
+    let place = null;
+    const resume = () => { if (!video.hidden && video.paused) video.play().catch(() => {}); }; // déplacée, une vidéo peut s'arrêter
+    const create = () => {
+      if (el.isConnected) {
+        place = h("div", { class: "live-camera", style: { height: `${el.offsetHeight}px` } }); // la page ne bouge pas derrière
+        el.replaceWith(place);
+      }
+      return el;
+    };
+    const enter = (on) => (changed) => {
+      onmode = () => changed(mode === "still" ? still : direct);
+      resume();
+      start();
+      if (on !== (mode !== "still")) toggle();
+    };
+    const leave = () => {
+      onmode = null;
+      if (!place) { el.remove(); return; } // ouverte depuis l'accueil : elle s'arrête là
+      if (place.isConnected) { place.replaceWith(el); resume(); } // sinon : page quittée
+    };
+    const still = { label: "Image instantanée", key: el, wide: true, create, enter: enter(false), leave };
+    const direct = { label: "En direct", key: el, wide: true, create, enter: enter(true) };
+    return [still, direct];
+  }
+  function full() {
+    const before = others();
+    fullViews("Caméra", [...before, ...views()], before.length + (mode === "still" ? 0 : 1));
+    document.querySelector("dialog.viewer[open]").addEventListener("close", () => fullButton.focus({ preventScroll: true }), { once: true });
+  }
 
   function show(next) {
+    const changed = mode !== next;
     mode = next;
+    if (changed) onmode?.();
     label.textContent = BADGES[mode];
     time.hidden = mode !== "live";
     badge.className = `camera-badge is-${mode}`;
@@ -61,6 +99,7 @@ export function cameraView(url) {
     video.hidden = !playing && mode !== "starting"; // pendant l'ouverture : là, mais transparente, sinon elle ne se charge pas partout
     video.classList.toggle("opening", mode === "starting");
     img.hidden = playing;
+    if (playing) frame.hidden = false; // l'image instantanée n'est peut-être jamais venue
     if (text.textContent !== HINTS[mode]) text.textContent = HINTS[mode]; // sinon relu à voix haute à chaque image
     text.hidden = false;
   }
@@ -72,7 +111,7 @@ export function cameraView(url) {
     img.src = `${url}?t=${Date.now()}`;
   }
   img.addEventListener("load", () => {
-    button.hidden = false;
+    frame.hidden = false;
     if (mode === "still") show("still"); // efface « ne répond pas »
     again(mode === "fast" ? FAST_EVERY_MS : STILL_EVERY_MS);
   });
@@ -80,7 +119,7 @@ export function cameraView(url) {
     if (mode === "live" || mode === "stopped") return;
     if (mode === "starting") { again(STILL_EVERY_MS); return; } // le direct peut marcher quand même
     if (mode === "fast") stop(false);
-    button.hidden = true; // l'image d'avant ferait croire que la caméra marche
+    frame.hidden = true; // l'image d'avant ferait croire que la caméra marche
     text.textContent = "La caméra ne répond pas pour l'instant.";
     again(RETRY_MS);
   });
@@ -158,5 +197,7 @@ export function cameraView(url) {
       }
     } catch { failed(); }
   }
-  return { el, start() { if (!running) { running = true; again(0); } } };
+  const toggle = () => (mode === "still" ? live() : stop());
+  const start = () => { if (!running) { running = true; again(0); } };
+  return { el, start, views };
 }
