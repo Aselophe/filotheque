@@ -7,7 +7,7 @@ import { viewerClosed, viewerOpen } from "./fullscreen.js";
 import { icon } from "./icons.js";
 import { cameraView } from "./print-camera.js";
 import { kLink } from "./print-k.js";
-import { openPicture } from "./print-picture.js";
+import { modelView, openPicture } from "./print-picture.js";
 import { duration, SPEEDS } from "./print-trace.js";
 import { h, swatch, toast, whileBusy } from "./ui.js";
 
@@ -159,7 +159,7 @@ function printerBlock(l, refresh, camera, detailed, redraw) {
     isPrinting(l) && l.progress !== null ? h("span", { class: "num strong live-percent" }, `${Math.round(l.progress)} %`) : null),
   isPrinting(l) && l.progress !== null ? progressBar(l.progress) : null];
   return h("div", { class: "live-block" },
-    h("div", { class: "print-top" }, openPicture(l.picture, l.name || l.printer), h("div", { class: "print-top-text" }, head)),
+    h("div", { class: "print-top" }, openPicture(l.picture, l.name || l.printer, { more: () => (l.camera ? (camera || cameraView(l.camera)).views() : []) }), h("div", { class: "print-top-text" }, head)),
     figures(l, detailed),
     camera ? camera.el : null,
     l.uses.length ? h("ul", { class: "live-uses" }, l.uses.map((u) => h("li", { class: u.label ? "linked" : null },
@@ -240,7 +240,7 @@ export function livePart(root, live, prints, refresh, { hint = null, withCamera 
   const cameras = new Map(); // gardées d'un dessin à l'autre : l'image ne clignote pas
   const cameraOf = (l) => {
     if (!withCamera || !l.camera) return null;
-    if (!cameras.has(l.camera)) cameras.set(l.camera, cameraView(l.camera));
+    if (!cameras.has(l.camera)) cameras.set(l.camera, cameraView(l.camera, () => live.filter((x) => x.camera === l.camera && x.picture).map((x) => modelView(x.picture))));
     return cameras.get(l.camera);
   };
   const mark = () => {

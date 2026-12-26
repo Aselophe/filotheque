@@ -1,6 +1,6 @@
 // Petits outils d'interface partagés par les vues : création d'éléments, messages, fenêtres.
+import { backStep } from "./back-step.js";
 import { icon } from "./icons.js";
-import { openLayer } from "./layers.js";
 import { nbsp } from "./typography.js";
 
 // leur texte est une valeur (enregistrée ou relue) : jamais modifié
@@ -103,7 +103,7 @@ export function modal(title, build, { wide = false } = {}) {
       build(close));
     document.body.append(dlg);
     dlg.showModal();
-    const leave = openLayer(() => close(null));
+    const leave = backStep(() => close(null));
   });
 }
 

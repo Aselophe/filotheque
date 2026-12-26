@@ -16,7 +16,7 @@ export function plainLine(p, form, send, title, marks) {
   const remove = h("button", { type: "button", class: "btn small primary", "aria-describedby": name,
     onclick: () => whileBusy([edit, remove], send) }, `Retirer ${total} g`);
   form.hidden = true;
-  const line = h("div", { class: "print-plain" }, endPhoto(p.photo, p.name || "Impression sans nom", true) || openPicture(p.picture, p.name || "Impression sans nom"),
+  const line = h("div", { class: "print-plain" }, endPhoto(p.photo, p.name || "Impression sans nom", { small: true, model: p.picture }) || openPicture(p.picture, p.name || "Impression sans nom"),
     h("div", { class: "row-main" }, h("h3", { class: "print-name", id: name }, title), marks,
       h("span", { class: "row-sub" }, p.lines.filter((l) => l.grams).map((l) => l.label).join(" + "), " · ", dateTimeFr(p.ended_at))),
     h("div", { class: "print-plain-actions" }, edit, remove), form);
