@@ -124,7 +124,7 @@ def _told(alerts: list[dict]) -> dict[str, dict]:
     for a in alerts:
         for s in a["sites"]:
             if s["triggered"]:
-                out[f"{_signature(a)} {s['name']}"] = {**a, "current": s["current"], "target_label": f"{a['target_label']} ({s['name']})"}
+                out[f"{_signature(a)} {s['id']}"] = {**a, "current": s["current"], "target_label": f"{a['target_label']} ({s['name']})"}
         if a["triggered"] and not a["sites"]:
             out[_signature(a)] = a
     return out

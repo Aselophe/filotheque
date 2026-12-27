@@ -3,7 +3,7 @@
 import { api } from "./api.js";
 import { grams } from "./format.js";
 import { isPrinterLocation, loadLocations, locationLabel } from "./locations.js";
-import { placeWithSite, severalSites, siteOf } from "./sites.js";
+import { defaultPlace, placeWithSite, severalSites, siteOf } from "./sites.js";
 import { emptyPicks, matchesPicks, pickOptions, pickValue, togglePick } from "./pick-filters.js";
 import { searchBar } from "./search-bar.js";
 import { matcher } from "./text-search.js";
@@ -43,7 +43,7 @@ const FINISHED = "terminee"; // réponse de chooseStorage : la bobine n'est pas 
 async function chooseStorage(spool) {
   const places = (await loadLocations()).filter((l) => (l.kind === "stock" || l.kind === "storage") && l.site_id === siteOf(spool.location));
   const unsure = toCheck(spool);
-  if (places.length <= 1 && !unsure) return places[0]?.code || "STOCK";
+  if (places.length <= 1 && !unsure) return places[0]?.code || defaultPlace(siteOf(spool.location));
   return modal(`Où ranger ${spool.label} ?`, (close) => h("div", { class: "sheet-body" },
     h("p", { class: "hint" }, unsure ? "0 g selon l'appli. S'il en reste, choisissez où la ranger."
       : `Il reste ${grams(spool.remaining_g)} (${spool.percent} %).`),

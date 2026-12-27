@@ -31,7 +31,8 @@ export function lineWarning(g, left, ranOut) {
   return g >= left ? `Il n'en reste que ${grams(left)} selon l'appli : elle sera à vérifier.` : null;
 }
 
-/** Éditeur : { el, add(ligne), clear(), read(), showSite(site) }. Ligne : { place, spool_id, label, color_hex, grams, mm, changed, remaining_g, ran_out }.
+/** Éditeur : { el, add(ligne), clear(), read(), showSite(site, suggest) }. Ligne : { place, spool_id, label, color_hex, grams, mm, changed, remaining_g, ran_out }.
+ *  showSite : ses bobines d'abord ; `suggest(ligne)` : nouvelle proposition des lignes dont la bobine n'a pas été choisie à la main.
  *  Sans spool_id, la bobine se choisit dans `spools` ; `onTotal(grammes)` à chaque changement. */
 export function linesEditor(spools, onTotal) {
   const list = h("ul", { class: "list" });
@@ -39,7 +40,7 @@ export function linesEditor(spools, onTotal) {
   let seq = 0;
   let first; // site dont les bobines sont proposées d'abord
   const fillSpools = (sel, value) => {
-    sel.replaceChildren(h("option", { value: "" }, "Choisir la bobine…"), ...siteOptions(spools, (s) => s.location, (s) => [s.id, `${s.label} · n° ${s.id}`], first));
+    sel.replaceChildren(h("option", { value: "" }, "Choisir la bobine…"), ...siteOptions(spools, (s) => s.site_id, (s) => [s.id, `${s.label} · n° ${s.id}`], first));
     sel.value = String(value ?? "");
     return sel;
   };
@@ -70,7 +71,8 @@ export function linesEditor(spools, onTotal) {
       input.value = (await api.get(`api/prints/weight?spool_id=${s.id}&mm=${l.mm}`)).grams;
       draw();
     };
-    choice?.addEventListener("change", () => { draw(); weigh(); });
+    choice?.addEventListener("change", () => { row.mine = true; draw(); weigh(); });
+    row.weigh = weigh;
     input.addEventListener("input", draw);
     const sub = l.sub ?? (choice ? l.place : `${l.place ? `${l.place} · ` : ""}n° ${l.spool_id}`);
     row.el = h("li", { class: "print-line" },
@@ -88,7 +90,15 @@ export function linesEditor(spools, onTotal) {
   }
 
   return { el: list, add,
-    showSite(site) { first = site; for (const r of rows) if (r.choice) fillSpools(r.choice, r.choice.value); },
+    showSite(site, suggest = null) {
+      first = site;
+      for (const r of rows.filter((x) => x.choice)) {
+        const again = suggest && r.l.choose && !r.mine;
+        fillSpools(r.choice, again ? suggest(r.l) : r.choice.value);
+        if (again) r.weigh();
+      }
+      draw();
+    },
     clear() { rows = []; list.replaceChildren(); draw(); },
     get length() { return rows.length; },
     read: () => linesToApply(rows.map((r) => ({ place: r.l.place, spool_id: r.spool()?.id,

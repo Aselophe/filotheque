@@ -1493,7 +1493,7 @@ export const EN = {
   "Nom du nouveau site": "Name of the new site",
   "Il garde vos imprimantes, vos emplacements et vos bobines d'aujourd'hui.": "It keeps your current printers, locations and spools.",
   "Il reçoit son propre emplacement de stock. Ajoutez-y ensuite ses imprimantes.": "It gets its own stock location. Then add its printers.",
-  "Supprimer le site « {0} » ? Ses imprimantes, ses emplacements et leurs bobines passent dans « {1} ».": "Delete the site “{0}”? Its printers, locations and their spools move to “{1}”.",
+  "Supprimer le site « {0} » ? Ses imprimantes, ses emplacements et leurs bobines passent dans « {1} ». Une alerte de stock qui ne comptait que lui comptera tout le stock.": "Delete the site “{0}”? Its printers, locations and their spools move to “{1}”. A stock alert that only counted this site will count the whole stock.",
   "Du stock ou des imprimantes à plusieurs endroits, par exemple dans plusieurs pays : créez un site pour chacun. L'accueil et les bobines se regardent alors ensemble ou site par site.": "Stock or printers in several places, for example in several countries: create a site for each. Home and Spools can then be viewed together or site by site.",
   "emplacement par défaut": "default location",
   "1 emplacement": "1 location",

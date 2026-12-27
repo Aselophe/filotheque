@@ -87,6 +87,8 @@ def test_finished_or_sold_by_mistake_comes_back_to_its_country(client, two):
     assert where(client, sid) == "STOCK"
     assert [s["id"] for s in ok(client.get(f"/api/spools?status=terminee&site={two['fr']}"))] == [sid]
     assert ok(client.get(f"/api/spools?status=terminee&site={two['main']}")) == []
+    assert ok(client.get("/api/spools?status=terminee"))[0]["site_id"] == two["fr"]
+    assert ok(client.post(f"/api/spools/{sid}/duplicate"))["location"] == two["stock"]  # racheter la même : au même endroit
     ok(client.post(f"/api/spools/{sid}/remaining", json={"mode": "net", "value": 300, "at": "2099-01-01T00:00:00"}))
     assert where(client, sid) == two["stock"]
     ok(client.post(f"/api/spools/{sid}/exit", json={"type": "donnee", "at": "2099-01-02T00:00:00"}))
@@ -142,6 +144,7 @@ def test_alert_per_site(client, two, monkeypatch):
     monkeypatch.setattr(notify, "send", lambda target, title, message, nid: sent.append(message))
     ok(client.put("/api/settings", json={"notify_target": "persistent"}))
     assert notify.notify_alerts(client.data_dir) == 1 and "(France)" in sent[-1]
+    ok(client.put(f"/api/sites/{two['fr']}", json={"name": "Lyon"}))  # renommé : pas annoncé une deuxième fois
     assert notify.notify_alerts(client.data_dir) == 0
     for s in ok(client.get(f"/api/spools?site={two['main']}")):
         ok(client.post(f"/api/spools/{s['id']}/finish", json={}))

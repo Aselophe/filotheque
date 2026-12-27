@@ -188,7 +188,7 @@ export async function render(root, params, query = {}) {
   } });
   const here = chosenSite(); // les lieux du site choisi, et « Commandé »
   const places = placeFilterOptions(loadedLocations().filter((l) => !here || l.site_id === here || l.kind === "ordered"));
-  const sites = siteBar(async () => { clearTimeout(typing); root.replaceChildren(); await render(root, params, query); });
+  const sites = siteBar(async () => { clearTimeout(typing); root.replaceChildren(); fromLink = false; await render(root, params); });
   if (!places.some(([v]) => v === filters.location)) filters.location = ""; // emplacement retiré depuis
   const choices = (options) => () => options.filter(([value]) => value).map(([value, text]) => ({ value, text }));
   // filtres toujours visibles (choix du projet : pas de menu « Filtres » à ouvrir), comme dans l'historique des impressions

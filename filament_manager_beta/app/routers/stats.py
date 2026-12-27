@@ -167,12 +167,11 @@ def dashboard(conn: DB, site: Optional[int] = None):
     # une section par AMS, puis les bobines posées sur les imprimantes (aucune section s'il n'y a pas de place)
     by_location = {s["location"]: s for s in active}
     sections = []
-    for g in place_sections(conn):
+    for g in place_sections(conn, site):
         slots = [{"location": l["code"], "label": l["label"], "printer_id": l["printer_id"], "nozzle": (nozzle := nozzle_of(l["printer_id"])),
                   "spool": with_settings(by_location[l["code"]], nozzle) if l["code"] in by_location else None}
-                 for l in g["places"] if site is None or l["site_id"] == site]
-        if slots:
-            sections.append({"title": g["title"], "slots": slots})
+                 for l in g["places"]]
+        sections.append({"title": g["title"], "slots": slots})
     # stock par matière : restant, nombre de bobines neuves, couleurs présentes (neuves et entamées)
     by_material: dict[int, dict] = {}
     for s in active:

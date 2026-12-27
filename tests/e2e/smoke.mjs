@@ -3953,12 +3953,13 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
         // choix gardé sur la page Bobines ; les lieux sont ceux du site
         await open("/bobines");
         await page.locator('.site-bar [aria-pressed="true"]', { hasText: "France" }).waitFor();
-        await page.waitForFunction(() => document.querySelector(".count")?.textContent.startsWith("1"));
+        const inFrance = (await api("GET", `api/spools?site=${fr.id}`)).length; // avec les commandées, montrées partout
+        await page.waitForFunction((n) => parseInt(document.querySelector(".count")?.textContent, 10) === n, inFrance);
         await page.locator(".pill-open", { hasText: "Lieu" }).click();
         assert.equal(await page.locator(".pill-choice", { hasText: "AMS 1" }).count(), 0);
         await shot("bobines");
         await page.locator(".site-bar").getByRole("button", { name: "Tous les sites" }).click();
-        await page.waitForFunction(() => parseInt(document.querySelector(".count")?.textContent, 10) > 1);
+        await page.waitForFunction((n) => parseInt(document.querySelector(".count")?.textContent, 10) > n, inFrance);
 
         // envoyer la bobine dans l'autre pays : changer son emplacement, rangé par site
         await open(`/bobine/${mine.id}`);

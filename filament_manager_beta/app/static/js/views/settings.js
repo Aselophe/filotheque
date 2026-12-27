@@ -450,7 +450,7 @@ async function installationCard(app) {
       } }, "Renommer"),
       s.main ? null : h("button", { type: "button", class: "btn small danger", onclick: async () => {
         const first = loadedSites()[0].name;
-        if (!(await confirmBox(`Supprimer le site « ${s.name} » ? Ses imprimantes, ses emplacements et leurs bobines passent dans « ${first} ».`, "Supprimer", true))) return;
+        if (!(await confirmBox(`Supprimer le site « ${s.name} » ? Ses imprimantes, ses emplacements et leurs bobines passent dans « ${first} ». Une alerte de stock qui ne comptait que lui comptera tout le stock.`, "Supprimer", true))) return;
         await attempt(async () => {
           await api.del(`api/sites/${s.id}`);
           toast("Site supprimé", "ok");

@@ -107,10 +107,10 @@ def mounted_nozzle(conn: sqlite3.Connection, printer_id: int | None = None) -> s
         or conn.execute("SELECT * FROM nozzles WHERE mounted = 1 ORDER BY id").fetchone()
 
 
-def place_sections(conn: sqlite3.Connection) -> list[dict]:
+def place_sections(conn: sqlite3.Connection, site: int | None = None) -> list[dict]:
     """Places d'imprimante groupées pour l'accueil : [{ title, places }]. Une section par AMS, une pour les bobines posées sur
-    chaque imprimante ; les imprimantes à une seule bobine partagent la dernière."""
-    places = [l for l in all_locations(conn) if is_printer(l["kind"])]
+    chaque imprimante ; les imprimantes à une seule bobine partagent la dernière. `site` : celles de ce site seulement."""
+    places = [l for l in all_locations(conn) if is_printer(l["kind"]) and (site is None or l["site_id"] == site)]
     names = {l["printer_id"]: l["printer"] for l in places}
     several = conn.execute("SELECT COUNT(*) FROM printers").fetchone()[0] > 1
     sections, single = [], []

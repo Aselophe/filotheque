@@ -139,7 +139,7 @@ async function route() {
   setActive(key);
   const root = h("div", { class: "view" });
   try {
-    await loadLocations();
+    await loadLocations(true); // un autre appareil a pu ajouter une imprimante ou un site
     if (!currencyLoaded) {
       setCurrency((await api.get("api/settings")).currency);
       currencyLoaded = true;

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { previewSites, restockLines } from "../../filament_manager_beta/app/static/js/alerts.js";
 import { loadLocations, mountedNozzle } from "../../filament_manager_beta/app/static/js/locations.js";
-import { chosenSite, defaultPlace, groupBySite, placeWithSite, severalSites, siteOf } from "../../filament_manager_beta/app/static/js/sites.js";
+import { chosenSite, defaultPlace, groupBySite, placeWithSite, printerSite, severalSites, siteOf } from "../../filament_manager_beta/app/static/js/sites.js";
 
 const PLACES = [{ code: "AMS1-1", label: "AMS 1 · 1", kind: "ams", printer_id: 1, nozzle_id: 7 }, { code: "EXT2", label: "X1C", kind: "external", printer_id: 2, nozzle_id: 8 },
   { code: "STOCK", label: "Stock", kind: "stock" }, { code: "STO-1", label: "Stock France", kind: "storage" },
@@ -19,15 +19,16 @@ async function load(sites) {
 test("sans sites : une seule liste, sans nom, et « Stock » par défaut", async () => {
   await load([]);
   assert.deepEqual([severalSites(), chosenSite(), defaultPlace(), siteOf("STOCK"), placeWithSite("STO-2")], [false, null, "STOCK", undefined, "Cave"]);
-  assert.deepEqual(groupBySite(["STOCK", "COMMANDE"], (c) => c), [{ name: null, items: ["STOCK", "COMMANDE"] }]);
-  assert.deepEqual(groupBySite([], (c) => c), []);
+  assert.deepEqual(groupBySite(["STOCK", "COMMANDE"], siteOf), [{ name: null, items: ["STOCK", "COMMANDE"] }]);
+  assert.deepEqual(groupBySite([], siteOf), []);
 });
 
 test("avec des sites : groupes, site demandé d'abord, « Commandé » à la fin sans nom", async () => {
   await load(SITES);
   const codes = PLACES.map((l) => l.code);
-  assert.deepEqual(groupBySite(codes, (c) => c, 2).map((g) => [g.name, g.items]),
+  assert.deepEqual(groupBySite(codes, siteOf, 2).map((g) => [g.name, g.items]),
     [["France", ["EXT2", "STO-1", "STO-2"]], ["Suisse", ["AMS1-1", "STOCK"]], [null, ["COMMANDE"]]]);
+  assert.deepEqual([printerSite(2), printerSite(null)], [2, undefined]);
   assert.deepEqual([defaultPlace(2), defaultPlace(1), defaultPlace(null)], ["STO-1", "STOCK", "STOCK"]);
   assert.deepEqual([placeWithSite("STO-1"), placeWithSite("STO-2"), placeWithSite("COMMANDE")], ["Stock France", "Cave · France", "Commandé"]);
 });

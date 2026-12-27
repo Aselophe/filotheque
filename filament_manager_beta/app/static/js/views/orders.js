@@ -3,7 +3,7 @@
 import { api } from "../api.js";
 import { amountInput, chf, dateFr, todayInput } from "../format.js";
 import { isPrinterLocation, locationLabel, locationOptions } from "../locations.js";
-import { groupBySite } from "../sites.js";
+import { groupBySite, siteOf } from "../sites.js";
 import { groupOrders, SIMPLE_UP_TO } from "../orders-grouping.js";
 import { stateLabel, stateSummary } from "../spool-state.js";
 import { toReceive } from "../order-receipt.js";
@@ -338,7 +338,7 @@ function choosePlace(title, what, question) {
   return modal(title, (close) => h("div", { class: "sheet-body" },
     what ? h("p", { class: "strong" }, what) : null,
     h("p", { class: "muted" }, question),
-    groupBySite(places, ([code]) => code).map((g) => [g.name ? h("h3", { class: "pick-title", translate: "no" }, g.name) : null,
+    groupBySite(places, ([code]) => siteOf(code)).map((g) => [g.name ? h("h3", { class: "pick-title", translate: "no" }, g.name) : null,
       h("div", { class: "store-choices" }, g.items.map(([code, label]) => h("button", {
         type: "button", class: "sheet-action store-choice", onclick: () => close(code) },
       h("span", {}, label))))])));

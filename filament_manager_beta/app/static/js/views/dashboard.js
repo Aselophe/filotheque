@@ -7,7 +7,7 @@ import { openReceiveDialog } from "../receive-dialog.js";
 import { countKgText, splitCountText } from "../stock-text.js";
 import { h, swatch, toast } from "../ui.js";
 import { icon, logo } from "../icons.js";
-import { loadedLocations } from "../locations.js";
+import { loadedLocations, loadLocations } from "../locations.js";
 import { chosenSite, siteBar } from "../sites.js";
 import { scanButton } from "../barcode.js";
 import { openLoadSheet, openSlotSheet } from "../slot-sheet.js";
@@ -201,6 +201,7 @@ function quickScan() {
 export async function render(root) {
   refreshHome = async () => {
     const y = window.scrollY;
+    await loadLocations(true);
     root.replaceChildren();
     await render(root);
     window.scrollTo(0, y);

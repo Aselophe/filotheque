@@ -322,19 +322,27 @@ def list_spools(conn: DB, status: str = "", material_id: Optional[int] = None,
     if location:  # un lieu : seulement les bobines qui y sont vraiment (ni terminées ni sorties du stock)
         out = [s for s in out if s["status"] not in ("terminee", "sortie")]
     out = in_site(conn, out, site)
+    if sites.main_id(conn) is not None:
+        of = _site_of(conn)
+        out = [{**s, "site_id": of(s)} for s in out]
     if q.strip():
         found = matcher(q)
         out = [s for s in out if found((s["label"], s["note"], s["supplier"], s["sale_customer_name"]), s["id"])]
     return out
 
 
+def _site_of(conn):
+    """bobine -> son site, celui où elle était si elle est terminée ou sortie ; None pour une commandée, ou sans sites."""
+    places, main = location_sites(conn), sites.main_id(conn)
+    left = dict(conn.execute("SELECT spool_id, site_id FROM left_sites").fetchall())
+    return lambda s: left.get(s["id"], main) if s["status"] in ("terminee", "sortie") else places.get(s["location"])
+
+
 def in_site(conn, spools: list[dict], site: Optional[int]) -> list[dict]:
     """Bobines de ce site ; les commandées, pas encore arrivées, sont de tous. Toutes sans site, ou s'il n'existe plus."""
-    places = location_sites(conn)
-    if site is None or site not in places.values():
+    if site is None or site not in location_sites(conn).values():
         return spools
-    left, main = dict(conn.execute("SELECT spool_id, site_id FROM left_sites").fetchall()), sites.main_id(conn)
-    of = lambda s: left.get(s["id"], main) if s["status"] in ("terminee", "sortie") else places.get(s["location"])
+    of = _site_of(conn)
     return [s for s in spools if of(s) in (site, None)]
 
 
@@ -417,7 +425,7 @@ def delete_spool(spool_id: int, request: Request, conn: DB):
 def duplicate_spool(spool_id: int, conn: DB):
     src = require_spool(conn, spool_id)
     # ni relevés, ni photos, ni sortie de stock ; emplacement STOCK (« Commandé » pour une bobine commandée)
-    location = ORDERED if src["location"] == ORDERED else _default_here(conn, src["location"])
+    location = ORDERED if src["location"] == ORDERED else sites.default_place(conn, _site_of(conn)(dict(src) | {"status": _state(conn, src).status}))
     cur = conn.execute(
         f"INSERT INTO spools({', '.join(SPOOL_COLS)}, location, created_at)"
         f" VALUES ({', '.join('?' * len(SPOOL_COLS))}, ?, ?)",
