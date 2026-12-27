@@ -325,3 +325,31 @@ CREATE TABLE print_notes (
   score INTEGER NULL CHECK (score BETWEEN 1 AND 10));
 -- Impressions terminées et retirées toutes seules dont la personne n'a pas donné le résultat : ni réussies ni ratées.
 CREATE TABLE unanswered_prints (print_id INTEGER PRIMARY KEY REFERENCES prints(id) ON DELETE CASCADE);
+
+-- Sites (version 20)
+-- Un site regroupe des imprimantes et des emplacements de stock (un pays, une maison) ; aucun site : tout est ensemble. Le premier
+-- a storage_id vide : son emplacement par défaut est « Stock », et ce qui n'est rattaché à aucun site lui appartient.
+-- Tables à part : voir version 13.
+CREATE TABLE sites (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  storage_id INTEGER NULL REFERENCES storage_locations(id));
+CREATE TABLE printer_sites (
+  printer_id INTEGER PRIMARY KEY REFERENCES printers(id) ON DELETE CASCADE,
+  site_id INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE);
+CREATE TABLE storage_sites (
+  storage_id INTEGER PRIMARY KEY REFERENCES storage_locations(id) ON DELETE CASCADE,
+  site_id INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE);
+-- Sites comptés chacun de leur côté par une alerte de stock ; aucun : tout le stock ensemble.
+CREATE TABLE alert_sites (
+  alert_id INTEGER NOT NULL REFERENCES stock_alerts(id) ON DELETE CASCADE,
+  site_id INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+  PRIMARY KEY (alert_id, site_id));
+-- Site où était une bobine terminée ou sortie du stock : elle y revient si c'était une erreur.
+CREATE TABLE left_sites (
+  spool_id INTEGER PRIMARY KEY REFERENCES spools(id) ON DELETE CASCADE,
+  site_id INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE);
+-- Buse montée sur une imprimante, si ce n'est pas celle de la page Buses (nozzles.mounted).
+CREATE TABLE printer_nozzles (
+  printer_id INTEGER PRIMARY KEY REFERENCES printers(id) ON DELETE CASCADE,
+  nozzle_id INTEGER NOT NULL REFERENCES nozzles(id) ON DELETE CASCADE);

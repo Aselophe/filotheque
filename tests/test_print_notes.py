@@ -137,7 +137,7 @@ def test_migration_keeps_the_results_already_counted(client, auto):
     spool(client, "AMS1-2")
     auto("Avant")
     raw = sqlite3.connect(client.data_dir / "filaments.db")
-    raw.executescript("DROP TABLE print_notes; DROP TABLE unanswered_prints; PRAGMA user_version = 18;")
+    raw.executescript("DROP TABLE IF EXISTS alert_sites; DROP TABLE IF EXISTS left_sites; DROP TABLE IF EXISTS printer_sites; DROP TABLE IF EXISTS storage_sites; DROP TABLE IF EXISTS printer_nozzles; DROP TABLE IF EXISTS sites; DROP TABLE print_notes; DROP TABLE unanswered_prints; PRAGMA user_version = 18;")
     raw.close()
     conn = connect(client.data_dir)
     assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION

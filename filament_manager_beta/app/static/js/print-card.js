@@ -1,5 +1,6 @@
 // « Impressions terminées » (accueil et page Impressions) : grammes proposés par bobine d'après l'imprimante suivie, à corriger
 // et valider ; et celles retirées toutes seules depuis moins d'un jour, sans réponse (voir print-done).
+import { printerSite } from "./sites.js";
 import { api } from "./api.js";
 import { dateTimeFr, grams } from "./format.js";
 import { doneBlock } from "./print-done.js";
@@ -61,6 +62,7 @@ function printBlock(p, spools, several, refresh) {
   const err = errorLine();
   const remove = h("button", { type: "submit", class: "btn primary" });
   const editor = linesEditor(spools, (total) => { remove.textContent = `Retirer ${total} g`; });
+  editor.showSite(printerSite(p.printer_id));
   for (const l of p.lines) editor.add(l);
   const result = p.completed ? resultChoice(p.result) : null; // arrêtée : toujours ratée
   const ignore = h("button", { type: "button", class: "btn", onclick: () => whileBusy([remove, ignore], async () => {

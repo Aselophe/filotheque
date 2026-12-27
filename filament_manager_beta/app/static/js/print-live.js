@@ -233,8 +233,9 @@ function showHumidity(root, live) {
 }
 
 /** Emplacement de la carte, tenu à jour ; `prints` : réponse d'api/prints affichée, `refresh` redessine la page,
- *  `hint` : phrase montrée sous une impression en cours ; `withCamera` : page Impressions, avec la caméra. */
-export function livePart(root, live, prints, refresh, { hint = null, withCamera = false } = {}) {
+ *  `hint` : phrase montrée sous une impression en cours ; `withCamera` : page Impressions, avec la caméra ; `keep(imprimante)` : celles à montrer. */
+export function livePart(root, live, prints, refresh, { hint = null, withCamera = false, keep = () => true } = {}) {
+  live = live.filter(keep);
   const holder = h("div", { class: "live-holder" });
   const seen = (code) => live.map((l) => l.trays[code]).find(Boolean) || null;
   const cameras = new Map(); // gardées d'un dessin à l'autre : l'image ne clignote pas
@@ -250,7 +251,7 @@ export function livePart(root, live, prints, refresh, { hint = null, withCamera 
     const active = new Set(live.map((l) => l.active).filter(Boolean));
     for (const el of root.querySelectorAll("[data-place]")) el.classList.toggle("feeding", active.has(el.dataset.place));
   };
-  const reload = async () => { live = await api.get("api/prints/live"); draw(); };
+  const reload = async () => { live = (await api.get("api/prints/live")).filter(keep); draw(); };
   let waiting = false;
   const draw = () => {
     if (viewerOpen()) { // redessiner reprendrait la caméra : à la fermeture
@@ -277,7 +278,7 @@ export function livePart(root, live, prints, refresh, { hint = null, withCamera 
         const before = JSON.stringify(live);
         const [next, now] = await Promise.all([api.get("api/prints/live"), api.get("api/prints")]);
         if (!holder.isConnected || viewerOpen()) return;
-        live = next;
+        live = next.filter(keep);
         if ((ids(now) !== ids(prints) || placed(live) !== shown) && !busy(root)) { clearInterval(timer); await refresh(); return; }
         if (JSON.stringify(live) !== before || live.some(isPrinting)) draw(); // le temps restant avance aussi
       } catch { /* module qui redémarre : on réessaie au tour suivant */ }

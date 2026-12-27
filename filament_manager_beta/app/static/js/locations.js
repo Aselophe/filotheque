@@ -3,11 +3,21 @@
 import { api } from "./api.js";
 
 let cache = [];
+let siteCache = []; // sites créés dans Paramètres (voir sites.js) ; vide sans sites
 
 /** Charge (ou recharge avec force) la liste des emplacements ; renvoie la liste. */
 export async function loadLocations(force = false) {
-  if (force || !cache.length) cache = await api.get("api/locations");
+  if (force || !cache.length) [cache, siteCache] = await Promise.all([api.get("api/locations"), api.get("api/sites")]);
   return cache;
+}
+
+export const loadedLocations = () => cache;
+export const loadedSites = () => siteCache;
+
+/** Buse montée sur l'imprimante d'un emplacement (`code`) ou sur l'imprimante `printer_id` ; sinon celle de la page Buses. */
+export function mountedNozzle(nozzles, { code = null, printer_id = null } = {}) {
+  const place = cache.find((l) => (code ? l.code === code : printer_id && l.printer_id === printer_id));
+  return nozzles.find((n) => n.id === place?.nozzle_id) ?? nozzles.find((n) => n.mounted);
 }
 
 /** Nom affiché d'un code d'emplacement (« AMS 1 · 2 », « Cave ») ; le code lui-même s'il est inconnu. */

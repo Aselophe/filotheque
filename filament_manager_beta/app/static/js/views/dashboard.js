@@ -1,12 +1,14 @@
 // Tableau de bord : impressions, places d'AMS et supports externes déclarés, à racheter (alertes de stock déclenchées), valeur du stock, stock par matière.
 import { api } from "../api.js";
-import { restockText } from "../alerts.js";
+import { restockLines } from "../alerts.js";
 import { chf, colorText, dateFr, grams, kg } from "../format.js";
 import { reserveText, slotLines } from "../specs.js";
 import { openReceiveDialog } from "../receive-dialog.js";
 import { countKgText, splitCountText } from "../stock-text.js";
 import { h, swatch, toast } from "../ui.js";
 import { icon, logo } from "../icons.js";
+import { loadedLocations, loadLocations } from "../locations.js";
+import { chosenSite, siteBar } from "../sites.js";
 import { scanButton } from "../barcode.js";
 import { openLoadSheet, openSlotSheet } from "../slot-sheet.js";
 import { toCheck } from "../spool-state.js";
@@ -23,7 +25,7 @@ function restockCard(restock) {
     h("ul", { class: "list" }, restock.map((a) => {
       const main = h("span", { class: "row-main" },
         h("span", { class: "row-title" }, a.target_label),
-        h("span", { class: "row-sub" }, restockText(a)));
+        restockLines(a, chosenSite()).map((l) => h("span", { class: "row-sub" }, l.name ? [h("span", { translate: "no" }, l.name), " : "] : null, h("span", {}, l.text))));
       // matière jamais achetée : pas de lien (la liste filtrée serait vide)
       if (a.material_id && !a.has_spools) return h("li", {}, h("div", { class: "row" }, main));
       return h("li", {}, h("a", { class: "row",
@@ -199,16 +201,19 @@ function quickScan() {
 export async function render(root) {
   refreshHome = async () => {
     const y = window.scrollY;
+    await loadLocations(true);
     root.replaceChildren();
     await render(root);
     window.scrollTo(0, y);
   };
   delete root.dataset.touched; // plus rien de tapé dans une impression à valider
-  const [d, app, prints, now] = await Promise.all([api.get("api/dashboard"), api.get("api/settings"), api.get("api/prints"),
+  const site = chosenSite();
+  const [d, app, prints, now] = await Promise.all([api.get(`api/dashboard${site ? `?site=${site}` : ""}`), api.get("api/settings"), api.get("api/prints"),
     api.get("api/prints/live")]);
   const printed = await printsCard(prints, () => refreshHome());
   const ask = app.beta ? await askCard(() => refreshHome()) : null;
-  const live = livePart(root, now, prints, () => refreshHome());
+  const printers = new Set(loadedLocations().filter((l) => l.site_id === site).map((l) => l.printer_id));
+  const live = livePart(root, now, prints, () => refreshHome(), { keep: (l) => !site || printers.has(l.printer_id) });
   seenAt = live.seen;
   // une section par AMS, puis les bobines posées sur les imprimantes (Paramètres > Mon installation)
   // un AMS sans bobine se résume à une ligne de places vides, compacte
@@ -216,8 +221,12 @@ export async function render(root) {
     const used = g.slots.filter((slot) => slot.spool).length;
     return h("section", { class: `slot-group${used ? "" : " all-empty"}`, "data-empty": used ? null : "" },
       h("h2", {}, g.title, h("span", { class: "slot-count" }, used ? `${used}/${g.slots.length}` : "vide")),
-      h("div", { class: "slots" }, g.slots.map((slot) => slotCard(slot, d.mounted_nozzle, app.home_print_info))));
+      h("div", { class: "slots" }, g.slots.map((slot) => slotCard(slot, slot.nozzle, app.home_print_info))));
   };
+
+  // une seule buse pour toutes les imprimantes montrées : son nom
+  const slots = d.groups.flatMap((g) => g.slots);
+  const nozzles = [...new Set((slots.length ? slots.map((s) => s.nozzle) : [d.mounted_nozzle]).filter(Boolean).map((n) => n.label))];
 
   root.append(
     h("div", { class: "mobile-brand" }, logo(), "Filothèque"),
@@ -225,7 +234,8 @@ export async function render(root) {
     h("div", { class: "page-head" },
       h("h1", {}, "Accueil"),
       h("a", { class: "chip", href: "#/buses" },
-        d.mounted_nozzle ? `Buse montée : ${d.mounted_nozzle.label}` : "Aucune buse montée")),
+        nozzles.length > 1 ? "Buses montées" : nozzles.length ? `Buse montée : ${nozzles[0]}` : "Aucune buse montée")),
+    ...[siteBar(() => refreshHome())].filter(Boolean),
     h("nav", { class: "quick-actions", "aria-label": "Raccourcis" },
       quickScan(),
       h("a", { class: "quick quick-print" }, icon("impressions"), "Impression"), // adresse : voir print-live.js

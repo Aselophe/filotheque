@@ -2,12 +2,13 @@
 // stock, matières, marques, fournisseurs, types de buse, avertissements), Impressions (suivi, historique et images), Sauvegardes (fichier, automatique, copie du module normal).
 import { openAlertDialog } from "../alert-dialog.js";
 import { alertRule, currentText } from "../alerts.js";
+import { severalSites, siteName } from "../sites.js";
 import { appearanceCard } from "../theme.js";
 import { icon } from "../icons.js";
 import { api } from "../api.js";
 import { foldCard } from "../fold-card.js";
 import { dateFr, dateTimeFr, fileSize, grams } from "../format.js";
-import { loadLocations } from "../locations.js";
+import { loadedSites, loadLocations } from "../locations.js";
 import { confirmCopy, nightlySwitch } from "../normal-copy.js";
 import { parseGrams } from "../parse.js";
 import {
@@ -197,8 +198,10 @@ async function alertsCard(app) {
     return h("li", { class: "row item-row" },
       h("span", { class: "row-main" },
         h("span", { class: "row-title" }, a.target_label),
-        h("span", { class: "row-sub" }, alertRule(a), " · aujourd'hui : ", currentText(a.unit, a.current),
-          a.triggered ? h("strong", { class: "low-text" }, " · à racheter") : null)),
+        a.sites.length ? [h("span", { class: "row-sub" }, alertRule(a)), a.sites.map((s) => h("span", { class: "row-sub" }, h("span", { translate: "no" }, s.name),
+          " : ", currentText(a.unit, s.current), s.triggered ? h("strong", { class: "low-text" }, " · à racheter") : null))]
+          : h("span", { class: "row-sub" }, alertRule(a), " · aujourd'hui : ", currentText(a.unit, a.current),
+            a.triggered ? h("strong", { class: "low-text" }, " · à racheter") : null)),
       h("span", { class: "row-actions" },
         h("button", { type: "button", class: "btn small", onclick: async () => {
           if (await openAlertDialog({ alert: a })) {
@@ -328,8 +331,10 @@ async function installationCard(app) {
   const amsPart = h("div", {}, h("h3", {}, "AMS"), amsList);
   let printers = [];
   const storageList = h("ul", { class: "list" });
+  const siteList = h("ul", { class: "list" });
 
   async function refresh() {
+    await loadLocations(true); // les sites d'abord : les lignes les nomment
     const [units, storage, found] = await Promise.all([api.get("api/ams-units"), api.get("api/storage-locations"), api.get("api/printers")]);
     printers = found;
     printerList.replaceChildren(...printers.map(printerRow));
@@ -337,7 +342,14 @@ async function installationCard(app) {
     amsPart.hidden = !units.length; // sans AMS, rien à lire à ce sujet
     storageList.replaceChildren(...(storage.length ? storage.map(storageRow)
       : [h("li", { class: "muted empty-list" }, "Aucun emplacement en plus de l'emplacement par défaut.")]));
-    await loadLocations(true);
+    siteList.replaceChildren(...loadedSites().map((s) => siteRow(s, storage)));
+  }
+
+  /** Choix du site d'une imprimante ou d'un emplacement ; { el, read() }, rien sans sites. */
+  function sitePick(current) {
+    if (!severalSites()) return { el: null, read: () => ({}) };
+    const sel = select(loadedSites().map((s) => [s.id, s.name]), current ?? loadedSites()[0].id);
+    return { el: field("Site", sel), read: () => ({ site_id: Number(sel.value) }) };
   }
 
   const row = (title, sub, ...buttons) => h("li", { class: "row item-row" },
@@ -349,15 +361,16 @@ async function installationCard(app) {
     const nameIn = h("input", { type: "text", value: p?.name ?? "", autocomplete: "off", placeholder: "X2D, Ender 3, MK4…" });
     const external = select(upTo(8).map(([v, t]) => [v, v ? t : "Aucune"]), p?.external ?? 1);
     const ams4 = select(upTo(4), p?.ams4 ?? 0), ams1 = select(upTo(4), p?.ams1 ?? 0);
-    return { fields: [field("Nom", nameIn),
+    const site = sitePick(p?.site_id);
+    return { fields: [field("Nom", nameIn), site.el,
       field("Bobines posées sur l'imprimante", external, "1 pour la plupart des imprimantes, 2 avec deux buses, 5 avec un MMU…"),
       field("Boîtiers à 4 bobines", ams4, "AMS, AMS 2 Pro, AMS lite, CFS, ACE… « Aucun » si vous n'en avez pas."),
       field("Boîtiers à 1 bobine", ams1, "AMS HT")],
-    read: () => ({ name: nameIn.value.trim(), external: Number(external.value), ams4: Number(ams4.value), ams1: Number(ams1.value) }) };
+    read: () => ({ name: nameIn.value.trim(), external: Number(external.value), ams4: Number(ams4.value), ams1: Number(ams1.value), ...site.read() }) };
   }
 
   function printerRow(p) {
-    return row(p.name, printerText(p),
+    return row(p.name, [siteName(p.site_id) ? `${siteName(p.site_id)} · ` : null, printerText(p)],
       h("button", { type: "button", class: "btn small", onclick: async () => {
         const f = printerForm(p);
         if (await formModal(`Modifier « ${p.name} »`, f.fields, () => api.put(`api/printers/${p.id}`, f.read()))) {
@@ -404,17 +417,18 @@ async function installationCard(app) {
   }
 
   function storageRow(loc) {
-    const nameIn = h("input", { type: "text", value: loc.name, autocomplete: "off" });
-    return row(loc.name, null,
+    // emplacement par défaut d'un site : il se renomme seulement
+    const own = loadedSites().some((s) => s.stock === `STO-${loc.id}`), pick = severalSites() && !own;
+    return row(loc.name, siteName(loc.site_id) ? [`${siteName(loc.site_id)}`, own ? [" · ", h("span", {}, "emplacement par défaut")] : null] : null,
       h("button", { type: "button", class: "btn small", onclick: async () => {
-        nameIn.value = loc.name;
-        if (await formModal(`Renommer « ${loc.name} »`, [field("Nom", nameIn)],
-          () => api.put(`api/storage-locations/${loc.id}`, { name: nameIn.value.trim() }))) {
-          toast("Emplacement renommé", "ok");
+        const nameIn = h("input", { type: "text", value: loc.name, autocomplete: "off" }), site = pick ? sitePick(loc.site_id) : null;
+        if (await formModal(`${pick ? "Modifier" : "Renommer"} « ${loc.name} »`, [field("Nom", nameIn), site?.el],
+          () => api.put(`api/storage-locations/${loc.id}`, { name: nameIn.value.trim(), ...site?.read() }))) {
+          toast(pick ? "Emplacement enregistré" : "Emplacement renommé", "ok");
           await attempt(refresh);
         }
-      } }, "Renommer"),
-      h("button", { type: "button", class: "btn small danger", onclick: async () => {
+      } }, pick ? "Modifier" : "Renommer"),
+      own ? null : h("button", { type: "button", class: "btn small danger", onclick: async () => {
         if (!(await confirmBox(`Supprimer l'emplacement « ${loc.name} » ?`, "Supprimer", true))) return;
         await attempt(async () => {
           await api.del(`api/storage-locations/${loc.id}`);
@@ -423,6 +437,39 @@ async function installationCard(app) {
         });
       } }, "Supprimer"));
   }
+
+  function siteRow(s, storage) {
+    const count = [printers.filter((p) => p.site_id === s.id).length, storage.filter((l) => l.site_id === s.id).length + (s.main ? 1 : 0)];
+    return row(s.name, [count[0] === 1 ? "1 imprimante" : `${count[0]} imprimantes`, " · ", count[1] === 1 ? "1 emplacement" : `${count[1]} emplacements`],
+      h("button", { type: "button", class: "btn small", onclick: async () => {
+        const nameIn = h("input", { type: "text", value: s.name, autocomplete: "off" });
+        if (await formModal(`Renommer « ${s.name} »`, [field("Nom", nameIn)], () => api.put(`api/sites/${s.id}`, { name: nameIn.value.trim() }))) {
+          toast("Site renommé", "ok");
+          await attempt(refresh);
+        }
+      } }, "Renommer"),
+      s.main ? null : h("button", { type: "button", class: "btn small danger", onclick: async () => {
+        const first = loadedSites()[0].name;
+        if (!(await confirmBox(`Supprimer le site « ${s.name} » ? Ses imprimantes, ses emplacements et leurs bobines passent dans « ${first} ». Une alerte de stock qui ne comptait que lui comptera tout le stock.`, "Supprimer", true))) return;
+        await attempt(async () => {
+          await api.del(`api/sites/${s.id}`);
+          toast("Site supprimé", "ok");
+          await refresh();
+        });
+      } }, "Supprimer"));
+  }
+
+  const addSite = h("button", { type: "button", class: "btn", onclick: async () => {
+    const currentIn = severalSites() ? null : h("input", { type: "text", autocomplete: "off", placeholder: "Suisse" });
+    const nameIn = h("input", { type: "text", autocomplete: "off", placeholder: "France" });
+    if (await formModal("Ajouter un site", [
+      currentIn ? field("Nom du site actuel", currentIn, "Il garde vos imprimantes, vos emplacements et vos bobines d'aujourd'hui.") : null,
+      field("Nom du nouveau site", nameIn, "Il reçoit son propre emplacement de stock. Ajoutez-y ensuite ses imprimantes.")],
+    () => api.post("api/sites", { name: nameIn.value.trim(), current_name: currentIn?.value.trim() || null }))) {
+      toast("Site ajouté", "ok");
+      await attempt(refresh);
+    }
+  } }, "Ajouter un site");
 
   const addPrinter = h("button", { type: "button", class: "btn", onclick: async () => {
     const f = printerForm(null);
@@ -442,8 +489,9 @@ async function installationCard(app) {
 
   const addStorage = h("button", { type: "button", class: "btn", onclick: async () => {
     const nameIn = h("input", { type: "text", autocomplete: "off", placeholder: "Bureau, Cave…" });
-    if (await formModal("Ajouter un emplacement", [field("Nom", nameIn)],
-      () => api.post("api/storage-locations", { name: nameIn.value.trim() }))) {
+    const site = sitePick(null);
+    if (await formModal("Ajouter un emplacement", [field("Nom", nameIn), site.el],
+      () => api.post("api/storage-locations", { name: nameIn.value.trim(), ...site.read() }))) {
       toast("Emplacement ajouté", "ok");
       await attempt(refresh);
     }
@@ -471,7 +519,10 @@ async function installationCard(app) {
     h("h3", {}, "Emplacements de stock"),
     generalForm,
     h("p", { class: "hint" }, "Endroits où ranger des bobines (bureau, cave…), sans limite de nombre."),
-    storageList, h("div", { class: "actions wrap" }, addStorage));
+    storageList, h("div", { class: "actions wrap" }, addStorage),
+    h("h3", {}, "Sites"),
+    h("p", { class: "hint" }, "Du stock ou des imprimantes à plusieurs endroits, par exemple dans plusieurs pays : créez un site pour chacun. L'accueil et les bobines se regardent alors ensemble ou site par site."),
+    siteList, h("div", { class: "actions wrap" }, addSite));
 }
 
 // ---------- Listes ----------

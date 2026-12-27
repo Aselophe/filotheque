@@ -1,9 +1,11 @@
 // Fenêtre « Ajouter / Modifier une alerte » : que surveiller (une matière ou une référence), seuil et unité,
 // phrase de contrôle en direct (« Prévenu quand… Aujourd'hui : … »). Partagée par Paramètres et la fiche
 // d'une référence.
-import { alertRule, currentText, materialColors, previewAlert } from "./alerts.js";
+import { alertRule, currentText, materialColors, previewAlert, previewSites } from "./alerts.js";
 import { api } from "./api.js";
+import { loadedSites } from "./locations.js";
 import { parseGrams } from "./parse.js";
+import { chosenSite, severalSites, siteOf } from "./sites.js";
 import { field, formModal, h, numberInput, select } from "./ui.js";
 
 const UNITS = [["neuves", "bobines neuves"], ["g", "grammes"]];
@@ -14,8 +16,8 @@ let radioSeq = 0;
  * sur cette référence. Renvoie l'alerte enregistrée, ou null si annulée.
  */
 export async function openAlertDialog({ alert = null, filament_id = null } = {}) {
-  const [materials, filaments, summaries] = await Promise.all(
-    [api.get("api/materials"), api.get("api/filaments"), api.get("api/filaments/summary")]);
+  const [materials, filaments, summaries, spools] = await Promise.all([api.get("api/materials"), api.get("api/filaments"),
+    api.get("api/filaments/summary"), severalSites() ? api.get("api/spools") : []]);
   const byName = (a, b) => a[1].localeCompare(b[1], "fr");
   const materialSel = select([["", "Choisir…"], ...materials.map((m) => [m.id, m.name]).sort(byName)],
     alert?.material_id ?? "");
@@ -47,6 +49,12 @@ export async function openAlertDialog({ alert = null, filament_id = null } = {})
   const materialField = field("Matière", materialSel, "Toutes les marques de cette matière comptent.");
   const colorField = field("Couleur (facultatif)", colorSel, "Sans couleur : toute la matière.");
   const filamentField = field("Filament", filamentSel);
+  // sites comptés chacun de leur côté ; aucun coché : tout le stock ensemble
+  const ticked = new Set(alert ? alert.site_ids : [chosenSite()]);
+  const siteBoxes = severalSites() ? loadedSites().map((s) => ({ site: s, input: h("input", { type: "checkbox", checked: ticked.has(s.id) }) })) : [];
+  const siteField = siteBoxes.length ? h("fieldset", { class: "radios" }, h("legend", { class: "field-label" }, "Compter site par site"),
+    siteBoxes.map(({ site, input }) => h("label", { class: "check" }, input, h("span", { translate: "no" }, site.name))),
+    h("p", { class: "hint" }, "Chaque site coché est compté de son côté, avec le même seuil. Rien de coché : tout le stock ensemble.")) : null;
   const preview = h("p", { class: "alert-preview", "aria-live": "polite" });
 
   function read() {
@@ -57,6 +65,7 @@ export async function openAlertDialog({ alert = null, filament_id = null } = {})
       color_name: materialRadio.checked && colorSel.value ? colorSel.value : null,
       unit: unitSel.value,
       threshold: Number.isInteger(threshold) && threshold >= 1 ? threshold : null,
+      site_ids: siteBoxes.filter((b) => b.input.checked).map((b) => b.site.id),
     };
   }
 
@@ -71,6 +80,14 @@ export async function openAlertDialog({ alert = null, filament_id = null } = {})
       preview.className = "alert-preview muted";
       return;
     }
+    const perSite = previewSites(body, siteBoxes.filter((b) => b.input.checked).map((b) => b.site), spools, siteOf);
+    if (perSite.length) {
+      preview.className = `alert-preview${perSite.some((s) => s.triggered) ? " is-triggered" : ""}`;
+      preview.replaceChildren(`Prévenu quand il restera ${alertRule(body)} de ${p.target_label}. `, h("strong", {}, "Aujourd'hui : "),
+        ...perSite.flatMap((s, i) => [i ? " · " : "", h("strong", {}, h("span", { translate: "no" }, s.name), " : ", currentText(body.unit, s.current),
+          s.triggered ? [", ", h("span", {}, "alerte déclenchée")] : null)]));
+      return;
+    }
     preview.className = `alert-preview${p.triggered ? " is-triggered" : ""}`;
     preview.replaceChildren(
       `Prévenu quand il restera ${alertRule(body)} de ${p.target_label}. `,
@@ -78,7 +95,7 @@ export async function openAlertDialog({ alert = null, filament_id = null } = {})
         + (p.triggered ? "alerte déclenchée." : "pas d'alerte.")));
   }
   materialSel.addEventListener("change", fillColors); // avant update : nouvelles couleurs, choix gardé s'il existe
-  for (const el of [materialRadio, filamentRadio, materialSel, colorSel, filamentSel, unitSel]) {
+  for (const el of [...siteBoxes.map((b) => b.input), materialRadio, filamentRadio, materialSel, colorSel, filamentSel, unitSel]) {
     el.addEventListener("change", update);
   }
   thresholdIn.addEventListener("input", update);
@@ -93,6 +110,7 @@ export async function openAlertDialog({ alert = null, filament_id = null } = {})
     h("div", { class: "alert-rule" },
       field("Prévenir quand il reste moins de", thresholdIn),
       field("Unité", unitSel)),
+    siteField,
     preview,
   ];
   const title = alert ? "Modifier l'alerte" : "Ajouter une alerte";

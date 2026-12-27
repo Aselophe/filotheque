@@ -6,6 +6,7 @@ Le nom affiché vient de la configuration : renommer ne touche jamais aux bobine
 """
 import sqlite3
 
+from . import sites
 from .errors import Conflict
 
 STOCK = "STOCK"
@@ -61,11 +62,16 @@ def external_label(name: str, k: int, count: int, has_ams: bool, alone: bool) ->
 
 def all_locations(conn: sqlite3.Connection) -> list[dict]:
     """Emplacements dans l'ordre d'affichage : par imprimante, AMS à 4 places (ordre de création), AMS à 1 place, puis
-    bobines posées dessus ; ensuite « Stock », emplacements de stock par nom, « Commandé »."""
+    bobines posées dessus ; ensuite « Stock », emplacements de stock par nom, « Commandé ». `site_id` s'il y a des sites (voir
+    sites.py) ; None pour « Commandé », qui n'est encore nulle part."""
     out: list[dict] = []
     printers = conn.execute("SELECT id, name FROM printers ORDER BY id").fetchall()
+    main = sites.main_id(conn)
+    printer_sites = sites.members(conn, "printer_sites", "printer_id")
+    storage_sites = sites.members(conn, "storage_sites", "storage_id")
+    site = lambda value: {} if main is None else {"site_id": value}  # sans site créé : rien de plus
     for p in printers:
-        owner = {"printer_id": p["id"], "printer": p["name"]}
+        owner = {"printer_id": p["id"], "printer": p["name"], **site(printer_sites.get(p["id"], main))}
         units, codes = printer_units(conn, p["id"]), external_codes(conn, p["id"])
         for u in units:
             for k, code in enumerate(unit_codes(u["number"], u["slots"]), start=1):
@@ -75,18 +81,36 @@ def all_locations(conn: sqlite3.Connection) -> list[dict]:
             out.append({"code": code, "label": external_label(p["name"], k, len(codes), bool(units), len(printers) == 1),
                         "kind": "external", "unit_name": None, **owner})
     cfg = installation_settings(conn)
-    out.append({"code": STOCK, "label": cfg["stock_name"], "kind": "stock", "unit_name": None})
+    out.append({"code": STOCK, "label": cfg["stock_name"], "kind": "stock", "unit_name": None, **site(main)})
     storage = conn.execute("SELECT * FROM storage_locations").fetchall()
     for s in sorted(storage, key=lambda r: r["name"].casefold()):
-        out.append({"code": f"STO-{s['id']}", "label": s["name"], "kind": "storage", "unit_name": None})
-    out.append({"code": ORDERED, "label": ORDERED_LABEL, "kind": "ordered", "unit_name": None})
+        out.append({"code": f"STO-{s['id']}", "label": s["name"], "kind": "storage", "unit_name": None,
+                    **site(storage_sites.get(s["id"], main))})
+    out.append({"code": ORDERED, "label": ORDERED_LABEL, "kind": "ordered", "unit_name": None, **site(None)})
     return out
 
 
-def place_sections(conn: sqlite3.Connection) -> list[dict]:
+def location_sites(conn: sqlite3.Connection) -> dict[str, int | None]:
+    """{ emplacement : site } ; vide sans sites."""
+    return {l["code"]: l["site_id"] for l in all_locations(conn) if "site_id" in l}
+
+
+def printer_of(conn: sqlite3.Connection, code: str | None) -> int | None:
+    """Imprimante de cette place ; None pour un emplacement de stock."""
+    row = conn.execute("SELECT printer_id FROM printer_places WHERE code = ?", ((code or "").split("-")[0],)).fetchone()
+    return row and row["printer_id"]
+
+
+def mounted_nozzle(conn: sqlite3.Connection, printer_id: int | None = None) -> sqlite3.Row | None:
+    """Buse montée sur cette imprimante : la sienne si elle est choisie, sinon celle de la page Buses."""
+    return conn.execute("SELECT n.* FROM nozzles n JOIN printer_nozzles p ON p.nozzle_id = n.id WHERE p.printer_id = ?", (printer_id,)).fetchone() \
+        or conn.execute("SELECT * FROM nozzles WHERE mounted = 1 ORDER BY id").fetchone()
+
+
+def place_sections(conn: sqlite3.Connection, site: int | None = None) -> list[dict]:
     """Places d'imprimante groupées pour l'accueil : [{ title, places }]. Une section par AMS, une pour les bobines posées sur
-    chaque imprimante ; les imprimantes à une seule bobine partagent la dernière."""
-    places = [l for l in all_locations(conn) if is_printer(l["kind"])]
+    chaque imprimante ; les imprimantes à une seule bobine partagent la dernière. `site` : celles de ce site seulement."""
+    places = [l for l in all_locations(conn) if is_printer(l["kind"]) and (site is None or l["site_id"] == site)]
     names = {l["printer_id"]: l["printer"] for l in places}
     several = conn.execute("SELECT COUNT(*) FROM printers").fetchone()[0] > 1
     sections, single = [], []

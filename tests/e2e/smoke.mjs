@@ -61,6 +61,7 @@ const STORAGE = existsSync(join(ROOT, ADDON, "app/services/print_retention.py"))
 const USE_CHART = existsSync(join(ROOT, ADDON, "app/static/js/use-chart.js"));
 const PICK_FILTERS = existsSync(join(ROOT, ADDON, "app/static/js/pick-filters.js"));
 const STORE_DOUBT = readFileSync(join(ROOT, ADDON, "app/static/js/print-live.js"), "utf8").includes("Ranger la bobine");
+const SITES = existsSync(join(ROOT, ADDON, "app/static/js/sites.js"));
 const FULL = existsSync(join(ROOT, ADDON, "app/static/js/fullscreen.js"));
 const STANDARD = existsSync(join(ROOT, ADDON, "app/static/js/search-bar.js"));
 const FULL_VIEWS = FULL && readFileSync(join(ROOT, ADDON, "app/static/js/fullscreen.js"), "utf8").includes("viewer-tabs");
@@ -887,7 +888,7 @@ try {
     const chartReq = [];
     const onChartReq = (r) => { if (r.url().includes("/api/stats/")) chartReq.push(new URL(r.url()).pathname); };
     page.on("request", onChartReq);
-    await chart.getByLabel("Matière").selectOption({ label: "PETG" });
+    await chart.getByLabel("Matière", { exact: true }).selectOption({ label: "PETG" });
     await card("Graphique").locator(".chart-filter-note").getByText("PETG").waitFor();
     page.off("request", onChartReq);
     assert.deepEqual(chartReq, ["/api/stats/periods"]); // seul le graphique est rechargé
@@ -948,7 +949,7 @@ try {
     });
     const filtered = page.waitForResponse((r) => r.url().includes("/api/stats/periods") && r.url().includes("material_id"));
     await page.getByRole("group", { name: "Période" }).getByRole("button", { name: "Tout" }).click();
-    await chart.getByLabel("Matière").selectOption({ label: "PETG" });
+    await chart.getByLabel("Matière", { exact: true }).selectOption({ label: "PETG" });
     const data = await (await filtered).json();
     await page.waitForTimeout(1600); // la réponse lente est arrivée
     await page.unroute("**/api/stats/periods?*");
@@ -1081,7 +1082,9 @@ try {
     // accueil sans buse montée : simulé, l'application n'a pas de bouton « Démonter »
     await page.route("**/api/dashboard", async (route) => {
       const r = await route.fetch();
-      await route.fulfill({ response: r, json: { ...(await r.json()), mounted_nozzle: null } });
+      const d = await r.json();
+      for (const slot of d.groups.flatMap((g) => g.slots)) slot.nozzle = null; // buse de chaque imprimante (bêta)
+      await route.fulfill({ response: r, json: { ...d, mounted_nozzle: null } });
     });
     try {
       await open("/");
@@ -3893,6 +3896,103 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       await open(`/bobine/nouvelle?filament_id=${galaxy.id}`);
       await page.getByRole("link", { name: "Annuler" }).click();
       await page.waitForURL(`**/#/reference/${galaxy.id}`);
+    });
+  }
+
+  if (SITES) {
+    step("(si) sites : un pays de plus, sa place, ses bobines, sa buse, son alerte, puis tout revient ensemble", async () => {
+      const shot = async (name) => { if (SHOTS) await page.screenshot({ path: join(SHOTS, `sites-${name}-390.png`), fullPage: true }); };
+      const dialog = page.getByRole("dialog");
+      await open("/");
+      assert.equal(await page.locator(".site-bar").count(), 0); // sans site : rien de plus
+      const home = await api("GET", "api/spools"), before = await api("GET", "api/sites");
+      assert.deepEqual(before, []);
+      try {
+        await open("/parametres?ouvrir=mon-installation");
+        const card = page.locator("section.card", { has: page.locator("h2", { hasText: "Mon installation" }) });
+        await card.getByRole("button", { name: "Ajouter un site" }).click();
+        await dialog.getByLabel("Nom du site actuel").fill("Suisse");
+        await dialog.getByLabel("Nom du nouveau site").fill("France");
+        await dialog.locator("button[type=submit]").click();
+        await page.getByText("Site ajouté").waitFor();
+        await card.locator("li", { hasText: "Stock France" }).getByText("emplacement par défaut").waitFor();
+        await card.getByRole("button", { name: "Ajouter une imprimante" }).click();
+        await dialog.getByLabel("Nom").fill("X1C Lyon");
+        await dialog.getByLabel("Site").selectOption({ label: "France" });
+        await dialog.locator("button[type=submit]").click();
+        await page.getByText("Imprimante ajoutée").waitFor();
+        await card.locator("li", { hasText: "X1C Lyon" }).getByText("France").waitFor();
+        await shot("installation");
+
+        const sites = await api("GET", "api/sites"), fr = sites.find((x) => x.name === "France");
+        const lyon = (await api("GET", "api/printers")).find((x) => x.name === "X1C Lyon");
+        const mine = await api("POST", "api/spools", { filament_id: petg.id, purchase_date: `${YEAR}-01-01`, location: fr.stock });
+        const kind = await api("POST", "api/nozzles", { brand: "Lyon", type_id: types[0].id, diameter_mm: 0.6 });
+        await open("/buses");
+        await page.getByLabel("X1C Lyon").selectOption(String(kind.id));
+        await page.getByText("Buse enregistrée").waitFor();
+        assert.equal((await api("GET", "api/printers")).find((x) => x.id === lyon.id).nozzle_id, kind.id);
+        await shot("buses");
+
+        await open("/");
+        await page.locator(".site-bar").getByRole("button", { name: "France" }).click();
+        await page.locator('.site-bar [aria-pressed="true"]', { hasText: "France" }).waitFor();
+        await page.getByText("Buse montée : Lyon").waitFor();
+        assert.equal(await page.locator("[data-place]").count(), 1);
+        await page.locator(".slot.empty").click();
+        await dialog.locator(".pick-row").first().waitFor();
+        assert.equal(await dialog.locator(".pick-row").count(), 1); // seulement la bobine de France
+        await shot("mettre-une-bobine");
+        await dialog.getByRole("button", { name: "Voir les autres sites" }).click();
+        await page.waitForFunction(() => document.querySelectorAll("dialog[open] .pick-row").length > 1);
+        await dialog.locator(".pick-row").first().click(); // celle du site reste en tête
+        await page.locator(".slot-wrap").waitFor();
+        assert.equal((await api("GET", `api/spools/${mine.id}`)).location.startsWith("EXT"), true);
+        await shot("accueil");
+
+        // choix gardé sur la page Bobines ; les lieux sont ceux du site
+        await open("/bobines");
+        await page.locator('.site-bar [aria-pressed="true"]', { hasText: "France" }).waitFor();
+        const inFrance = (await api("GET", `api/spools?site=${fr.id}`)).length; // avec les commandées, montrées partout
+        await page.waitForFunction((n) => parseInt(document.querySelector(".count")?.textContent, 10) === n, inFrance);
+        await page.locator(".pill-open", { hasText: "Lieu" }).click();
+        assert.equal(await page.locator(".pill-choice", { hasText: "AMS 1" }).count(), 0);
+        await shot("bobines");
+        await page.locator(".site-bar").getByRole("button", { name: "Tous les sites" }).click();
+        await page.waitForFunction((n) => parseInt(document.querySelector(".count")?.textContent, 10) > n, inFrance);
+
+        // envoyer la bobine dans l'autre pays : changer son emplacement, rangé par site
+        await open(`/bobine/${mine.id}`);
+        const place = page.locator("select[aria-label=Emplacement]");
+        assert.deepEqual(await place.locator("optgroup").evaluateAll((all) => all.map((g) => g.label)), ["Suisse", "France"]);
+        await place.selectOption("STOCK");
+        await page.getByText("Bobine placée : Stock").waitFor();
+
+        await open("/parametres?ouvrir=alertes-de-stock");
+        await page.getByRole("button", { name: "Ajouter une alerte" }).click();
+        await dialog.getByLabel("Matière", { exact: true }).selectOption({ label: "PETG" });
+        await dialog.getByLabel("Prévenir quand il reste moins de").fill("1");
+        await dialog.getByLabel("France").check();
+        await dialog.getByText("alerte déclenchée").waitFor();
+        await shot("alerte");
+        await dialog.locator("button[type=submit]").click();
+        await page.getByText("Alerte ajoutée").waitFor();
+        await open("/");
+        await page.locator(".restock", { hasText: "France" }).waitFor();
+        await page.setViewportSize({ width: 1280, height: 900 });
+        if (SHOTS) await page.screenshot({ path: join(SHOTS, "sites-accueil-1280.png") });
+      } finally {
+        await page.setViewportSize({ width: 390, height: 844 });
+        for (const a of await api("GET", "api/stock-alerts")) if (a.site_ids.length) await api("DELETE", `api/stock-alerts/${a.id}`);
+        const known = new Set(home.map((x) => x.id));
+        for (const x of await api("GET", "api/spools?status=@all")) if (!known.has(x.id) && x.filament_id === petg.id) await api("DELETE", `api/spools/${x.id}`);
+        for (const p of await api("GET", "api/printers")) if (p.name === "X1C Lyon") await api("DELETE", `api/printers/${p.id}`);
+        for (const n of await api("GET", "api/nozzles")) if (n.brand === "Lyon") await api("DELETE", `api/nozzles/${n.id}`);
+        for (const x of await api("GET", "api/sites")) if (!x.main) await api("DELETE", `api/sites/${x.id}`);
+        for (const l of await api("GET", "api/storage-locations")) if (l.name === "Stock France") await api("DELETE", `api/storage-locations/${l.id}`);
+      }
+      await open("/");
+      assert.equal(await page.locator(".site-bar").count(), 0);
     });
   }
 

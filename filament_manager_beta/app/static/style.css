@@ -1527,3 +1527,8 @@ form + h3, .actions + .hint, .actions + .period-dates, .actions + form, .actions
 }
 .modal-foot .actions { flex-wrap: wrap; margin-top: 0; }
 @media (max-width: 420px) { .modal .actions:has(.remove) { gap: 6px; } .modal .actions:has(.remove) .btn { padding: 0 11px; } }
+
+/* Sites : « Tous les sites » et un bouton par site, en haut de l'accueil et des bobines */
+.site-bar { margin: 4px 0 14px; gap: 8px; padding: 0; }
+.site-bar .facet-chip { min-height: 40px; }
+.printer-nozzles { margin-top: 16px; }
