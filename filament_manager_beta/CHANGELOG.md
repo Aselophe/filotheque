@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.9.0-beta.2
+
+- Après « Copier les données dans la bêta » ou « Remplacer », les images des impressions arrivent tout de suite. Avant, il fallait attendre
+  jusqu'à dix minutes.
+- Les images que seule la bêta avait restent avec leur impression. Celles qui avaient disparu après une copie reviennent toutes seules.
+
 ## 0.9.0-beta.1
 
 - **Sites** : du stock et des imprimantes dans plusieurs pays ou plusieurs maisons, dans une seule application. Créez-les dans

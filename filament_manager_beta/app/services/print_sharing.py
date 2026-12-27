@@ -7,7 +7,9 @@ Chacun a sa copie, avec sa propre durée de conservation (voir print_pictures) :
 import http.client
 import io
 import json
+import threading
 import urllib.error
+import zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -16,6 +18,8 @@ from PIL import Image
 from ..db import connect
 from . import normal_module, print_notes, print_pictures
 from .auto_backup import data_lock
+
+_one_pass = threading.Lock()  # après une copie, le partage peut croiser celui de toutes les dix minutes
 
 SETTLED = "communes.json"  # noms des images déjà reçues, ou que l'autre n'a pas : plus redemandées ; de même pour les notes
 SAME_END_S = 120  # les deux modules regardent l'imprimante chacun de leur côté
@@ -184,6 +188,11 @@ def share(data_dir: Path, url: str | None, first: bool) -> int:
     sont reprises."""
     if url is None:
         return 0
+    with _one_pass:
+        return _share(data_dir, url, first)
+
+
+def _share(data_dir: Path, url: str, first: bool) -> int:
     data_dir, count = Path(data_dir), 0
     before = _load(data_dir)
     settled = set(before)
@@ -232,3 +241,50 @@ def share(data_dir: Path, url: str | None, first: bool) -> int:
         conn.close()
         if settled != before:
             _save(data_dir, settled)
+
+
+# ---------- Images sans impression après une copie ----------
+
+def _known(data_dir: Path) -> dict[str, dict]:
+    """Impressions des copies de sécurité : { début du nom de leurs images : impression }."""
+    out = {}
+    for path in (data_dir / "backups").glob("avant-import-*.zip"):
+        try:
+            with zipfile.ZipFile(path) as zf:
+                rows = json.loads(zf.read("backup.json"))["tables"].get("prints", [])
+            for p in rows:
+                if e := _entry(p):
+                    stem = print_pictures.print_file(data_dir, p).stem
+                    out[stem] = {**e, "id": stem}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile):
+            continue
+    return out
+
+
+def adopt(conn, data_dir: Path) -> int:
+    """La copie du module normal renumérote les impressions : les images que cette base n'a plus sont rendues à la même impression,
+    retrouvée par les copies de sécurité. Jamais à la place d'une image. `data_lock` déjà pris ; renvoie leur nombre."""
+    _, lost = print_pictures.pictures(conn, data_dir)
+    if not lost:
+        return 0
+    stem = lambda f: f.name.removesuffix(".png").removesuffix("-fin.jpg")
+    stems, count = {stem(f) for f in lost}, 0
+    pairs = _pairs(conn, [e for name, e in _known(data_dir).items() if name in stems])
+    for print_id, other in pairs.items():
+        p = conn.execute("SELECT * FROM prints WHERE id = ?", (print_id,)).fetchone()
+        for file, _ in KINDS.values():
+            old = next((f for f in lost if stem(f) == other["id"] and f.suffix == file(data_dir, p).suffix), None)
+            if old and not file(data_dir, p).exists():
+                old.replace(file(data_dir, p))
+                count += 1
+    return count
+
+
+def adopt_lost(data_dir: Path) -> int:
+    """Au démarrage : images laissées par une copie faite avec une version plus ancienne."""
+    with data_lock:
+        conn = connect(Path(data_dir))
+        try:
+            return adopt(conn, Path(data_dir))
+        finally:
+            conn.close()
