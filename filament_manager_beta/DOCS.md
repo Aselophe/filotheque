@@ -1,4 +1,4 @@
-> **Version d'essai (0.9.0-beta.1).** Ce module bêta est indépendant de « Gestion filaments » :
+> **Version d'essai (0.9.0-beta.2).** Ce module bêta est indépendant de « Gestion filaments » :
 > ses données sont séparées et il peut tourner en même temps. Pour essayer avec vos bobines :
 > **Paramètres > Données du module normal > Copier les données dans la bêta**.
 > Ce que vous faites dans la bêta ne touche jamais le module normal, et n'y passe pas tout seul :
@@ -217,7 +217,8 @@ tout seuls vers le module normal. Dans l'autre sens, la bêta peut se remettre �
 la bêta reprend l'image du modèle et la photo de fin du module normal, qui priment sur les siennes, et ses notes là où vous n'avez
 rien écrit. Le module normal, lui, prend dans la bêta seulement les images qui lui manquent, s'il reste de la place, jamais les notes ni le reste.
 S'il n'y a d'image nulle part, rien n'est affiché. Chacun garde sa copie, avec
-sa propre durée de conservation, et une image vidée ne revient pas. Comptez une dizaine de minutes.
+sa propre durée de conservation, et une image vidée ne revient pas. Après une copie, elles suivent aussitôt ; sinon, toutes les
+dix minutes. **Paramètres > Données du module normal** dit quand elles ont été reprises, ou pourquoi elles ne l'ont pas été.
 
 **Du module normal vers la bêta**, un bouton suffit : dans la bêta, **Paramètres > Données du module normal > Copier les
 données dans la bêta**. Le module normal doit être démarré ; s'il est arrêté, sa dernière sauvegarde automatique du

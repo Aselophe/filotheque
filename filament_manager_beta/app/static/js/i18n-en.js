@@ -1131,6 +1131,14 @@ export const EN = {
     "If you entered something in the beta, the home page asks before replacing it.",
   "Dernière copie : {0}": "Last copy: {0}",
   "Aucune copie pour l'instant.": "No copy yet.",
+  "1 image d'impression reprise": "1 print picture copied",
+  "{0} images d'impression reprises": "{0} print pictures copied",
+  "Images des impressions : pas encore demandées au module normal.": "Print pictures: not requested from the normal add-on yet.",
+  "Images des impressions : le module normal n'a pas répondu. Vérifiez qu'il est démarré ; nouvel essai dans dix minutes.":
+    "Print pictures: the normal add-on did not answer. Check that it is running; next try in ten minutes.",
+  "Images des impressions : la reprise a échoué. Le détail est dans le journal du module, dans Home Assistant.":
+    "Print pictures: the copy failed. Details are in the add-on's log, in Home Assistant.",
+  "Images des impressions à jour : {0}": "Print pictures up to date: {0}",
 
   // Paramètres : à quoi sert chaque section
   "La langue, les couleurs et le mode clair ou sombre de l'application.":

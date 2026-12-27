@@ -9,7 +9,7 @@ import { api } from "../api.js";
 import { foldCard } from "../fold-card.js";
 import { dateFr, dateTimeFr, fileSize, grams } from "../format.js";
 import { loadedSites, loadLocations } from "../locations.js";
-import { confirmCopy, nightlySwitch } from "../normal-copy.js";
+import { confirmCopy, fetchPictures, nightlySwitch } from "../normal-copy.js";
 import { parseGrams } from "../parse.js";
 import {
   attempt, confirmBox, field, formModal, go, h, numberInput, readNumber, select, setText, toast, whileBusy,
@@ -749,7 +749,10 @@ function normalCard() {
         : "Module normal introuvable : démarrez-le dans Home Assistant, puis revenez sur cette page.");
   }).catch((e) => setText(from, e.message));
   const button = h("button", { type: "button", class: "btn", disabled: true, onclick: async () => {
-    if (await confirmCopy("Copier")) await whileBusy([button], () => replaceData(() => api.post("api/backup/normal"), "Données copiées"));
+    if (await confirmCopy("Copier")) await whileBusy([button], async () => {
+      await replaceData(() => api.post("api/backup/normal"), "Données copiées");
+      fetchPictures();
+    });
   } }, "Copier les données dans la bêta");
   return h("section", { class: "card" },
     h("h2", {}, "Données du module normal"),

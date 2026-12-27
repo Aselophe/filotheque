@@ -7,6 +7,7 @@ Chacun a sa copie, avec sa propre durée de conservation (voir print_pictures) :
 import http.client
 import io
 import json
+import logging
 import threading
 import urllib.error
 import zipfile
@@ -19,6 +20,8 @@ from ..db import connect
 from . import normal_module, print_notes, print_pictures
 from .auto_backup import data_lock
 
+log = logging.getLogger(__name__)
+_last: dict[Path, dict] = {}
 _one_pass = threading.Lock()  # après une copie, le partage peut croiser celui de toutes les dix minutes
 
 SETTLED = "communes.json"  # noms des images déjà reçues, ou que l'autre n'a pas : plus redemandées ; de même pour les notes
@@ -189,22 +192,34 @@ def share(data_dir: Path, url: str | None, first: bool) -> int:
     if url is None:
         return 0
     with _one_pass:
-        return _share(data_dir, url, first)
+        problem = "erreur"
+        try:
+            count, problem = _share(data_dir, url, first)
+            return count
+        finally:
+            _last[Path(data_dir)] = {"at": datetime.now().strftime("%Y-%m-%dT%H:%M:%S"), "problem": problem}
 
 
-def _share(data_dir: Path, url: str, first: bool) -> int:
-    data_dir, count = Path(data_dir), 0
+def last(data_dir: Path) -> dict | None:
+    """Dernier passage depuis le démarrage : { at, problem }. `problem` : injoignable, erreur, ou None."""
+    return _last.get(Path(data_dir))
+
+
+def _share(data_dir: Path, url: str, first: bool) -> tuple[int, str | None]:
+    """(nombre d'images reprises, ce qui a empêché de tout voir)."""
+    data_dir, count, problem = Path(data_dir), 0, None
     before = _load(data_dir)
     settled = set(before)
     conn = connect(data_dir)
     try:
         wanted, bare = _wanted(conn, data_dir, settled, first), _without_notes(conn, settled) if first else []
         if not wanted and not bare:
-            return 0
+            return 0, None
         try:
             others = _listed(url, min(p["ended_at"] for p in [*(p for p, _ in wanted), *bare]))
-        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, IndexError, AttributeError):  # arrêté, absent, ou version sans historique
-            return 0
+        except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, IndexError, AttributeError) as e:  # arrêté, absent, ou version sans historique
+            log.info("Images de l'autre module : pas de réponse (%s)", e)
+            return 0, "injoignable"
         pairs = _pairs(conn, others)
         for p in bare:
             other = pairs.get(p["id"])
@@ -222,6 +237,7 @@ def _share(data_dir: Path, url: str, first: bool) -> int:
             except (urllib.error.HTTPError, ValueError):
                 data = b""  # effacée entre-temps, ou trop grosse
             except (OSError, http.client.HTTPException):  # arrêté en route : la suite au prochain tour
+                problem = "injoignable"
                 break
             if not _is_image(data, form):
                 if p["ended_at"] < _ago(LATE):
@@ -236,7 +252,7 @@ def _share(data_dir: Path, url: str, first: bool) -> int:
         if count:
             with data_lock:
                 print_pictures.clean(conn, data_dir)
-        return count
+        return count, problem
     finally:
         conn.close()
         if settled != before:
@@ -256,8 +272,8 @@ def _known(data_dir: Path) -> dict[str, dict]:
                 if e := _entry(p):
                     stem = print_pictures.print_file(data_dir, p).stem
                     out[stem] = {**e, "id": stem}
-        except (OSError, ValueError, KeyError, TypeError, AttributeError, zipfile.BadZipFile):
-            continue
+        except Exception:  # copie abîmée, de quelque façon que ce soit : les autres suffisent
+            log.warning("Copie de sécurité illisible : %s", path.name)
     return out
 
 
@@ -275,8 +291,11 @@ def adopt(conn, data_dir: Path) -> int:
         for file, _ in KINDS.values():
             old = next((f for f in lost if stem(f) == other["id"] and f.suffix == file(data_dir, p).suffix), None)
             if old and not file(data_dir, p).exists():
-                old.replace(file(data_dir, p))
-                count += 1
+                try:
+                    old.replace(file(data_dir, p))
+                    count += 1
+                except FileNotFoundError:  # nettoyée au même moment
+                    pass
     return count
 
 

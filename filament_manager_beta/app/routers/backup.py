@@ -9,7 +9,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, BackgroundTasks, File, Request, UploadFile
+from fastapi import APIRouter, File, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
@@ -426,13 +426,19 @@ def normal_state(request: Request):
 
 
 @router.post("/normal")
-def copy_normal(request: Request, after: BackgroundTasks):
+def copy_normal(request: Request):
     """Lit les données du module normal (sans rien y changer) et remplace celles de la bêta."""
     if not normal_module.is_beta(request.app.state.slug):
         raise NotFound("Copie réservée à la bêta")
-    out = normal_copy.copy(request.app.state.data_dir, request.app.state.share_dir)
-    after.add_task(normal_copy.pictures, request.app.state.data_dir)  # sans attendre le passage suivant
-    return out
+    return normal_copy.copy(request.app.state.data_dir, request.app.state.share_dir)
+
+
+@router.post("/normal/pictures")
+def copy_normal_pictures(request: Request):
+    """Images des impressions du module normal, tout de suite : { count, problem }. À demander après une copie."""
+    if not normal_module.is_beta(request.app.state.slug):
+        raise NotFound("Copie réservée à la bêta")
+    return normal_copy.pictures(request.app.state.data_dir)
 
 
 class NightlyCopy(BaseModel):

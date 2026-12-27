@@ -1,6 +1,7 @@
 """Bêta : données du module normal recopiées chaque nuit, ou demande de confirmation."""
 import json
 import sqlite3
+import zipfile
 from datetime import datetime, timedelta
 
 import pytest
@@ -62,7 +63,7 @@ def spool(client, n=1):
 def test_first_copy_is_asked_never_done_alone(two):
     beta, normal = two
     add(normal, "Du normal")
-    assert state(beta) == {"on": True, "copied_at": None, "ask": None}
+    assert {k: state(beta)[k] for k in ("on", "copied_at", "ask")} == {"on": True, "copied_at": None, "ask": None}
     assert night(beta, DAY) is False and state(beta)["ask"] == "premiere"
     assert night(beta) is False and not has(beta, "Du normal")
 
@@ -363,6 +364,12 @@ def test_unreadable_safety_copy_does_not_stop_the_copy(two):
     moved(two)
     (beta.folder / "backups").mkdir(exist_ok=True)
     (beta.folder / "backups" / "avant-import-20260101-000000.zip").write_bytes(b"abc")
+    with zipfile.ZipFile(beta.folder / "backups" / "avant-import-20260102-000000.zip", "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("backup.json", "x" * 5000)
+    damaged = beta.folder / "backups" / "avant-import-20260102-000000.zip"
+    raw = bytearray(damaged.read_bytes())
+    raw[42:50] = b"\xff" * 8  # le contenu compressé, pas la liste des fichiers
+    damaged.write_bytes(raw)
     copy(beta)
     assert shown(beta) == {"Casque": b"image de la beta"}
 
@@ -371,7 +378,39 @@ def test_unreadable_safety_copy_does_not_stop_the_copy(two):
 def test_pictures_are_asked_right_after_the_copy(two, monkeypatch):
     beta, _ = two
     asked = []
-    monkeypatch.setattr(print_sharing, "share", lambda data_dir, url, first: asked.append((data_dir, first)) or 0)
+    monkeypatch.setattr(print_sharing, "share", lambda data_dir, url, first: asked.append((data_dir, first)) or 4)
     copy(beta)
-    assert asked == [(beta.folder, True)]
+    assert beta.post("/api/backup/normal/pictures").json()["count"] == 4 and asked == [(beta.folder, True)]
     assert night(beta) is True and len(asked) == 2
+
+
+@needs_adopt
+def test_settings_say_how_the_last_pictures_went(two, monkeypatch):
+    beta, normal = two
+    assert state(beta)["pictures"] is None
+    followed(beta, "Casque", datetime.now() - timedelta(hours=2))
+    stem = followed(normal, "Casque", datetime.now() - timedelta(hours=2))[1]
+    put_picture(normal, stem)
+    monkeypatch.setattr(normal_module, "address", lambda: "http://normal")
+
+    def stopped(url, limit):
+        raise OSError("arrêté")
+    monkeypatch.setattr(print_sharing, "_read", stopped)
+    assert beta.post("/api/backup/normal/pictures").json() == {"count": 0, "problem": "injoignable"}
+    assert state(beta)["pictures"]["problem"] == "injoignable"
+    monkeypatch.setattr(print_sharing, "_read", lambda url, limit: normal.get(url.removeprefix("http://normal")).content)
+    monkeypatch.setattr(print_sharing, "_is_image", lambda data, form: True)
+    assert beta.post("/api/backup/normal/pictures").json() == {"count": 2, "problem": None}
+    assert state(beta)["pictures"]["problem"] is None and shown(beta) == {"Casque": b"image de la beta"}
+
+    def broken(*args):
+        raise RuntimeError("bogue")
+    monkeypatch.setattr(print_sharing, "_wanted", broken)
+    assert beta.post("/api/backup/normal/pictures").json() == {"count": 0, "problem": "erreur"}
+
+
+@needs_adopt
+def test_normal_module_never_copies_pictures_of_itself(two):
+    beta, _ = two
+    beta.app.state.slug = "filament_manager"
+    assert beta.post("/api/backup/normal/pictures").status_code == 404

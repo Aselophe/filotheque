@@ -56,7 +56,7 @@ def _change(data_dir: Path, **values) -> dict:
 
 
 def public(data_dir: Path) -> dict:
-    return {k: v for k, v in _load(data_dir).items() if k in ("on", "copied_at", "ask")}
+    return {**{k: v for k, v in _load(data_dir).items() if k in ("on", "copied_at", "ask")}, "pictures": print_sharing.last(data_dir)}
 
 
 def switch(data_dir: Path, on: bool) -> dict:
@@ -168,12 +168,14 @@ def _now() -> str:
     return datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
 
 
-def pictures(data_dir: Path) -> None:
-    """Images du module normal, tout de suite après une copie."""
+def pictures(data_dir: Path) -> dict:
+    """Images du module normal, tout de suite après une copie : { count, problem }."""
+    count = 0
     try:
-        print_sharing.share(data_dir, normal_module.address(), True)
+        count = print_sharing.share(data_dir, normal_module.address(), True)
     except Exception:  # nouvel essai dans dix minutes
         log.exception("Images du module normal : échec après la copie")
+    return {"count": count, "problem": (print_sharing.last(data_dir) or {"problem": "injoignable"})["problem"]}
 
 
 def nightly(data_dir: Path, now: datetime) -> bool:
