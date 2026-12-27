@@ -1,5 +1,6 @@
 """Sauvegarde : export et import d'archive zip (backup.json + photos/)."""
 import json
+import logging
 import re
 import shutil
 import sqlite3
@@ -16,7 +17,7 @@ from starlette.background import BackgroundTask
 from ..db import FIRST_PRINTER, connect
 from ..errors import Conflict, Invalid, NotFound
 from ..locations import DEFAULT_SETTINGS, DEFAULT_TABLES, all_locations, beyond_normal
-from ..services import auto_backup, normal_copy, normal_module, print_pictures
+from ..services import auto_backup, normal_copy, normal_module, print_pictures, print_sharing
 from ..services.auto_backup import data_lock
 from ..services.print_retention import HISTORY_KEY
 from ..services.prints import STATE_FILE
@@ -296,6 +297,10 @@ def _restore(data_dir: Path, archive: Path, keep: tuple[str, ...], replaces: str
         # sécurité permet de revenir en arrière).
         _swap_photos(data_dir, work / "photos")
         print_pictures.restored(data_dir, again=replaces != "")
+        try:
+            print_sharing.adopt(conn, data_dir)
+        except Exception:  # les données sont déjà en place : une image en moins n'y change rien
+            logging.getLogger(__name__).exception("Images des impressions : non remises à leur place")
         (data_dir / STATE_FILE).unlink(missing_ok=True)  # impression en cours : ses bobines ne sont peut-être plus les mêmes
         if replaces and SAFETY_NAME.fullmatch(replaces):
             (safety.parent / replaces).unlink(missing_ok=True)
@@ -426,6 +431,14 @@ def copy_normal(request: Request):
     if not normal_module.is_beta(request.app.state.slug):
         raise NotFound("Copie réservée à la bêta")
     return normal_copy.copy(request.app.state.data_dir, request.app.state.share_dir)
+
+
+@router.post("/normal/pictures")
+def copy_normal_pictures(request: Request):
+    """Images des impressions du module normal, tout de suite : { count, problem }. À demander après une copie."""
+    if not normal_module.is_beta(request.app.state.slug):
+        raise NotFound("Copie réservée à la bêta")
+    return normal_copy.pictures(request.app.state.data_dir)
 
 
 class NightlyCopy(BaseModel):

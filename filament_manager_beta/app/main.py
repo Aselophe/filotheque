@@ -83,6 +83,10 @@ async def _prints_loop(app: FastAPI) -> None:
 
 async def _sharing_loop(app: FastAPI) -> None:
     """Toutes les dix minutes : images des impressions de l'autre module, normal ou bêta ; ses notes, pour la bêta seulement (voir services/print_sharing)."""
+    try:
+        await asyncio.to_thread(print_sharing.adopt_lost, app.state.data_dir)
+    except Exception:
+        log.exception("Images des impressions : non remises à leur place")
     while True:
         try:
             await asyncio.to_thread(print_sharing.share, app.state.data_dir, normal_module.other_address(app.state.slug),

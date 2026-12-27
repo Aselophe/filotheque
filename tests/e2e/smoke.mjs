@@ -1610,7 +1610,7 @@ try {
 
   if (BETA && existsSync(join(ROOT, ADDON, "app/static/js/normal-copy.js"))) step("(be2) copie de chaque nuit : l'accueil demande, et l'interrupteur la remet", async () => {
     const url = "**/api/backup/normal/auto";
-    let state = { on: true, copied_at: `${YEAR}-12-20T03:00:00`, ask: "saisies" };
+    let state = { on: true, copied_at: `${YEAR}-12-20T03:00:00`, ask: "saisies", pictures: { at: `${YEAR}-12-20T03:01:00`, problem: "injoignable" } };
     await page.route(url, async (route) => {
       if (route.request().method() === "PUT") state = { ...state, ...route.request().postDataJSON(), ask: null };
       await route.fulfill({ json: state });
@@ -1630,6 +1630,9 @@ try {
       assert.equal(state.on, false);
       await open("/parametres?ouvrir=donnees-du-module-normal");
       await page.getByText(`Dernière copie : 20.12.${YEAR} 03:00`).waitFor();
+      if (existsSync(join(ROOT, ADDON, "app/static/js/normal-copy.js")) && readFileSync(join(ROOT, ADDON, "app/static/js/normal-copy.js"), "utf8").includes("fetchPictures")) {
+        await page.getByText("le module normal n'a pas répondu").waitFor();
+      }
       const box = page.getByLabel("Recopier chaque nuit");
       assert.equal(await box.isChecked(), false);
       await box.check();
