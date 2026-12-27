@@ -7,7 +7,8 @@ import {
   amountInput, chf, dateFr, dateTimeFr, EXIT_LABELS, grams, nowLocalInput,
   outText, settingsText, spoolPlace, STATUS_LABELS, SUPPORT_LABELS, todayInput,
 } from "../format.js";
-import { isPrinterLocation, locationLabel, locationOptions } from "../locations.js";
+import { isPrinterLocation, locationLabel, locationOptions, mountedNozzle } from "../locations.js";
+import { defaultPlace, fillPlaces } from "../sites.js";
 import { lotSummary } from "../lot.js";
 import { emptyCheck } from "../empty-check.js";
 import { estimateLine } from "../print-estimate.js";
@@ -118,13 +119,12 @@ function spoolForm(spool, refs, prefill = {}, fresh = null) {
   const supportSel = select([["", "Non renseigné"], ["marque", SUPPORT_LABELS.marque], ["personnel", SUPPORT_LABELS.personnel]],
     spool ? spool.support : "");
   const tareIn = numberInput(spool ? spool.tare_g ?? "" : "", "");
-  const locationSel = select(locationOptions(), spool ? spool.location : (prefill.order_id ? "COMMANDE" : "STOCK"));
+  const locationSel = fillPlaces(h("select"), locationOptions(), spool ? spool.location : (prefill.order_id ? "COMMANDE" : defaultPlace()));
   /** Plusieurs bobines : seulement « Stock » et les emplacements de stock (une place d'AMS ne prend qu'une bobine). */
   function setLocationChoices(several) {
     const keep = locationSel.value;
     const options = locationOptions({ printer: !several });
-    locationSel.replaceChildren(...options.map(([code, label]) => h("option", { value: code }, label)));
-    locationSel.value = options.some(([code]) => code === keep) ? keep : "STOCK";
+    fillPlaces(locationSel, options, options.some(([code]) => code === keep) ? keep : defaultPlace());
   }
   const noteIn = h("textarea", { rows: 2 }, spool?.note ?? "");
   // Création seulement : plusieurs bobines identiques, prix par bobine ou pour le lot.
@@ -442,8 +442,7 @@ function actionsCard(ctx) {
   const { spool: s, reload } = ctx;
   const exited = Boolean(s.exit_at);
   const finished = s.status === "terminee";
-  const locSel = select(locationOptions(), s.location,
-    { disabled: exited || finished, "aria-label": "Emplacement" });
+  const locSel = fillPlaces(h("select", { disabled: exited || finished, "aria-label": "Emplacement" }), locationOptions(), s.location);
   locSel.addEventListener("change", () => attempt(async () => {
     const r = await api.put(`api/spools/${s.id}/location`, { location: locSel.value });
     toast(`Bobine placée : ${locationLabel(r.spool.location)}`, "ok");
@@ -621,7 +620,7 @@ async function openExitDialog({ spool: s, reload }) {
 }
 
 function settingsCard({ spool: s, nozzles, settings }) {
-  const mounted = nozzles.find((n) => n.mounted);
+  const mounted = mountedNozzle(nozzles, { code: s.location });
   let body;
   if (!mounted) {
     body = h("p", { class: "muted" }, "Aucune buse montée. ", h("a", { href: "#/buses" }, "Choisir la buse montée"));

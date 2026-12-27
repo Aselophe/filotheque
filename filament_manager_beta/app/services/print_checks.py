@@ -193,7 +193,7 @@ def uses(conn, printer_id: int, job: dict, loaded: dict | None = None) -> list[d
             continue
         spool = spool_out_by_id(conn, in_place[code]) if code in in_place else {}
         given = ((loaded or {}).get(place) or {}).get("k")
-        k = given or (noted_settings(conn, spool.get("filament_id")).get("k_factor") if loaded is not None else None)
+        k = given or (noted_settings(conn, spool.get("filament_id"), printer_id).get("k_factor") if loaded is not None else None)
         out.append({"k": k, "k_noted": bool(k and not given), "place": names[code], "spool_id": spool.get("id"), "grams": grams and int(grams + 0.5),
                     **{k: spool.get(k) for k in ("label", "color_hex", "translucent", "remaining_g")}})
     return out

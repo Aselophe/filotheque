@@ -7,6 +7,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, field_validator
 
+from .. import sites
 from ..db import DB
 from ..errors import Conflict
 from ..locations import external_codes, printer_units, refuse_if_occupied, set_external_count, unit_codes
@@ -26,6 +27,11 @@ class PrinterBody(NameBody):
     ams4: int | None = Field(default=None, ge=0, le=MAX_UNITS)
     ams1: int | None = Field(default=None, ge=0, le=MAX_UNITS)
     external: int | None = Field(default=None, ge=0, le=MAX_EXTERNAL)
+    site_id: int | None = None  # absent : premier site à la création, inchangé à la modification
+
+
+class NozzleChoice(BaseModel):
+    nozzle_id: int | None  # None : la buse montée de la page Buses
 
 
 class WatchBody(BaseModel):
@@ -43,9 +49,12 @@ class WatchBody(BaseModel):
 
 def printer_out(conn, row) -> dict:
     units = printer_units(conn, row["id"])
+    nozzle = conn.execute("SELECT nozzle_id FROM printer_nozzles WHERE printer_id = ?", (row["id"],)).fetchone()
     return {"id": row["id"], "name": row["name"], "units": [dict(u) for u in units],
             "ams4": sum(u["slots"] == 4 for u in units), "ams1": sum(u["slots"] == 1 for u in units),
-            "external": len(external_codes(conn, row["id"])), "watch": read_watch(row["ha"])}
+            "external": len(external_codes(conn, row["id"])), "watch": read_watch(row["ha"]),
+            "site_id": sites.members(conn, "printer_sites", "printer_id").get(row["id"], sites.main_id(conn)),
+            "nozzle_id": nozzle and nozzle["nozzle_id"]}
 
 
 def _check_name(conn, name: str, own_id: int | None = None) -> None:
@@ -68,6 +77,8 @@ def _set_places(conn, printer_id: int, body: PrinterBody) -> None:
             _set_units(conn, printer_id, slots, count)
     if body.external is not None:
         set_external_count(conn, printer_id, body.external)
+    if body.site_id is not None:
+        sites.assign(conn, "printer_sites", "printer_id", printer_id, body.site_id)
 
 
 @router.get("")
@@ -118,6 +129,16 @@ def delete_printer(printer_id: int, conn: DB):
     set_external_count(conn, printer_id, 0)
     conn.execute("DELETE FROM printers WHERE id = ?", (printer_id,))
     return {"ok": True}
+
+
+@router.put("/{printer_id}/nozzle")
+def mount_on_printer(printer_id: int, body: NozzleChoice, conn: DB):
+    require_row(conn, "printers", printer_id, "Imprimante")
+    conn.execute("DELETE FROM printer_nozzles WHERE printer_id = ?", (printer_id,))
+    if body.nozzle_id is not None:
+        require_row(conn, "nozzles", body.nozzle_id, "Buse")
+        conn.execute("INSERT INTO printer_nozzles(printer_id, nozzle_id) VALUES (?, ?)", (printer_id, body.nozzle_id))
+    return printer_out(conn, require_row(conn, "printers", printer_id, "Imprimante"))
 
 
 @router.put("/{printer_id}/watch")

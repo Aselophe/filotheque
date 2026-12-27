@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 0.9.0-beta.1
+
+- **Sites** : du stock et des imprimantes dans plusieurs pays ou plusieurs maisons, dans une seule application. Créez-les dans
+  Paramètres > Mon installation. Sans site, rien ne change. Fonctionne avec ou sans imprimante connectée.
+- En haut de l'accueil et de Bobines : « Tous les sites » ou un seul. Les places, la valeur du stock et les alertes suivent ce choix.
+- « Mettre une bobine » propose celles du même site ; « Voir les autres sites » montre le reste. Pour envoyer une bobine ailleurs, changez
+  son emplacement : la liste est rangée par site.
+- Alertes de stock : comptez chaque site de son côté, pour savoir dans quel pays racheter.
+- Buses : avec plusieurs imprimantes, chacune peut avoir sa buse montée.
+
 ## 0.8.8-beta.1
 
 - Fenêtres : une croix en haut à droite. Toucher à côté ferme aussi la fenêtre, sauf si vous y avez saisi quelque chose. « Retour » du

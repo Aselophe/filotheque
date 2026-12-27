@@ -3,6 +3,7 @@
 import { api } from "./api.js";
 import { grams } from "./format.js";
 import { isPrinterLocation, loadLocations, locationLabel } from "./locations.js";
+import { placeWithSite, severalSites, siteOf } from "./sites.js";
 import { emptyPicks, matchesPicks, pickOptions, pickValue, togglePick } from "./pick-filters.js";
 import { searchBar } from "./search-bar.js";
 import { matcher } from "./text-search.js";
@@ -20,12 +21,14 @@ const ring = (s, size = "sm") => h("span", { class: `ring ${size}`, style: `--p:
   swatch(s.color_hex, size === "sm" ? "" : "lg", s.translucent));
 
 /** Bobines qu'on peut mettre dans une place : neuves et entamées, pas sorties ; entamées d'abord (à finir),
- *  puis même référence que la bobine actuelle, puis par nom. */
-async function candidates(location, current) {
+ *  puis même référence que la bobine actuelle, puis par nom. Dans le site de la place, ou partout (`everywhere`). */
+async function candidates(location, current, everywhere) {
   const rows = await api.get("api/spools");
-  const usable = rows.filter((s) => !s.exit_at && (s.status === "neuve" || s.status === "entamee") && s.location !== location);
+  const away = (s) => siteOf(s.location) !== siteOf(location);
+  const usable = rows.filter((s) => !s.exit_at && (s.status === "neuve" || s.status === "entamee") && s.location !== location
+    && (everywhere || !away(s)));
   // entamées d'abord (à finir), puis rangées avant celles déjà sur l'imprimante, puis même référence que l'actuelle
-  const rank = (s) => (avoid(s.usage_status) ? 100 : 0) + (s.status === "entamee" ? 0 : 10) + (isPrinterLocation(s.location) ? 4 : 0)
+  const rank = (s) => (away(s) ? 200 : 0) + (avoid(s.usage_status) ? 100 : 0) + (s.status === "entamee" ? 0 : 10) + (isPrinterLocation(s.location) ? 4 : 0)
     + (current && s.filament_id === current.filament_id ? 0 : 1);
   return usable.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label, "fr") || a.id - b.id);
 }
@@ -34,11 +37,11 @@ const ALL = Symbol("toutes"); // pastille « Toutes » de l'état
 
 const FINISHED = "terminee"; // réponse de chooseStorage : la bobine n'est pas rangée, elle est finie
 
-/** Où ranger une bobine qui quitte l'imprimante : Stock et les emplacements de stock (Paramètres > Mon
+/** Où ranger une bobine qui quitte l'imprimante, dans le même site : Stock et les emplacements de stock (Paramètres > Mon
  *  installation) ; sans autre emplacement, elle va au Stock sans question. À 0 g selon l'appli : « Elle est finie » est aussi
  *  proposé. Résout le code choisi, FINISHED, ou null si la fenêtre est fermée. */
 async function chooseStorage(spool) {
-  const places = (await loadLocations()).filter((l) => l.kind === "stock" || l.kind === "storage");
+  const places = (await loadLocations()).filter((l) => (l.kind === "stock" || l.kind === "storage") && l.site_id === siteOf(spool.location));
   const unsure = toCheck(spool);
   if (places.length <= 1 && !unsure) return places[0]?.code || "STOCK";
   return modal(`Où ranger ${spool.label} ?`, (close) => h("div", { class: "sheet-body" },
@@ -88,13 +91,14 @@ function confirmFinish(s, slot) {
 }
 
 /** « Mettre une bobine » dans `slot` (vide ou à remplacer). `seen` : ce que l'imprimante y voit, ou null ; les bobines qui y
- *  ressemblent sont alors en tête. Résout true si une bobine a été placée. */
-export async function openLoadSheet(slot, current = null, seen = null) {
+ *  ressemblent sont alors en tête. `everywhere` : aussi les bobines des autres sites. Résout true si une bobine a été placée. */
+export async function openLoadSheet(slot, current = null, seen = null, everywhere = false) {
   const there = seen && !seen.empty ? seen : null;
-  const [list, matching] = await Promise.all([candidates(slot.location, current),
+  const [list, matching] = await Promise.all([candidates(slot.location, current, everywhere),
     there ? api.get(`api/prints/matches?location=${encodeURIComponent(slot.location)}`) : []]);
+  const away = (s) => siteOf(s.location) !== siteOf(slot.location);
   const rankOf = new Map(matching.map((id, i) => [id, i]));
-  return modal(current ? `Changer : ${slot.label}` : `Mettre une bobine : ${slot.label}`, (close) => {
+  const answer = await modal(current ? `Changer : ${slot.label}` : `Mettre une bobine : ${slot.label}`, (close) => {
     const results = h("div", { class: "pick-results" });
     const search = h("input", { type: "search", placeholder: "Rechercher (marque, couleur…)", "aria-label": "Rechercher une bobine",
       autocomplete: "off", oninput: () => draw() });
@@ -157,32 +161,35 @@ export async function openLoadSheet(slot, current = null, seen = null) {
         h("span", { class: "row-title" }, s.label),
         h("span", { class: "row-sub" }, `${s.percent} % · ${grams(s.remaining_g)} · n° ${s.id}`),
         reviewBadges(s.rating, s.usage_status)),
-      h("span", { class: `loc-badge${isPrinterLocation(s.location) ? "" : " stock"}` }, locationLabel(s.location))));
+      h("span", { class: `loc-badge${isPrinterLocation(s.location) ? "" : " stock"}` }, (everywhere ? placeWithSite : locationLabel)(s.location))));
 
     function draw() {
       drawFacets();
       const found = matcher(search.value);
       const shown = list.filter((s) => found([s.label, s.note], s.id) && matchesPicks(s, picked));
       const alike = shown.filter((s) => rankOf.has(s.id)).sort((a, b) => rankOf.get(a.id) - rankOf.get(b.id));
-      const others = shown.filter((s) => !rankOf.has(s.id));
+      const others = shown.filter((s) => !rankOf.has(s.id) && !away(s)), far = shown.filter((s) => !rankOf.has(s.id) && away(s));
       const started = others.filter((s) => s.status === "entamee");
       const fresh = others.filter((s) => s.status !== "entamee");
       const section = (title, rows) => (rows.length ? [h("h3", { class: "pick-title" }, `${title} (${rows.length})`),
         h("ul", { class: "list pick-list" }, rows.map(row))] : []);
-      results.replaceChildren(...(shown.length ? [...section("Correspondent", alike), ...section("Entamées", started), ...section("Neuves", fresh)]
+      results.replaceChildren(...(shown.length ? [...section("Correspondent", alike), ...section("Entamées", started), ...section("Neuves", fresh),
+        ...section("Autres sites", far)]
         : [h("p", { class: "muted empty-list" }, list.length ? "Aucune bobine ne correspond." : "Aucune bobine neuve ou entamée.")]));
     }
     draw();
     return h("div", { class: "sheet-body" },
       there ? h("p", { class: "tray-seen" }, "L'imprimante y voit : ", trayLine(there)) : null,
-      there?.type && !rankOf.size ? h("p", { class: "hint" }, "Aucune bobine rangée ne correspond : choisissez-la dans la liste, ou ajoutez-la.") : null,
+      there?.type && !list.some((s) => rankOf.has(s.id)) ? h("p", { class: "hint" }, "Aucune bobine rangée ne correspond : choisissez-la dans la liste, ou ajoutez-la.") : null,
       list.length > 5 ? searchBar(search) : null,
       facets.length ? h("div", { class: "facet-box" }, facets) : null,
       current ? h("p", { class: "hint" }, `Ensuite, vous choisirez où ranger ${current.label}.`) : null,
       results,
       h("div", { class: "actions" }, h("a", { class: "btn small ghost", href: "#/bobine/nouvelle", onclick: () => close(false) },
-        icon("ajouter"), "Nouvelle bobine")));
+        icon("ajouter"), "Nouvelle bobine"),
+      severalSites() && !everywhere ? h("button", { type: "button", class: "btn small ghost", onclick: () => close("partout") }, "Voir les autres sites") : null));
   });
+  return answer === "partout" ? openLoadSheet(slot, current, seen, true) : answer;
 }
 
 /** Fenêtre de lecture ouverte depuis une place : la bobine, `content`, puis le lien vers sa référence, où tout

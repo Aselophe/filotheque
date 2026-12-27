@@ -3,6 +3,7 @@ import { api } from "./api.js";
 import { isPrinting } from "./print-live.js";
 import { linesEditor, usableSpools } from "./print-lines.js";
 import { resultChoice } from "./print-results.js";
+import { chosenSite, severalSites, siteOf } from "./sites.js";
 import { readPrintFile } from "./slicer-file.js";
 import { errorLine, field, formModal, h, select, toast } from "./ui.js";
 
@@ -26,7 +27,11 @@ export async function openNoteDialog() {
   const total = h("p", { class: "muted num" });
   const editor = linesEditor(spools, (g) => { total.textContent = g ? `Total : ${g} g` : ""; });
   const nameIn = h("input", { type: "text", autocomplete: "off", maxlength: 200 });
-  const printerSel = printers.length > 1 ? select(printers.map((p) => [p.id, p.name]), printers[0].id) : null;
+  const printerSel = printers.length > 1 ? select(printers.map((p) => [p.id, p.name]), (printers.find((p) => p.site_id === chosenSite()) ?? printers[0]).id) : null;
+  // les bobines du site de l'imprimante d'abord ; une bobine d'un autre site n'est jamais proposée toute seule
+  const site = () => (severalSites() ? (printerSel ? printers.find((p) => String(p.id) === printerSel.value) : printers[0]).site_id : undefined);
+  editor.showSite(site());
+  printerSel?.addEventListener("change", () => editor.showSite(site()));
   const result = resultChoice();
   const err = errorLine();
   const plateHolder = h("div", {});
@@ -35,7 +40,7 @@ export async function openNoteDialog() {
     editor.clear();
     const taken = new Set();
     for (const f of plate.filaments) {
-      const s = suggestSpool(f, spools, taken);
+      const s = suggestSpool(f, spools.filter((x) => siteOf(x.location) === site()), taken);
       if (s) taken.add(s.id);
       editor.add({ place: null, choose: true, spool_id: s?.id, grams: f.grams === null ? null : Math.round(f.grams), mm: f.grams === null ? f.mm : null,
         color_hex: f.color, sub: f.type ? `Dans le fichier : ${f.type}` : "Dans le fichier" });

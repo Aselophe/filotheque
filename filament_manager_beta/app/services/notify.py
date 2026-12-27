@@ -118,6 +118,18 @@ def _signature(a: dict) -> str:
     return json.dumps([a[k] for k in ("material_id", "filament_id", "color_name", "unit", "threshold")], ensure_ascii=False)
 
 
+def _told(alerts: list[dict]) -> dict[str, dict]:
+    """Alertes déclenchées, par signature ; une alerte par site en donne une pour chacun des siens."""
+    out = {}
+    for a in alerts:
+        for s in a["sites"]:
+            if s["triggered"]:
+                out[f"{_signature(a)} {s['name']}"] = {**a, "current": s["current"], "target_label": f"{a['target_label']} ({s['name']})"}
+        if a["triggered"] and not a["sites"]:
+            out[_signature(a)] = a
+    return out
+
+
 def _line(a: dict, words: dict) -> str:
     n = a["current"]
     left = words["grams"].format(n=n) if a["unit"] == "g" else \
@@ -140,7 +152,7 @@ def notify_alerts(data_dir: Path) -> int:
             known = set(json.loads(kv.get(NOTIFIED_KEY, "[]")))
         except (ValueError, TypeError):
             known = set()
-        triggered = {_signature(a): a for a in list_alerts(conn) if a["triggered"]}
+        triggered = _told(list_alerts(conn))
         fresh = [a for key, a in triggered.items() if key not in known]
         noted = set(triggered) & known  # celles revenues au-dessus du seuil sont réarmées
         if fresh:

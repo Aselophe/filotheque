@@ -1,4 +1,4 @@
-> **Version d'essai (0.8.8-beta.1).** Ce module bêta est indépendant de « Gestion filaments » :
+> **Version d'essai (0.9.0-beta.1).** Ce module bêta est indépendant de « Gestion filaments » :
 > ses données sont séparées et il peut tourner en même temps. Pour essayer avec vos bobines :
 > **Paramètres > Données du module normal > Copier les données dans la bêta**.
 > Ce que vous faites dans la bêta ne touche jamais le module normal, et n'y passe pas tout seul :
@@ -40,6 +40,23 @@ elle passe à « Terminée » à la validation des grammes si l'AMS l'a vue se v
 
 **Vos imprimantes.** **Paramètres > Mon installation** : une ligne par imprimante, de n'importe quelle marque. Indiquez
 combien de bobines sont posées dessus, et vos boîtiers (AMS, AMS HT, CFS, ACE…) seulement si vous en avez.
+
+**Plusieurs pays ou plusieurs maisons.** **Paramètres > Mon installation > Sites** : donnez un nom au site actuel, puis au nouveau. Le
+nouveau reçoit son emplacement de stock ; ajoutez-y ses imprimantes et ses autres emplacements, ou changez le site de ceux que vous avez
+déjà avec **Modifier**. Aucune imprimante n'a besoin d'être connectée : sans suivi, les impressions se notent à la main.
+
+- En haut de l'accueil et de **Bobines**, choisissez **Tous les sites** ou un seul. Ce choix reste sur votre appareil. Les bobines en
+  commande et les impressions à valider restent toujours visibles.
+- **Mettre une bobine** propose celles du même site ; **Voir les autres sites** montre les autres.
+- Envoyer une bobine dans un autre pays : sur sa fiche, changez son **Emplacement**.
+- **Alertes de stock** : cochez les sites à compter chacun de leur côté. Rien de coché : tout le stock ensemble.
+- Supprimer un site garde tout : ses imprimantes, ses emplacements et leurs bobines passent dans le premier. Une alerte qui ne comptait
+  que lui compte ensuite tout le stock.
+- La devise et la comptabilité sont communes à tous les sites. Pour voir l'application depuis un autre pays, il faut l'accès à distance
+  de Home Assistant.
+
+**Buse de chaque imprimante.** Avec plusieurs imprimantes, la page **Buses** permet d'en choisir une pour chacune ; sinon, c'est la buse
+montée qui compte pour toutes.
 
 **Noter une impression.** Bouton **Impression** de l'accueil. Choisissez le fichier de votre logiciel d'impression
 (`.gcode`, `.gcode.3mf` ou `.bgcode`) : les grammes se remplissent, il reste à vérifier la bobine. Sans fichier, tapez

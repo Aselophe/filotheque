@@ -29,8 +29,8 @@ from .catalog import NOZZLE_SELECT, _nozzle_out
 from .lines import get_filament_spec, settings_list, warning_names
 from .customers import customer_name
 from .catalog import filament_label
-from ..locations import ORDERED, all_locations, place_sections
-from .spools import SPOOL_SELECT, _spool_out
+from ..locations import ORDERED, all_locations, location_sites, mounted_nozzle, place_sections
+from .spools import SPOOL_SELECT, _spool_out, in_site
 from .alerts import list_alerts
 
 router = APIRouter()
@@ -129,40 +129,50 @@ def _value_rows(tree: dict) -> list[dict]:
 
 
 @router.get("/dashboard")
-def dashboard(conn: DB):
+def dashboard(conn: DB, site: Optional[int] = None):
+    """`site` : places, valeur, stock et alertes de ce site seulement (tous s'il n'existe plus) ; les commandes restent entières."""
     costs = spool_costs(conn)
-    spools = [_spool_out(conn, r, costs) for r in _spool_rows(conn).values()]
+    everything = [_spool_out(conn, r, costs) for r in _spool_rows(conn).values()]
+    places = location_sites(conn)
+    if site not in places.values():
+        site = None
+    spools = in_site(conn, everything, site)
     active = [s for s in spools if s["status"] not in INACTIVE]
-    mounted_row = conn.execute(NOZZLE_SELECT + " WHERE n.mounted = 1 ORDER BY n.id").fetchone()
-    mounted = _nozzle_out(mounted_row) if mounted_row else None
+    labels = {r["id"]: _nozzle_out(r) for r in conn.execute(NOZZLE_SELECT).fetchall()}
+    nozzle_of = lambda printer_id=None: labels[n["id"]] if (n := mounted_nozzle(conn, printer_id)) else None
+    mounted = nozzle_of()
 
-    # réserve de chaque référence : bobines neuves (hors celle de la place) et commandées
-    reserve: dict[int, dict] = {}
+    # réserve de chaque référence dans chaque site : bobines neuves (hors celle de la place) ; commandées : toutes
+    new_count: dict[tuple, int] = {}
+    ordered_count: dict[int, int] = {}
     for s in spools:
-        r = reserve.setdefault(s["filament_id"], {"new": 0, "ordered": 0})
         if s["status"] == "neuve":
-            r["new"] += 1
+            key = (s["filament_id"], places.get(s["location"]))
+            new_count[key] = new_count.get(key, 0) + 1
         elif s["status"] == "commandee":
-            r["ordered"] += 1
+            ordered_count[s["filament_id"]] = ordered_count.get(s["filament_id"], 0) + 1
 
-    def with_settings(spool: dict) -> dict:
+    def with_settings(spool: dict, nozzle: Optional[dict]) -> dict:
         settings = None
-        if mounted is not None:
+        if nozzle is not None:
             settings = next((p for p in settings_list(conn, spool["filament_id"])
-                             if p["nozzle_id"] == mounted["id"]), None)
-        r = reserve.get(spool["filament_id"], {"new": 0, "ordered": 0})
+                             if p["nozzle_id"] == nozzle["id"]), None)
+        new = new_count.get((spool["filament_id"], places.get(spool["location"])), 0)
         own_new = 1 if spool["status"] == "neuve" else 0
         return {**spool, "settings": settings, "warnings": warning_names(conn, spool["filament_id"]),
                 # fiche fabricant (gamme comprise) : plages de température quand le réglage de la buse manque
                 "spec": get_filament_spec(spool["filament_id"], conn)["effective"],
-                "reserve": {"new": r["new"] - own_new, "ordered": r["ordered"]}}
+                "reserve": {"new": new - own_new, "ordered": ordered_count.get(spool["filament_id"], 0)}}
 
     # une section par AMS, puis les bobines posées sur les imprimantes (aucune section s'il n'y a pas de place)
     by_location = {s["location"]: s for s in active}
-    sections = [{"title": g["title"], "slots": [
-        {"location": l["code"], "label": l["label"], "printer_id": l["printer_id"],
-         "spool": with_settings(by_location[l["code"]]) if l["code"] in by_location else None} for l in g["places"]]}
-        for g in place_sections(conn)]
+    sections = []
+    for g in place_sections(conn):
+        slots = [{"location": l["code"], "label": l["label"], "printer_id": l["printer_id"], "nozzle": (nozzle := nozzle_of(l["printer_id"])),
+                  "spool": with_settings(by_location[l["code"]], nozzle) if l["code"] in by_location else None}
+                 for l in g["places"] if site is None or l["site_id"] == site]
+        if slots:
+            sections.append({"title": g["title"], "slots": slots})
     # stock par matière : restant, nombre de bobines neuves, couleurs présentes (neuves et entamées)
     by_material: dict[int, dict] = {}
     for s in active:
@@ -196,8 +206,9 @@ def dashboard(conn: DB):
 
     return {
         "groups": sections,
-        "has_spools": bool(spools),
-        "restock": [a for a in list_alerts(conn) if a["triggered"]],
+        "has_spools": bool(everything),
+        "restock": [a for a in list_alerts(conn) if a["triggered"] and (
+            site is None or not a["sites"] or any(s["id"] == site and s["triggered"] for s in a["sites"]))],
         # total = neuves + entamées telles qu'affichées (les terminées et sorties valent 0)
         "stock_value_cents": round_cents(value_by["neuve"]) + round_cents(value_by["entamee"]),
         "stock_value_new_cents": round_cents(value_by["neuve"]),

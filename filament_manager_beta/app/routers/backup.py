@@ -26,7 +26,8 @@ OPTIONAL_TABLES = ("stock_alerts", "line_specs", "filament_specs", "line_print_s
                    "warnings", "line_warnings", "filament_warnings", "order_parcels", "customers",
                    "printers", "printer_places", "prints", "print_lines", "spool_chips",
                    "unsure_empty", "ran_out_lines", "print_results", "print_conditions", "print_line_settings",
-                   "seen_prints", "print_notes", "unanswered_prints")
+                   "seen_prints", "print_notes", "unanswered_prints",
+                   "sites", "printer_sites", "storage_sites", "alert_sites", "left_sites", "printer_nozzles")
 
 router = APIRouter(prefix="/backup", tags=["sauvegarde"])
 
