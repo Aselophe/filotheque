@@ -25,7 +25,7 @@ test("impression à valider : ce qui arrivera à la bobine, en français et en a
     [lineWarning(40, 0, false), "Déjà à 0 g selon l'appli : notez d'abord son vrai restant."],
     [lineWarning(40, 30, true), "L'AMS a vu cette bobine se vider : elle passera à « Terminée »."],
     [lineWarning(40, 0, true), "L'AMS a vu cette bobine se vider : elle passera à « Terminée »."],
-    [lineWarning(40, 500, true), "L'AMS a vu cette bobine se vider, mais il en resterait 460 g selon l'appli. Si elle est finie, marquez-la « Terminée »."],
+    [lineWarning(40, 500, true), "L'AMS a vu cette bobine se vider, mais il en resterait 460 g selon l'appli. Si elle est finie, touchez « Bobine finie » sur sa place."],
   ];
   for (const [got, expected] of texts) {
     assert.equal(got, expected);

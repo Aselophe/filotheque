@@ -181,7 +181,6 @@ export const EN = {
   "1 neuve": "1 new",
   "{0} neuves": "{0} new",
   "En commande": "On order",
-  "{0} · {1} — pas encore arrivées, hors du stock.": "{0} · {1} — not arrived yet, not in stock.",
   "Touchez une ligne pour indiquer combien de bobines sont arrivées.": "Tap a line to say how many spools have arrived.",
   "Réception : {0}": "Receiving: {0}",
   "1 bobine rangée": "1 spool stored",
@@ -511,14 +510,10 @@ export const EN = {
   // ---------- Réglages par gamme ----------
   "Touchez un filament pour noter ses températures et ses réglages. Ils valent pour toutes ses couleurs ; une couleur peut aussi avoir les siens.":
     "Tap a filament to note its temperatures and settings. They apply to all its colours; a colour can also have its own.",
-  "Fiche : {0}": "Data: {0}",
-  "Fiche vide": "No data",
   "buse réglée": "nozzle set",
   "buses réglées": "nozzles set",
   "1 buse réglée": "1 nozzle set",
   "{0} buses réglées": "{0} nozzles set",
-  "{0} avec ses valeurs": "{0} with its own values",
-  "Tous les réglages": "All settings",
   "Rien de renseigné.": "Nothing entered.",
   "Fiche fabricant : {0} {1}": "Manufacturer data: {0} {1}",
   "Valeurs de la bobine ou de la fiche technique, pour toutes les couleurs. Champ vide = non renseigné.":
@@ -529,7 +524,6 @@ export const EN = {
   "Supprimer les réglages de toutes les couleurs pour la buse « {0} » ?": "Delete the settings of all colours for nozzle \"{0}\"?",
   "Ce que vous avez réglé ou calibré pour chaque buse : températures, vitesse, facteur K, débit.":
     "What you have set or calibrated for each nozzle: temperatures, speed, K factor, flow.",
-  "Avec ses propres valeurs : {0}": "With its own values: {0}",
   "Comme les autres couleurs": "Same as the other colours",
   "Touchez une couleur pour changer une valeur pour elle seule.": "Tap a colour to change a value for it alone.",
   "1 couleur": "1 colour",
@@ -551,7 +545,6 @@ export const EN = {
     "Mounted nozzle: {0}. The dashboard and the details pages show the settings for this nozzle.",
   "Aucune buse montée : choisissez la buse montée sur l'imprimante avec « Monter ».":
     "No nozzle mounted: choose the nozzle on the printer with \"Mount\".",
-  "Aucune buse enregistrée.": "No nozzle yet.",
   "Supprimer la buse « {0} » ? Les réglages d'impression liés à cette buse seront aussi supprimés.":
     "Delete nozzle \"{0}\"? The print settings for this nozzle will also be deleted.",
   "Buse supprimée": "Nozzle deleted",
@@ -580,7 +573,6 @@ export const EN = {
   "{0} commande{1} · {2}": "{0} order{1} · {2}",
   "Nouvelle commande": "New order",
   "Toutes les commandes sont consommées (masquées dans les Paramètres).": "All orders are used up (hidden in Settings).",
-  "Aucune commande pour l'instant.": "No order yet.",
   "Date de commande": "Order date",
   "Numéro de commande": "Order number",
   "Les frais (port, douane, taxes…) sont partagés entre les bobines selon leur prix.": "Fees (shipping, customs, taxes…) are shared between the spools according to their price.",
@@ -614,7 +606,6 @@ export const EN = {
   "Ranger dans": "Store in",
   "Réception": "Receiving",
   "Nombre reçu : de 1 à {0}": "Number received: from 1 to {0}",
-  "Reçues": "Received",
   "Marquer comme reçue": "Mark as received",
   "Bobine n° {0} reçue : choisir où la ranger": "Spool no. {0} received: choose where to store it",
   "Bobine n° {0} reçue": "Spool no. {0} received",
@@ -631,8 +622,6 @@ export const EN = {
   "Si une seule est arrivée, annulez et touchez « Marquer comme reçue » sur sa ligne.": "If only one has arrived, cancel and tap \"Mark as received\" on its line.",
   "Oui, ranger la bobine": "Yes, store the spool",
   "Oui, ranger les {0} bobines": "Yes, store the {0} spools",
-  "{0} sur {1} reçue": "{0} of {1} received",
-  "{0} sur {1} reçues": "{0} of {1} received",
   "{0} en commande": "{0} on order",
   "Pas encore dans votre stock. Si une seule est arrivée, touchez « Marquer comme reçue » sur sa ligne.": "Not in your stock yet. If only one has arrived, tap \"Mark as received\" on its line.",
   "la bobine": "the spool",
@@ -689,7 +678,7 @@ export const EN = {
   "1 client": "1 customer",
   "{0} clients": "{0} customers",
   "Aucun client ne correspond.": "No customer matches.",
-  "Aucun client pour l'instant.": "No customer yet.",
+  "Aucun client pour l'instant. Il s'ajoute ici, ou pendant la vente d'une bobine.": "No customer yet. Add one here, or while selling a spool.",
   "Les personnes à qui vous vendez des bobines. Facultatif : une vente peut rester sans client.": "The people you sell spools to. Optional: a sale can have no customer.",
   "Aucun achat": "No purchase",
   "1 bobine achetée · {0}": "1 spool bought · {0}",
@@ -810,7 +799,6 @@ export const EN = {
   "Bobines montées hors AMS, à l'arrière de l'imprimante": "Spools mounted outside the AMS, at the back of the printer",
   "Emplacement par défaut": "Default location",
   "Reçoit les bobines terminées, sorties du stock ou délogées d'un AMS": "Receives finished, removed or displaced spools",
-  "Enregistrer l'installation": "Save setup",
   "Emplacements de stock": "Storage locations",
   "Endroits où ranger des bobines (bureau, cave…), sans limite de nombre.": "Places to store spools (office, basement…), as many as you like.",
   "Matières": "Materials",
@@ -834,8 +822,6 @@ export const EN = {
   "Élément ajouté": "Item added",
   "Poids de la bobine vide : nombre de grammes positif attendu": "Empty spool weight: positive number of grams expected",
   "Sauvegarde": "Backup",
-  "Archive complète : données et photos. Les sauvegardes de Home Assistant incluent aussi ces données.":
-    "Complete archive: data and photos. Home Assistant backups also include this data.",
   "Télécharger une sauvegarde": "Download a backup",
   "Restaurer une sauvegarde": "Restore a backup",
   "Copies de sécurité": "Safety copies",
@@ -1076,7 +1062,6 @@ export const EN = {
 
   // ---------- 0.7.0 : étiquettes, restauration directe, annonces, copie du module normal ----------
   "Affichage": "Display",
-  "Mes listes": "My lists",
   "Sauvegardes": "Backups",
   "Pour une année de plus de {0} commandes. En dessous : une simple liste, la plus récente en haut.":
     "For a year with more than {0} orders. Below that: a simple list, newest first.",
@@ -1161,8 +1146,6 @@ export const EN = {
     "The shops you buy from, to choose in an order, with their website and contact details.",
   "Les sortes de buses (laiton, acier trempé…) à choisir quand vous ajoutez une buse.":
     "The kinds of nozzle (brass, hardened steel…) to choose from when you add a nozzle.",
-  "Vos rappels, comme « Appliquer de la colle » : cochez-les sur un filament, ils s'affichent quand vous le chargez.":
-    "Your reminders, such as “Apply glue”: tick them on a filament and they appear when you load it.",
   "Garder toutes vos données dans un fichier, ou les remettre à partir d'un fichier.":
     "Keep all your data in a file, or put it back from a file.",
   "Une copie de vos données chaque jour, sans rien faire. Choisissez où la garder, désactivez-la, ou revenez à un jour précédent.":
@@ -1229,8 +1212,8 @@ export const EN = {
   "Il n'en reste que {0} selon l'appli : elle sera à vérifier.": "Only {0} left according to the app: it will need checking.",
   "Déjà à 0 g selon l'appli : notez d'abord son vrai restant.": "Already at 0 g according to the app: enter what is really left first.",
   "L'AMS a vu cette bobine se vider : elle passera à « Terminée ».": "The AMS saw this spool run out: it will become \"Finished\".",
-  "L'AMS a vu cette bobine se vider, mais il en resterait {0} selon l'appli. Si elle est finie, marquez-la « Terminée ».":
-    "The AMS saw this spool run out, but {0} would be left according to the app. If it is finished, mark it as \"Finished\".",
+  "L'AMS a vu cette bobine se vider, mais il en resterait {0} selon l'appli. Si elle est finie, touchez « Bobine finie » sur sa place.":
+    "The AMS saw this spool run out, but {0} would be left according to the app. If it is empty, tap “Spool finished” on its slot.",
   "À vérifier · 0 g": "To check · 0 g",
   "À vérifier : vide ?": "To check: empty?",
   "L'AMS estime environ {0}": "The AMS estimates about {0}",
@@ -1378,7 +1361,7 @@ export const EN = {
   "Remplit les grammes. Fichier .gcode, .gcode.3mf ou .bgcode de votre logiciel d'impression ; il est lu ici, jamais envoyé.":
     "Fills in the grams. A .gcode, .gcode.3mf or .bgcode file from your slicer; it is read here, never sent.",
   "Nom (facultatif)": "Name (optional)", "Bobines utilisées": "Spools used", "Plateau imprimé": "Printed plate", "Plateau n° {0}": "Plate no. {0}",
-  "Retirer du stock": "Remove from stock", "Impression notée": "Print logged", "Total : {0} g": "Total: {0} g",
+   "Impression notée": "Print logged", "Total : {0} g": "Total: {0} g",
   "Dans le fichier : {0}": "In the file: {0}", "Dans le fichier": "In the file",
   "Fichier illisible : il est peut-être abîmé": "Unreadable file: it may be damaged",
   "Ce fichier n'indique pas le filament utilisé : tapez les grammes": "This file does not give the filament used: enter the grams",
@@ -1387,7 +1370,7 @@ export const EN = {
   "Choisissez un fichier .gcode, .gcode.3mf ou .bgcode": "Choose a .gcode, .gcode.3mf or .bgcode file",
   "Filament utilisé": "Filament used", "Mois précédents ({0})": "Previous months ({0})", "1 impression": "1 print", "{0} impressions": "{0} prints",
   "{0} + prix inconnus": "{0} + unknown prices", "prix inconnu": "unknown price", "Historique": "History",
-  "Ignorée": "Ignored", "Notée à la main": "Logged by hand", "Retirée toute seule": "Removed automatically", "Arrêtée": "Stopped",
+  "Ignorée": "Ignored", "Arrêtée": "Stopped",
   "Bobine non notée": "Spool not recorded",
   "Aucune impression pour l'instant. Notez-en une, ou laissez Home Assistant les suivre.":
     "No print yet. Log one, or let Home Assistant follow them.",
@@ -1520,4 +1503,43 @@ export const EN = {
   "Buse montée ({0})": "Mounted nozzle ({0})",
   "Autres sites": "Other sites",
   "Autres sites ({0})": "Other sites ({0})",
+
+  // ---------- Première impression (0.9.1) ----------
+  "Aucune buse enregistrée.": "No nozzle recorded.",
+  "À propos": "About",
+  "Aide et version": "Help and version",
+  "Version {0}": "Version {0}",
+  "Mode d'emploi": "User guide",
+  "Premiers pas, impressions, sauvegardes : tout est expliqué.": "Overview, installation and first steps (the full guide is in French).",
+  "Nouveautés": "What's new",
+  "Ce qui a changé à chaque version.": "What changed in each version (in French).",
+  "Signaler un problème ou proposer une idée": "Report a problem or suggest an idea",
+  "Sur GitHub, avec un compte gratuit.": "On GitHub, with a free account.",
+  "Ces liens ouvrent GitHub. Vos données restent chez vous.": "These links open GitHub. Your data stays with you.",
+  "La version installée, le mode d'emploi, les nouveautés, et où signaler un problème.": "The installed version, the user guide, what's new, and where to report a problem.",
+  "Imprimantes": "Printers",
+  "Listes et alertes": "Lists and alerts",
+  "Vos rappels, comme « Appliquer de la colle » : cochez-les sur un filament, ils s'affichent quand vous mettez une de ses bobines sur l'imprimante.": "Your reminders, like “Apply glue”: tick them on a filament and they show when you load one of its spools.",
+  "Il reste {0} (alerte sous {1})": "{0} left (alert below {1})",
+  "Il ne reste aucune bobine neuve (alerte sous {0})": "No new spool left (alert below {0})",
+  "{0} bobine reçue sur {1}": "{0} of {1} spools received",
+  "{0} bobines reçues sur {1}": "{0} of {1} spools received",
+  "{0} (défaut de la marque)": "{0} (brand default)",
+  "notée à la main": "logged by hand",
+  "Corriger ou annuler": "Fix or undo",
+  "Rien de noté": "Nothing entered",
+  "1 couleur a ses propres réglages": "1 colour has its own settings",
+  "{0} couleurs ont leurs propres réglages": "{0} colours have their own settings",
+  "A ses propres réglages": "Has its own settings",
+  "Valeurs communes à toutes les couleurs.": "Values shared by all colours.",
+  "Valeurs propres à cette couleur.": "Values for this colour only.",
+  "Aucun filament pour l'instant. Ajoutez une première bobine : son filament apparaîtra ici, prêt à recevoir ses températures.": "No filament yet. Add a first spool: its filament will show up here, ready for its temperatures.",
+  "Aucune commande pour l'instant. Notez vos achats pour suivre les colis et connaître le vrai prix de chaque bobine, port compris.": "No order yet. Enter your purchases to track parcels and know the real price of each spool, shipping included.",
+  "Aucune buse pour l'instant. Ajoutez celle de votre imprimante pour noter les températures et les réglages qui lui vont.": "No nozzle yet. Add your printer's nozzle to note the temperatures and settings that suit it.",
+  "{0} · {1}. Pas encore comptée dans le stock.": "{0} · {1}. Not counted in stock yet.",
+  "{0} · {1}. Pas encore comptées dans le stock.": "{0} · {1}. Not counted in stock yet.",
+  "3. Vos impressions (facultatif)": "3. Your prints (optional)",
+  "Avec une imprimante connue de Home Assistant, le filament utilisé se compte tout seul.": "With a printer known to Home Assistant, the filament used is counted automatically.",
+  "Un seul fichier avec toutes vos données et vos photos. Les sauvegardes de Home Assistant les contiennent aussi.": "A single file with all your data and photos. Home Assistant backups contain them too.",
+  "Aucune bobine pour l'instant. Ajoutez-en une pour imprimer son étiquette.": "No spool yet. Add one to print its label.",
 };

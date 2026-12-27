@@ -22,9 +22,12 @@ export function restockText(a) {
   return `${now} (alerte sous ${a.unit === "g" ? grams(a.threshold) : neuves(a.threshold)})`;
 }
 
+/** Début de phrase ; après « France : », la minuscule reste. */
+const capital = (t) => t[0].toUpperCase() + t.slice(1);
+
 /** Une ligne par site sous le seuil : [{ name, text }] ; sans sites, une seule, sans nom. `site` : ce site seulement. */
 export function restockLines(a, site = null) {
-  if (!a.sites?.length) return [{ name: null, text: restockText(a) }];
+  if (!a.sites?.length) return [{ name: null, text: capital(restockText(a)) }];
   return a.sites.filter((s) => s.triggered && (site === null || s.id === site))
     .map((s) => ({ name: s.name, text: restockText({ ...a, current: s.current }) }));
 }

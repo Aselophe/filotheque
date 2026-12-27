@@ -106,3 +106,8 @@ export function reserveText(r) {
   const head = n ? `Réserve : ${n} neuve${n > 1 ? "s" : ""}` : "Pas de neuve en réserve";
   return o ? `${head} · ${o} en commande` : head;
 }
+
+/** Source partagée par toutes les valeurs affichées (deux au moins), à dire une seule fois ; null sinon. */
+export function commonSource(items) {
+  return items.length > 1 && items.every((x) => x.source === items[0].source) ? items[0].source || null : null;
+}

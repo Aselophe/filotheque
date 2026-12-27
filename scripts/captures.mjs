@@ -25,11 +25,11 @@ const day = (n, time = "10:00") => { // il y a n jours, à l'heure locale
 const WORDS = {
   fr: { black: "Noir", white: "Blanc", brick: "Rouge brique", blue: "Bleu", forest: "Vert forêt", orange: "Orange", yellow: "Jaune", grey: "Gris",
     shelf: "Étagère", glue: "Appliquer de la colle", adhesion: "Pièce à faible adhérence", jam: "Se coince dans l'AMS",
-    good: "Fiable, idéal pour les pièces visibles.", bad: "Se décolle du plateau.", steel: "Acier trempé", planter: "Cache-pot spirale", stand: "Support de casque",
+    good: "Fiable, idéal pour les pièces visibles.", bad: "Se décolle du plateau.", steel: "Acier trempé", home: "Maison", away: "Atelier", planter: "Cache-pot spirale", stand: "Support de casque",
     box: "Boîte à vis", hook: "Crochet mural", cube: "Cube de calibration", note: "Très belle finition, à refaire en mat." },
   en: { black: "Black", white: "White", brick: "Brick red", blue: "Blue", forest: "Forest green", orange: "Orange", yellow: "Yellow", grey: "Grey",
     shelf: "Shelf", glue: "Apply glue", adhesion: "Low bed adhesion", jam: "Jams in the AMS",
-    good: "Reliable, great for visible parts.", bad: "Lifts off the plate.", steel: "Hardened steel", planter: "Spiral planter", stand: "Headphone stand",
+    good: "Reliable, great for visible parts.", bad: "Lifts off the plate.", steel: "Hardened steel", home: "Home", away: "Workshop", planter: "Spiral planter", stand: "Headphone stand",
     box: "Screw box", hook: "Wall hook", cube: "Calibration cube", note: "Very nice finish, try it in matte." },
 };
 
@@ -44,12 +44,12 @@ const PARTS = {
 const part = (name, c, d) => `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">${PARTS[name](c, d)}</svg>`;
 
 /** Serveur sur une base vide, rempli avec l'exemple ; rend de quoi le lire et l'arrêter. */
-async function start(browser, w, port) {
+async function start(browser, w, port, addon = "filament_manager") {
   const dir = mkdtempSync(join(tmpdir(), "filotheque-captures-"));
   const data = join(dir, "data"), base = `http://127.0.0.1:${port}`;
   mkdirSync(join(dir, "share"));
   const server = spawn(PY, ["-m", "uvicorn", "app.main:app", "--port", String(port), "--log-level", "warning"],
-    { cwd: join(ROOT, "filament_manager"), env: { ...process.env, DATA_DIR: data, SHARE_DIR: join(dir, "share") }, stdio: "inherit" });
+    { cwd: join(ROOT, addon), env: { ...process.env, DATA_DIR: data, SHARE_DIR: join(dir, "share") }, stdio: "inherit" });
   let broken = null;
   const ended = new Promise((done) => { server.once("exit", done); server.once("error", (e) => { broken = e; done(); }); });
   const stop = async () => { server.kill(); await ended; rmSync(dir, { recursive: true, force: true }); };
@@ -68,7 +68,7 @@ async function start(browser, w, port) {
     }
     const ids = await fill(api, w);
     await dress(browser, data, ids);
-    return { base, ids, stop };
+    return { base, ids, api, stop };
   } catch (e) { await stop(); throw e; }
 }
 
@@ -252,12 +252,35 @@ async function capture(browser, lang, port) {
   await compose(browser, `apercu${end}`, { width: 1408, height: 915 }, [[`accueil${end}`, 80, 60], [`fenetre-rapide${end}`, 515, 30], [`fiche-bobine${end}`, 950, 60]], "", 2);
 }
 
+/** Nouveautés qui n'existent que dans la bêta : deux sites, une impression dépliée, Paramètres > À propos. */
+async function captureBeta(browser, lang, port) {
+  const w = WORDS[lang], end = lang === "fr" ? ".png" : "-en.png";
+  const app = await start(browser, w, port, "filament_manager_beta");
+  const shot = async (name, hash, options, act = async () => {}) => {
+    const page = await open(browser, app, w, lang, hash, options);
+    await act(page);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: join(OUT, `beta-${name}${end}`) });
+    await page.close();
+  };
+  try {
+    await shot("impression", "/impressions", { live: false, ready: ".print-history" }, async (page) => {
+      await page.locator(".print-history > details > summary").first().click();
+      await page.locator(".print-fix > summary").first().click();
+      await scrollTo(page, ".print-history", 60);
+    });
+    await shot("a-propos", "/parametres?ouvrir=aide-et-version", { live: false, ready: ".about" }, (page) => page.evaluate(() => scrollTo(0, document.body.scrollHeight)));
+    await app.api("POST", "sites", { current_name: w.home, name: w.away });
+    await shot("sites", "/", { ready: ".site-bar" });
+  } finally { await app.stop(); }
+}
+
 const browser = await chromium.launch({ executablePath: CHROME, headless: true });
 try {
   mkdirSync(OUT, { recursive: true });
   const port = 8765 + Math.floor(Math.random() * 1000);
-  await capture(browser, "fr", port);
-  await capture(browser, "en", port + 1);
+  await Promise.all([capture(browser, "fr", port), capture(browser, "en", port + 1),
+    captureBeta(browser, "fr", port + 2), captureBeta(browser, "en", port + 3)]);
   const logo = readFileSync(join(ROOT, "docs/images/logo.png")).toString("base64");
   await compose(browser, "social-preview.png", { width: 1280, height: 640 }, [["accueil.png", 660, 60, 256], ["fenetre-rapide.png", 960, 110, 256]],
     `<div style="position:absolute;left:64px;top:140px"><img src="data:image/png;base64,${logo}" width="110" height="110" alt="">

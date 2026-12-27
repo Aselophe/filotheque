@@ -1,20 +1,20 @@
-> **Version d'essai (0.9.0-beta.2).** Ce module bêta est indépendant de « Gestion filaments » :
+> **Version d'essai (0.9.1-beta.1).** Ce module, « Filothèque (bêta) », est indépendant de « Gestion filaments » :
 > ses données sont séparées et il peut tourner en même temps. Pour essayer avec vos bobines :
 > **Paramètres > Données du module normal > Copier les données dans la bêta**.
 > Ce que vous faites dans la bêta ne touche jamais le module normal, et n'y passe pas tout seul :
 > voir « Passer ses données d'un module à l'autre » plus bas.
 
-# Gestion filaments — Filothèque
+# Filothèque (bêta)
 
-Ce module (l'application Filothèque) suit votre stock de bobines de filament : restant, emplacement dans les AMS, réglages par buse, achats et coûts dans votre devise (CHF par défaut, au choix dans les Paramètres).
+Filothèque suit votre stock de bobines de filament : restant, emplacement dans les AMS, réglages par buse, achats et coûts dans votre devise (CHF par défaut, au choix dans les Paramètres).
 
 ## Installation
 
 1. Dans Home Assistant, ouvrez **Paramètres > Applications > Installer une application** : le **Magasin d'applications** s'ouvre. N'utilisez pas la **Marketplace** (anciennement HACS), elle refuse ce dépôt.
 2. Menu **⋮** (en haut à droite) > **Dépôts** : ajoutez `https://github.com/Aselophe/filotheque`, puis fermez.
-3. Rechargez la page : la section du dépôt « Filothèque » apparaît. Ouvrez « Gestion filaments (bêta) » et cliquez sur **Installer**.
+3. Rechargez la page : la section du dépôt « Filothèque » apparaît. Ouvrez « Filothèque (bêta) » et cliquez sur **Installer**.
 4. Une fois l'installation terminée, cliquez sur **Démarrer**.
-5. Activez **Afficher dans la barre latérale**. Le module apparaît alors sous le nom « Filaments bêta » dans le menu de gauche.
+5. Activez **Afficher dans la barre latérale**. Le module apparaît alors sous le nom « Filothèque bêta » dans le menu de gauche.
 
 Avant Home Assistant 2026.2, les applications s'appelaient « modules complémentaires » : ouvrez alors
 **Paramètres > Modules complémentaires > Boutique des modules complémentaires**. Les intitulés exacts peuvent varier selon la version.
@@ -25,13 +25,13 @@ Pour installer une copie modifiée, copiez le dossier `filament_manager_beta` en
 
 ## Au quotidien
 
-**Premiers pas.** L'accueil d'une application vide propose les deux étapes : votre installation (imprimantes, AMS si
-vous en avez, lieux de rangement), puis une première **bobine**. Avec **Nouveau filament**, sa marque, sa matière et sa couleur se
+**Premiers pas.** L'accueil d'une application vide propose trois étapes : votre installation (imprimantes, AMS si
+vous en avez, lieux de rangement), une première **bobine**, puis, si vous voulez, le suivi des impressions. Avec **Nouveau filament**, sa marque, sa matière et sa couleur se
 tapent dans le même formulaire : le **filament** est créé en même temps, ou repris si vous l'avez déjà. Un filament, c'est une marque, une matière et
 une couleur ; vous pouvez en avoir plusieurs bobines.
 
 **Quand vous imprimez.** Sur l'accueil, touchez **⇄** sur une bobine en place : retirer 50, 100 ou
-250 g, ou le poids exact donné par votre logiciel d'impression, changer de bobine, la ranger ou la marquer terminée, lire ses réglages d'impression et la fiche fabricant. Sur la
+250 g, ou le poids exact donné par votre logiciel d'impression, changer de bobine, la ranger ou dire qu'elle est finie, lire ses réglages d'impression et la fiche fabricant. Sur la
 fiche d'une bobine, **Corriger le restant** le note en %, en grammes, ou en poids lu sur la balance (la bobine vide est déduite).
 
 **À 0 g selon l'application.** Le poids noté peut être faux, donc la bobine n'est pas « Terminée » d'office : elle garde sa
@@ -135,7 +135,8 @@ seulement comment est la pièce. Ce que chaque imprimante donne :
 - Imprimante sans AMS qui ne dit pas quelle bobine sert (plusieurs bobines posées dessus) : choisissez-la à la fin.
 - Le module doit tourner pendant l'impression. Sans suivi, tout le reste marche normalement.
 
-**La page Impressions** garde l'historique, le filament utilisé et son coût par mois. **Corriger les grammes** ajuste
+**La page Impressions** garde l'historique, le filament utilisé et son coût par mois. Dépliez une impression, puis **Corriger ou
+annuler** : **Corriger les grammes** ajuste
 le stock, et **Annuler le retrait** remet les grammes sur les bobines, même si elles ont servi depuis. Un restant que vous avez noté
 depuis ne bouge pas ; une bobine sortie du stock ne change plus. Les boutons **Période** (jour, semaine depuis
 lundi, mois ou année en cours), **Matière**, **Couleur**, **Filament** et **Résultat** filtrent l'historique : touchez-en un pour
@@ -147,7 +148,7 @@ filtré. Avec un seul résultat choisi, sa part reste celle de toutes les impres
 évaluation de 1 à 10, tous deux facultatifs. Une icône montre qu'un texte est écrit, une étoile porte l'évaluation. L'avis sur un
 filament (« Mon avis ») est à part.
 
-**Une autre bobine a servi que celle notée ?** Ouvrez l'impression dans l'historique, puis **Changer la bobine** : les grammes
+**Une autre bobine a servi que celle notée ?** Ouvrez l'impression dans l'historique, puis **Corriger ou annuler > Changer la bobine** : les grammes
 reviennent sur l'ancienne et sont retirés de la nouvelle, même si elles ont servi depuis. La fenêtre montre les deux restants
 avant de valider. Un restant noté à la main depuis ne bouge pas, sauf si vous cochez **Corriger aussi le restant noté
 depuis** : utile après un poids estimé, ou un « −50 g » d'avant la 0.7.12, pas après une pesée. Tous les grammes vont à la nouvelle bobine, sans partage.
@@ -192,11 +193,16 @@ modèle s'il y en a un, et matière) : toutes ses couleurs la reprennent. Une co
 
 L'application est en français et en anglais. Elle suit la langue du téléphone ou du navigateur (français si elle le demande, anglais sinon) ; pour la fixer, ouvrez **Paramètres > Apparence > Langue**. Le choix est gardé dans ce navigateur.
 
+## Aide et version
+
+**Paramètres > À propos > Aide et version** montre la version installée, et mène à ce mode d'emploi, aux nouveautés et au
+formulaire pour signaler un problème.
+
 ## Où sont les données
 
 Toutes les données (base de données et photos des bobines) sont conservées dans le dossier de données du module, géré par Home Assistant. Elles survivent à un redémarrage, à une mise à jour et à une réinstallation du module tant que celui-ci n'est pas désinstallé.
 
-Les sauvegardes de Home Assistant (**Paramètres > Système > Sauvegardes**) incluent les données du module. Une sauvegarde complète, ou une sauvegarde partielle où « Gestion filaments » est coché, suffit pour les retrouver.
+Les sauvegardes de Home Assistant (**Paramètres > Système > Sauvegardes**) incluent les données du module. Une sauvegarde complète, ou une sauvegarde partielle où « Filothèque (bêta) » est coché, suffit pour les retrouver.
 
 Pendant une sauvegarde de Home Assistant, le module est arrêté brièvement puis redémarré automatiquement : la base de données est ainsi copiée dans un état cohérent. L'application est indisponible pendant ces quelques instants.
 
@@ -272,6 +278,6 @@ Les dates et heures enregistrées suivent le fuseau horaire de Home Assistant, t
 
 1. Avant une mise à jour importante, téléchargez une sauvegarde depuis les Paramètres de l'application.
 2. Dans **Paramètres > Applications > Installer une application**, menu **⋮** puis **Rechercher des mises à jour**.
-3. Ouvrez « Gestion filaments (bêta) » et cliquez sur **Mettre à jour**. Les données ne sont pas touchées ; la base se met à jour toute seule au premier démarrage.
+3. Ouvrez « Filothèque (bêta) » et cliquez sur **Mettre à jour**. Les données ne sont pas touchées ; la base se met à jour toute seule au premier démarrage.
 
 Installation locale : remplacez le dossier `addons/filament_manager_beta` par la nouvelle version, augmentez le numéro de `version` dans `config.yaml` si besoin, puis faites les étapes 2 et 3.

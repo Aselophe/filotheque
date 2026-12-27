@@ -3,7 +3,8 @@
 import { api } from "../api.js";
 import { SETTING_FIELDS, SPEC_FIELDS } from "../specs.js";
 import { editValues, settingsLine, specList } from "../spec-forms.js";
-import { attempt, confirmBox, h, swatch, toast } from "../ui.js";
+import { attempt, backLink, confirmBox, h, swatch, toast } from "../ui.js";
+import { lineMaterial, lineSummary } from "../filament-text.js";
 import { emptyState } from "../icons.js";
 import { lineWarningsCard } from "../warnings.js";
 
@@ -40,17 +41,14 @@ async function renderList(root) {
     ...(brands.length ? brands.map((b) => h("section", { class: "card" },
       h("h2", {}, b.name),
       h("ul", { class: "list" }, b.lines.map((l) => {
-        const own = l.colors.filter((c) => c.own_spec_count || c.own_settings_count).length;
-        const sub = [l.spec_count ? `Fiche : ${plural(l.spec_count, "valeur", "valeurs")}` : "Fiche vide",
-          l.settings_count ? plural(l.settings_count, "buse réglée", "buses réglées") : null,
-          own ? `${plural(own, "couleur", "couleurs")} avec ses valeurs` : null].filter(Boolean).join(" · ");
+        const material = lineMaterial(l);
         return h("li", {}, h("a", { class: "row line-row", href: lineHref(l) },
           h("span", { class: "row-main" },
-            h("span", { class: "row-title" }, lineName(l), l.model ? h("span", { class: "muted" }, ` ${l.material}`) : null),
-            h("span", { class: "row-sub" }, sub)),
+            h("span", { class: "row-title" }, lineName(l), material ? h("span", { class: "muted" }, ` ${material}`) : null),
+            h("span", { class: "row-sub" }, lineSummary(l))),
           h("span", { class: "line-swatches" }, l.colors.slice(0, 8).map((c) => swatch(c.color_hex, "", c.translucent)))));
       }))))
-      : [h("section", { class: "card" }, emptyState("reglages", "Aucun filament pour l'instant."))]));
+      : [h("section", { class: "card" }, emptyState("reglages", "Aucun filament pour l'instant. Ajoutez une première bobine : son filament apparaîtra ici, prêt à recevoir ses températures."))]));
 }
 
 async function renderLine(root, query) {
@@ -60,9 +58,9 @@ async function renderLine(root, query) {
     const [d, nozzles, warningsCard] = await Promise.all([api.get(`api/lines/detail?${qs}`), api.get("api/nozzles"),
       lineWarningsCard(key, reload)]);
     root.replaceChildren(
+      backLink("#/reglages", "Réglages d'impression"),
       h("div", { class: "page-head" }, h("h1", {}, `${d.brand} ${lineName(d)}`)),
-      h("p", { class: "muted" }, `${d.material} · ${plural(d.colors.length, "couleur", "couleurs")} · `,
-        h("a", { href: "#/reglages" }, "Tous les réglages")),
+      h("p", { class: "muted" }, `${d.material} · ${plural(d.colors.length, "couleur", "couleurs")}`),
       specCard(d),
       settingsCard(d, nozzles),
       warningsCard,
@@ -122,12 +120,11 @@ async function renderLine(root, query) {
     return h("section", { class: "card" },
       h("h2", {}, "Couleurs"),
       h("ul", { class: "list" }, d.colors.map((c) => {
-        const own = [c.own_spec_count ? `fiche ${c.own_spec_count}` : null,
-          c.own_settings_count ? plural(c.own_settings_count, "buse", "buses") : null].filter(Boolean);
+        const own = c.own_spec_count || c.own_settings_count;
         return h("li", {}, h("a", { class: "row line-color", href: `#/reference/${c.id}` },
           swatch(c.color_hex, "", c.translucent),
           h("span", { class: "row-main" }, h("span", { class: "row-title" }, c.color_name),
-            h("span", { class: "row-sub" }, own.length ? `Avec ses propres valeurs : ${own.join(" · ")}` : "Comme les autres couleurs"))));
+            h("span", { class: "row-sub" }, own ? "A ses propres réglages" : "Comme les autres couleurs"))));
       })),
       h("p", { class: "hint" }, "Touchez une couleur pour changer une valeur pour elle seule."));
   }

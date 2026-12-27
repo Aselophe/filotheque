@@ -65,6 +65,7 @@ const SITES = existsSync(join(ROOT, ADDON, "app/static/js/sites.js"));
 const FULL = existsSync(join(ROOT, ADDON, "app/static/js/fullscreen.js"));
 const STANDARD = existsSync(join(ROOT, ADDON, "app/static/js/search-bar.js"));
 const FULL_VIEWS = FULL && readFileSync(join(ROOT, ADDON, "app/static/js/fullscreen.js"), "utf8").includes("viewer-tabs");
+const FIRST_LOOK = existsSync(join(ROOT, ADDON, "app/static/js/about.js"));
 const QUALITY = existsSync(join(ROOT, ADDON, "app/static/js/explain.js"));
 // mots changés par la bêta 0.7.31 : le module normal garde les anciens jusqu'à la prochaine version officielle
 const NEW_WORDS = { "Référence": "Filament", "Références": "Filaments", "référence": "filament", "Une référence": "Un filament",
@@ -73,6 +74,11 @@ const NEW_WORDS = { "Référence": "Filament", "Références": "Filaments", "ré
   "Modifier la référence": "Modifier le filament", "Associer à une référence existante": "Associer à un filament existant",
   "Sortir du stock": "Vendre, donner ou jeter", "Ignorer": "Ne rien retirer", "Les plus utilisées": "Les plus utilisés" };
 const w = (old) => (QUALITY ? NEW_WORDS[old] ?? old : old);
+// boutons et groupes renommés par la bêta 0.9.1
+const RECEIVE = FIRST_LOOK ? "Ranger" : "Reçues", NOTE = FIRST_LOOK ? "Enregistrer" : "Retirer du stock";
+/** Ligne de l'historique : son titre, et ses corrections (repliées depuis la 0.9.1). */
+const rowHead = (row) => row.locator("> details > summary");
+const openFixes = async (row) => { if (FIRST_LOOK) await row.locator(".print-fix > summary").click(); };
 const OUT = "Vendues, données ou jetées";
 // dates des données : année en cours (« Cette année », groupes ouverts par défaut) et précédente
 const YEAR = new Date().getFullYear();
@@ -741,11 +747,11 @@ try {
     await card.locator(".ordered-order", { hasText: "Fournisseur test" }).getByRole("button", { name: /Réception/ }).click();
     const dlg = page.locator("dialog.modal");
     await dlg.getByLabel("Nombre reçu").fill("3");
-    await dlg.getByRole("button", { name: "Reçues" }).click();
+    await dlg.getByRole("button", { name: RECEIVE, exact: true }).click();
     await dlg.getByText("Nombre reçu : de 1 à 2").waitFor();
     if (SHOTS) await dlg.screenshot({ path: join(SHOTS, "reception-390.png") });
     await dlg.getByLabel("Nombre reçu").fill("1");
-    await dlg.getByRole("button", { name: "Reçues" }).click();
+    await dlg.getByRole("button", { name: RECEIVE, exact: true }).click();
     await page.getByText("1 bobine rangée").waitFor();
     await page.locator("section.card.ordered .ordered-order", { hasText: "Fournisseur test" })
       .locator(".ordered-lines", { hasText: "× 1" }).waitFor();
@@ -998,7 +1004,9 @@ try {
     // couleur Blanc : tout vient de la gamme ; la buse max est changée pour cette couleur seulement
     await open(`/reference/${white.id}`);
     const fspec = page.locator("section.card", { has: page.locator("h2", { hasText: "Fiche fabricant" }) });
-    await fspec.locator(".spec-item", { hasText: "Buse" }).locator(".source.gamme").waitFor();
+    // une seule provenance : dite une fois sous la liste, pas à chaque ligne
+    if (FIRST_LOOK) await fspec.getByText("Valeurs communes à toutes les couleurs.").waitFor();
+    else await fspec.locator(".spec-item", { hasText: "Buse" }).locator(".source.gamme").waitFor();
     await fspec.getByRole("button", { name: "Modifier pour cette couleur" }).click();
     dlg = page.locator("dialog.modal");
     assert.equal(await dlg.getByLabel("Buse max (°C)").getAttribute("placeholder"), "260");
@@ -1007,7 +1015,9 @@ try {
     await fspec.locator(".spec-item", { hasText: "Buse" }).getByText("230–250 °C").waitFor();
     await fspec.locator(".spec-item", { hasText: "Buse" }).locator(".source.couleur").waitFor();
     const fset = page.locator("section.card", { has: page.locator("h2", { hasText: "Réglages d'impression" }) });
-    await fset.locator(".setting-part", { hasText: "Buse 245 °C" }).locator(".source.gamme").waitFor();
+    await fset.locator(".setting-part", { hasText: "Buse 245 °C" }).waitFor();
+    if (FIRST_LOOK) await fset.getByText("Valeurs communes à toutes les couleurs.").waitFor();
+    else await fset.locator(".setting-part", { hasText: "Buse 245 °C" }).locator(".source.gamme").waitFor();
     await fset.locator(".setting-part", { hasText: "K 0.021" }).waitFor();
     if (SHOTS) await page.screenshot({ path: join(SHOTS, "reference-gamme-390.png"), fullPage: true });
     // dupliquer la couleur : ses propres valeurs de fiche suivent
@@ -1021,8 +1031,8 @@ try {
     await page.locator("section.card .spec-item", { hasText: "Buse" }).getByText("230–260 °C").waitFor();
     // retour : la gamme liste la couleur Blanc avec ses propres valeurs
     await page.locator(QUALITY ? "a[href^='#/gamme?']" : "a", { hasText: "Polymaker PolyLite" }).first().click();
-    await page.locator(".line-color", { hasText: "Blanc" }).getByText(/propres valeurs/).waitFor();
-    await page.locator(".line-color", { hasText: "Gris" }).getByText(/propres valeurs/).waitFor();
+    await page.locator(".line-color", { hasText: "Blanc" }).getByText(FIRST_LOOK ? /propres réglages/ : /propres valeurs/).waitFor();
+    await page.locator(".line-color", { hasText: "Gris" }).getByText(FIRST_LOOK ? /propres réglages/ : /propres valeurs/).waitFor();
     // accueil : la bobine dans l'AMS montre buse / plateau / caisson (réglage ou fiche), K et sa réserve
     const free = (await api("GET", "api/dashboard")).groups.flatMap((g) => g.slots).find((x) => !x.spool && x.location.startsWith("AMS"));
     const inAms = await api("POST", "api/spools", { filament_id: white.id, purchase_date: `${YEAR}-12-01`, location: free.location });
@@ -1211,10 +1221,11 @@ try {
     await head.click();
     await card.getByText("Nouveau fournisseur").waitFor();
     // les groupes, et leurs pastilles en haut
-    const groups = ["Affichage", "Mes listes", ...(STORAGE ? ["Impressions"] : []), "Sauvegardes"];
+    const groups = FIRST_LOOK ? ["Imprimantes", "Listes et alertes", "Affichage", "Sauvegardes", "À propos"]
+      : ["Affichage", "Mes listes", ...(STORAGE ? ["Impressions"] : []), "Sauvegardes"];
     assert.deepEqual(await page.locator(".index-chip").allInnerTexts(), groups);
     assert.deepEqual(await page.locator(".settings-group").allInnerTexts(), groups);
-    await page.locator(".index-chip", { hasText: "Sauvegardes" }).click();
+    await page.locator(".index-chip").last().click();
     await page.waitForFunction(() => {
       const box = [...document.querySelectorAll(".settings-group")].at(-1).getBoundingClientRect();
       return box.top >= 0 && box.bottom <= window.innerHeight;
@@ -1236,7 +1247,7 @@ try {
     await page.getByText(`Bobine n° ${a.id} reçue, rangée : Stock`).waitFor();
     assert.equal((await api("GET", `api/spools/${a.id}`)).location, "STOCK");
     assert.equal((await api("GET", `api/spools/${b.id}`)).location, "COMMANDE"); // l'autre attend toujours
-    await page.getByText("1 sur 2 reçue").waitFor();
+    await page.getByText(FIRST_LOOK ? "1 bobine reçue sur 2" : "1 sur 2 reçue").waitFor();
     // « Tout recevoir » : rien ne bouge si on annule au récapitulatif
     await page.getByRole("button", { name: /^Tout recevoir/ }).click();
     await page.getByRole("dialog", { name: "Tout recevoir" }).getByRole("button", { name: "Stock", exact: true }).click();
@@ -1454,7 +1465,7 @@ try {
     assert.equal(await box.count(), 0);
     await open("/impressions");
     const row = page.locator(".print-history").first();
-    assert.match(await row.innerText(), /Notée à la main.*250 g/s);
+    assert.match(await row.innerText(), /notée à la main.*250 g/is);
     await api("DELETE", `api/spools/${s.id}`);
   });
 
@@ -1512,7 +1523,7 @@ try {
     try {
       await open("/");
       const card = page.locator("section.card", { has: page.getByRole("heading", { name: "Pour commencer" }) });
-      assert.equal(await card.getByRole("link").count(), ONE_FORM ? 2 : 3);
+      assert.equal(await card.getByRole("link").count(), ONE_FORM && !FIRST_LOOK ? 2 : 3);
     } finally {
       await page.unroute("**/api/dashboard");
     }
@@ -1900,8 +1911,9 @@ c.commit()`, join(dataDir, "data", "filaments.db"), JSON.stringify([name, comple
     // historique : annuler le retrait remet les grammes, l'impression redevient à valider
     await open("/impressions");
     const row = page.locator(".print-history", { hasText: "Support casque" });
-    await row.locator("summary").click();
+    await rowHead(row).click();
     if (SHOTS) await page.screenshot({ path: join(SHOTS, "impressions-390.png"), fullPage: true });
+    await openFixes(row);
     await row.getByRole("button", { name: "Annuler le retrait" }).click();
     await page.getByText(/Grammes remis/).waitFor();
     assert.deepEqual([await left(a), await left(b), await left(c)], [1000, 5, 1000]);
@@ -1978,7 +1990,8 @@ c.commit()`, join(dataDir, "data", "filaments.db"), String(completed), at, Strin
     // l'historique offre les mêmes corrections, même plus tard
     await open("/impressions");
     const row = page.locator(".print-history", { hasText: "Roulettes" });
-    await row.locator("summary").click();
+    await rowHead(row).click();
+    await openFixes(row);
     await row.getByRole("button", { name: "Corriger les grammes" }).waitFor();
     if (SHOTS) await row.screenshot({ path: join(SHOTS, "historique-corriger-390.png") });
     for (const x of [s, low]) await api("DELETE", `api/spools/${x.id}`);
@@ -2022,7 +2035,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     if (SHOTS) await card.screenshot({ path: join(SHOTS, "notes-accueil-390.png") });
     // historique : icône et étoile dans la ligne repliée, « Terminée » sans être réussie
     await open("/impressions");
-    const row = page.locator(".print-history", { hasText: "Pièce quatre" }), summary = row.locator("summary");
+    const row = page.locator(".print-history", { hasText: "Pièce quatre" }), summary = rowHead(row);
     assert.match(await summary.innerText(), /Terminée/);
     await summary.getByRole("img", { name: "Note écrite" }).waitFor();
     assert.equal(await summary.locator(".score-mark text").textContent(), "8");
@@ -2221,9 +2234,9 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     assert.equal(await sheet.getByLabel("Nom (facultatif)").inputValue(), "Vase");
     await sheet.locator(".print-line select").selectOption(String(s.id));
     if (SHOTS) await sheet.screenshot({ path: join(SHOTS, "noter-impression-390.png") });
-    await sheet.getByRole("button", { name: "Retirer du stock" }).click();
+    await sheet.getByRole("button", { name: NOTE, exact: true }).click();
     await page.getByText("Impression notée").waitFor();
-    await page.locator(".print-history", { hasText: "Vase" }).getByText(/Notée à la main/).waitFor();
+    await page.locator(".print-history", { hasText: "Vase" }).getByText(/notée à la main/i).waitFor();
     assert.equal((await api("GET", `api/spools/${s.id}`)).remaining_g, 976);
     await api("DELETE", `api/spools/${s.id}`);
   });
@@ -2239,7 +2252,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     await new Promise((r) => setTimeout(r, 1100)); // relevé d'une seconde plus récente que l'impression
     await api("POST", `api/spools/${b.id}/remaining`, { mode: "net", value: 900 });
     await open("/impressions");
-    const rows = page.locator(".print-history"), names = () => rows.locator("summary .row-title").allTextContents();
+    const rows = page.locator(".print-history"), names = () => rowHead(rows).locator(".row-title").allTextContents();
     const only = async (...wanted) => {
       await page.waitForFunction((n) => document.querySelectorAll(".print-history").length === n, wanted.length);
       assert.deepEqual(await names(), wanted);
@@ -2283,12 +2296,12 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     // un résultat changé met les chiffres à jour ; la période s'ajoute aux autres choix
     await pick("Période", "Aujourd'hui");
     await only("Boîte ratée");
-    await rows.locator("summary").click();
+    await rowHead(rows).click();
     await rows.locator(".result-select").selectOption("reussie");
     await page.getByText("Aucune impression ne correspond.").waitFor();
     await rows.locator(".result-select").selectOption("ratee");
     await page.getByText("1 impression · 5 g").waitFor();
-    await rows.locator("summary").click();
+    await rowHead(rows).click();
     const clear = page.getByRole("button", { name: "Effacer les filtres" });
     await clear.click();
     await page.waitForFunction(() => document.querySelectorAll(".print-history").length >= 3);
@@ -2334,7 +2347,8 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     await page.unroute("**/api/prints/history?*filament_id=*");
     // une autre bobine avait servi
     const row = rows.filter({ hasText: "Crochet" });
-    await row.locator("summary").click();
+    await rowHead(row).click();
+    await openFixes(row);
     await row.getByRole("button", { name: "Changer la bobine" }).click();
     const sheet = page.getByRole("dialog");
     await sheet.getByLabel("Bobine qui a vraiment servi").selectOption(String(b.id));
@@ -2349,10 +2363,11 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     await sheet.getByRole("button", { name: "Changer la bobine" }).click();
     await page.getByText("Bobine changée").waitFor();
     assert.deepEqual([(await api("GET", `api/spools/${a.id}`)).remaining_g, (await api("GET", `api/spools/${b.id}`)).remaining_g], [1000, 870]);
-    await row.locator("summary").click();
+    await rowHead(row).click();
     await row.getByRole("link", { name: b.label }).waitFor();
     // une sortie du stock : refusé, la fenêtre dit quoi faire
     await api("POST", `api/spools/${b.id}/exit`, { type: "jetee" });
+    await openFixes(row);
     await row.getByRole("button", { name: "Changer la bobine" }).click();
     await sheet.getByLabel("Bobine qui a vraiment servi").selectOption(String(a.id));
     await sheet.getByText(/annulez d'abord sa sortie/).waitFor();
@@ -2372,11 +2387,12 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     await sheet.locator(".print-grams input").fill("50");
     await sheet.getByLabel("Ratée").check();
     if (SHOTS) await sheet.screenshot({ path: join(SHOTS, "noter-ratee-390.png") });
-    await sheet.getByRole("button", { name: "Retirer du stock" }).click();
+    await sheet.getByRole("button", { name: NOTE, exact: true }).click();
     const row = page.locator(".print-history", { hasText: "Vase raté" });
-    await row.locator("summary").getByText("Ratée", { exact: true }).waitFor();
+    await rowHead(row).getByText("Ratée", { exact: true }).waitFor();
     // de nouveau à valider : le choix est gardé, et peut changer
-    await row.locator("summary").click();
+    await rowHead(row).click();
+    await openFixes(row);
     await row.getByRole("button", { name: "Annuler le retrait" }).click();
     const block = page.locator(".print-block", { hasText: "Vase raté" });
     assert.equal(await block.getByLabel("Ratée").isChecked(), true);
@@ -2384,7 +2400,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     await block.getByLabel("Réussie").check();
     await block.getByRole("button", { name: "Retirer 50 g" }).click();
     await row.waitFor();
-    assert.equal(await row.locator("summary").getByText("Ratée", { exact: true }).count(), 0);
+    assert.equal(await rowHead(row).getByText("Ratée", { exact: true }).count(), 0);
     // marquer dans l'historique garde la page : lignes chargées par « Voir plus », poids tapé dans une impression à valider
     const { id } = await api("POST", "api/prints", { name: "Encore à valider", printer_id: null, lines: [{ spool_id: s.id, grams: 5 }] });
     await api("POST", `api/prints/${id}/undo`);
@@ -2394,17 +2410,17 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     const typed = page.locator(".print-block", { hasText: "Encore à valider" }).locator(".print-grams input");
     await typed.fill("7");
     await page.getByRole("button", { name: "Voir plus" }).click();
-    await row.locator("summary").click();
+    await rowHead(row).click();
     const result = (el) => el.getByLabel("Résultat");
     const failedOf = async () => (await api("GET", "api/prints/history")).months.reduce((t, m) => t + m.failed, 0);
     const before = await failedOf();
     await result(row).selectOption("Ratée");
-    await row.locator("summary").getByText("Ratée", { exact: true }).waitFor();
+    await rowHead(row).getByText("Ratée", { exact: true }).waitFor();
     assert.equal(await failedOf(), before + 1);
     await page.locator(".row-sub", { hasText: before ? `${before + 1} ratées` : "1 ratée" }).waitFor();
     assert.equal(await typed.inputValue(), "7");
     await result(row).selectOption("Avec défauts");
-    await row.locator("summary").getByText("Avec défauts").waitFor();
+    await rowHead(row).getByText("Avec défauts").waitFor();
     assert.equal(await failedOf(), before); // ne compte pas comme ratée
     if (SHOTS) await row.screenshot({ path: join(SHOTS, "historique-defauts-390.png") });
     await api("POST", `api/prints/${id}/ignore`);
@@ -2931,7 +2947,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       // Impressions : photo en largeur, tournée sur un téléphone tenu droit, droite s'il est couché
       await own.goto(`${BASE}/#/impressions`);
       const row = own.locator(".print-history", { hasText: "Couvercle" });
-      await row.locator("summary").click();
+      await rowHead(row).click();
       await row.getByRole("button", { name: "Voir l'image en plein écran" }).waitFor();
       await own.waitForFunction(() => document.querySelector(".end-photo img").naturalWidth > 0);
       await row.locator(".end-photo").scrollIntoViewIfNeeded();
@@ -3186,7 +3202,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       await own.locator(".live-holder .camera-view img").waitFor();
       // historique : dessin et photo de fin
       const row = own.locator(".print-history", { hasText: "Couvercle" });
-      await row.locator("summary").click();
+      await rowHead(row).click();
       await row.getByRole("button", { name: "Agrandir la photo de la pièce" }).click();
       await on("Photo de fin");
       await swipe(200);
@@ -3314,7 +3330,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     try {
       await own.goto(`${BASE}/#/impressions`);
       const row = own.locator(".print-history", { hasText: "Essai à 235" });
-      await row.locator("summary").click();
+      await rowHead(row).click();
       assert.deepEqual((await row.locator(".stat").allInnerTexts()).map((t) => t.replace(/\s+/g, " ")), [`Début 02.01.${YEAR} 14:10`, "Durée 2 h 40", "Buse gauche 235 °C 0.4 mm", "Buse droite 250 °C 0.4 mm",
         "Plateau 70 °C", "Caisson 38 °C mesuré", "Vitesse max Sport 124 %", "Couches 353"]);
       assert.match(await text(row), /Réglages notés : K 0.025 · Débit 0.98/);
@@ -3344,7 +3360,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       known = false; // impression d'avant : rien, et pas de vide
       await own.reload();
       await own.goto(`${BASE}/#/impressions`);
-      await row.locator("summary").click();
+      await rowHead(row).click();
       assert.equal(await row.locator(".stat").count(), 0);
       assert.doesNotMatch(await text(row), /Réglages notés/);
       assert.equal(await row.getByRole("button", { name: "Reprendre ces réglages" }).count(), 0);
@@ -3378,7 +3394,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       await open("/impressions");
       const row = page.locator(".print-history", { hasText: "Couvercle" });
       assert.equal(await row.locator(".print-thumb .print-picture").getAttribute("src"), photo); // pas d'image du modèle
-      await row.locator("summary").click();
+      await rowHead(row).click();
       const button = row.getByRole("button", { name: "Agrandir la photo de la pièce" });
       await button.scrollIntoViewIfNeeded();
       await page.waitForFunction(() => document.querySelector(".end-photo img").naturalWidth > 0);
@@ -3398,7 +3414,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       await dialog.getByRole("button", { name: "Enregistrer" }).click();
       await dialog.waitFor({ state: "detached" });
       assert.equal(noted, 0.022);
-      await row.locator("summary").click();
+      await rowHead(row).click();
       await row.getByText("K 0.022").waitFor();
       assert.equal(await row.locator(".k-link").count(), 0);
       await page.route("**/api/prints", (r) => r.fulfill({ json: { watching: true, pending: [pending], recent: [], several: false } }));
@@ -3998,6 +4014,43 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       assert.equal(await page.locator(".site-bar").count(), 0);
     });
   }
+
+  if (FIRST_LOOK) step("(fi) première impression : un seul résultat par ligne, corrections repliées, À propos", async () => {
+    const s = await api("POST", "api/spools", { filament_id: petg.id, purchase_date: `${YEAR}-02-01`, price_cents: 2000 });
+    const { id } = await api("POST", "api/prints", { name: "Boîte du salon", printer_id: null, result: "defauts", lines: [{ spool_id: s.id, grams: 12 }] });
+    try {
+      await open("/impressions");
+      const row = page.locator(".print-history", { hasText: "Boîte du salon" });
+      const line = await rowHead(row).innerText();
+      assert.match(line, /Avec défauts · notée à la main/);
+      assert.equal(line.match(/défauts|Terminée|Réussie/g).length, 1);
+      await rowHead(row).click();
+      assert.equal(await row.getByRole("button", { name: "Annuler le retrait" }).isVisible(), false);
+      await openFixes(row);
+      await row.getByRole("button", { name: "Annuler le retrait" }).waitFor();
+      for (const b of await row.locator(".print-fix button").all()) assert.ok((await b.boundingBox()).height >= 40);
+      if (SHOTS) await row.screenshot({ path: join(SHOTS, "historique-replie-390.png") });
+
+      await open("/parametres?ouvrir=aide-et-version");
+      const about = page.locator("section.about");
+      await about.getByText(`Version ${(await api("GET", "api/health")).version}`).waitFor();
+      for (const name of [/^Mode d'emploi/, /^Nouveautés/, /^Signaler un problème/]) {
+        const link = about.getByRole("link", { name });
+        assert.match(await link.getAttribute("href"), /^https:\/\/github\.com\/Aselophe\/filotheque\//);
+        assert.equal(await link.getAttribute("rel"), "noopener");
+      }
+      if (SHOTS) await about.screenshot({ path: join(SHOTS, "a-propos-390.png") });
+
+      await open("/reglages");
+      await page.locator("a.line-row").first().waitFor();
+      const notes = await page.locator("a.line-row .row-sub").allInnerTexts();
+      assert.ok(notes.length && notes.every((t) => /^(Rien de noté|Fiche fabricant|\d+ (buses?|couleurs?) )/.test(t)), notes.join(" | "));
+    } finally {
+      await api("POST", `api/prints/${id}/undo`);
+      await api("POST", `api/prints/${id}/ignore`).catch(() => {});
+      await api("DELETE", `api/spools/${s.id}`);
+    }
+  });
 
   step("(o) retirer l'AMS 2 et les supports externes : disparaissent du tableau de bord", async () => {
     await open("/");

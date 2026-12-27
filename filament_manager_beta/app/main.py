@@ -109,7 +109,7 @@ def create_app(data_dir: Path, share_dir: Path | None = None, schedule: bool = F
             with suppress(asyncio.CancelledError):
                 await task
 
-    app = FastAPI(title="Gestion filaments", lifespan=lifespan)
+    app = FastAPI(title="Filothèque", lifespan=lifespan)
     app.state.data_dir = Path(data_dir)
     app.state.share_dir = Path(share_dir) if share_dir is not None else None
     app.state.slug = read_slug()

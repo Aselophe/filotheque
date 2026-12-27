@@ -1,6 +1,6 @@
-# Gestion filaments (bêta) — Filothèque
+# Filothèque (bêta)
 
-Version d'essai du module complémentaire pour Home Assistant pour gérer son stock de bobines de filament d'imprimante 3D. L'application s'appelle **Filothèque** et s'ouvre dans la barre latérale.
+Version d'essai du module complémentaire pour Home Assistant pour gérer son stock de bobines de filament d'imprimante 3D. Elle s'ouvre dans la barre latérale, sous le nom « Filothèque bêta ».
 
 - Accueil avec les bobines de vos imprimantes, de toutes marques, avec ou sans AMS : restant, réglages d'impression, changement de bobine en un toucher.
 - Bobines (restant en %, en grammes ou par pesée), filaments et réglages par buse.

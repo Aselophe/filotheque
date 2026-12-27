@@ -19,12 +19,12 @@ export async function render(root) {
       h("h1", {}, "Buses"),
       h("button", { type: "button", class: "btn primary", onclick: () => openForm(null, nozzles, types, reload) },
         "Nouvelle buse")),
-    h("p", { class: "muted" }, mounted
+    ...(nozzles.length ? [h("p", { class: "muted" }, mounted
       ? `Buse montée : ${mounted.label}. L'accueil et les fiches affichent les réglages pour cette buse.`
-      : "Aucune buse montée : choisissez la buse montée sur l'imprimante avec « Monter »."),
+      : "Aucune buse montée : choisissez la buse montée sur l'imprimante avec « Monter ».")] : []),
     nozzles.length
       ? h("ul", { class: "list card-list" }, nozzles.map((n) => nozzleRow(n, nozzles, types, reload)))
-      : h("section", { class: "card" }, emptyState("buses", "Aucune buse enregistrée.")),
+      : h("section", { class: "card" }, emptyState("buses", "Aucune buse pour l'instant. Ajoutez celle de votre imprimante pour noter les températures et les réglages qui lui vont.")),
     ...(printers.length > 1 && nozzles.length ? [printersCard(printers, nozzles, mounted)] : []));
 }
 
