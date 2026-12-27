@@ -121,8 +121,8 @@ seulement comment est la pièce. Ce que chaque imprimante donne :
   - Les impressions d'avant la 0.7.22 n'ont que leur début et leur durée, si elles étaient suivies.
 - Une impression suivie n'est pas à noter : elle apparaît dans Impressions à la fin.
 - **À la fin d'une impression**, réussie, ratée ou arrêtée, les grammes sont retirés aussitôt : « 45 g déjà retirés de… ». Il reste
-  à dire comment est la pièce ; répondre ne retire rien de plus. Sans réponse, le message part au bout d'un jour, ou dès que trois
-  impressions plus récentes sont finies : l'impression est marquée « Sans réponse », en bleu, et n'est pas comptée comme réussie. Vous pouvez répondre plus tard dans l'historique. **Corriger**, ou l'historique plus tard, change la bobine ou les grammes, ou annule le retrait.
+  à dire comment est la pièce ; répondre ne retire rien de plus. Le message part au bout d'un jour, ou dès que trois
+  impressions plus récentes sont finies. Tant que vous n'avez pas répondu, l'historique la marque « Sans réponse », en bleu, et elle n'est pas comptée comme réussie : vous pouvez répondre là, quand vous voulez. **Corriger**, ou l'historique plus tard, change la bobine ou les grammes, ou annule le retrait.
 - **Quand il y a un doute** (poids inconnu, place sans bobine notée, bobine changée pendant l'impression, fin non vue…), rien n'est
   retiré : l'accueil le dit, explique pourquoi et vous demande : corrigez, puis **Retirer**, ou **Ne rien retirer**.
 - Pour que l'application demande toujours, choisissez **Me demander avant de retirer** dans **Paramètres > Suivi des impressions**.

@@ -2004,7 +2004,7 @@ c.execute("DELETE FROM prints WHERE name IN ('Roulettes', 'Vase', 'Crochet')")
 c.commit()`, join(dataDir, "data", "filaments.db")]);
   });
 
-  if (NOTES) step("(ek) notes d'une impression : texte et étoile ; trois questions de fin au plus, sans réponse = terminée", async () => {
+  if (NOTES) step("(ek) notes d'une impression : texte et étoile ; trois questions de fin au plus, sans réponse marquée dans l'historique", async () => {
     const s = await api("POST", "api/spools", { filament_id: petg.id, purchase_date: `${YEAR}-02-01` });
     const now = new Date(), at = new Date(now - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 19);
     const db = (code, ...args) => execFileSync(PY, ["-c", `
