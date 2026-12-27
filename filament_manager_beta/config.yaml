@@ -2,7 +2,7 @@ name: Filothèque (bêta)
 description: Stock, restant, réglages et comptabilité des bobines de filament
 slug: filament_manager_beta
 url: https://github.com/Aselophe/filotheque
-version: "0.9.1-beta.1"
+version: "0.9.1-beta.2"
 stage: experimental
 arch:
   - aarch64

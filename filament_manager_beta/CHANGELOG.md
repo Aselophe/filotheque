@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.9.1-beta.2
+
+- Historique des impressions : celles dont vous n'avez pas dit comment est la pièce sont marquées **Sans réponse**, en bleu avec un
+  point d'interrogation, au lieu de « Terminée ». Même couleur dans les chiffres et dans le filtre Résultat.
+
 ## 0.9.1-beta.1
 
 - Le module s'appelle maintenant **Filothèque (bêta)**, et « Filothèque bêta » dans la barre latérale. Vos données ne changent pas.
