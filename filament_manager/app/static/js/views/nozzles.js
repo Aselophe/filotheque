@@ -1,5 +1,6 @@
 // Buses : liste, ajout, modification, suppression, choix de la buse montée.
 import { api } from "../api.js";
+import { loadLocations } from "../locations.js";
 import { parseDecimal } from "../parse.js";
 import {
   attempt, confirmBox, field, formModal, go, h, numberInput, readNumber, select, toast,
@@ -9,7 +10,7 @@ import { emptyState } from "../icons.js";
 const DIAMETERS = ["0.2", "0.4", "0.6", "0.8"];
 
 export async function render(root) {
-  const [nozzles, types] = await Promise.all([api.get("api/nozzles"), api.get("api/nozzle-types")]);
+  const [nozzles, types, printers] = await Promise.all([api.get("api/nozzles"), api.get("api/nozzle-types"), api.get("api/printers")]);
   const reload = () => go("#/buses");
   const mounted = nozzles.find((n) => n.mounted);
 
@@ -18,12 +19,34 @@ export async function render(root) {
       h("h1", {}, "Buses"),
       h("button", { type: "button", class: "btn primary", onclick: () => openForm(null, nozzles, types, reload) },
         "Nouvelle buse")),
-    h("p", { class: "muted" }, mounted
+    ...(nozzles.length ? [h("p", { class: "muted" }, mounted
       ? `Buse montée : ${mounted.label}. L'accueil et les fiches affichent les réglages pour cette buse.`
-      : "Aucune buse montée : choisissez la buse montée sur l'imprimante avec « Monter »."),
+      : "Aucune buse montée : choisissez la buse montée sur l'imprimante avec « Monter ».")] : []),
     nozzles.length
       ? h("ul", { class: "list card-list" }, nozzles.map((n) => nozzleRow(n, nozzles, types, reload)))
-      : h("section", { class: "card" }, emptyState("buses", "Aucune buse enregistrée.")));
+      : h("section", { class: "card" }, emptyState("buses", "Aucune buse pour l'instant. Ajoutez celle de votre imprimante pour noter les températures et les réglages qui lui vont.")),
+    ...(printers.length > 1 && nozzles.length ? [printersCard(printers, nozzles, mounted)] : []));
+}
+
+/** Plusieurs imprimantes : la buse de chacune, si ce n'est pas la même partout. */
+function printersCard(printers, nozzles, mounted) {
+  return h("section", { class: "card printer-nozzles" },
+    h("h2", {}, "Buse de chaque imprimante"),
+    h("p", { class: "hint" }, "Les réglages affichés pour une bobine en place sont ceux de la buse de son imprimante."),
+    printers.map((p) => {
+      const sel = select([["", mounted ? `Buse montée (${mounted.label})` : "Aucune buse montée"], ...nozzles.map((n) => [n.id, n.label])], p.nozzle_id);
+      let kept = sel.value;
+      sel.addEventListener("change", async () => {
+        const ok = await attempt(async () => {
+          await api.put(`api/printers/${p.id}/nozzle`, { nozzle_id: sel.value ? Number(sel.value) : null });
+          await loadLocations(true);
+          toast("Buse enregistrée", "ok");
+          return true;
+        });
+        if (ok) kept = sel.value; else sel.value = kept;
+      });
+      return field(p.name, sel);
+    }));
 }
 
 function nozzleRow(n, nozzles, types, reload) {
@@ -31,6 +54,7 @@ function nozzleRow(n, nozzles, types, reload) {
   if (!n.mounted) {
     buttons.push(h("button", { type: "button", class: "btn small primary", onclick: () => attempt(async () => {
       await api.post(`api/nozzles/${n.id}/mount`);
+      await loadLocations(true);
       toast(`Buse montée : ${n.label}`, "ok");
       reload();
     }) }, "Monter"));
@@ -44,6 +68,7 @@ function nozzleRow(n, nozzles, types, reload) {
       if (!ok) return;
       await attempt(async () => {
         await api.del(`api/nozzles/${n.id}`);
+        await loadLocations(true);
         toast("Buse supprimée", "ok");
         reload();
       });

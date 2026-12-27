@@ -5,7 +5,7 @@ import { clearFilters } from "../facet-menus.js";
 import { facetOptions, foldColor, matchesFacets, pruneFacets } from "../facets.js";
 import { viewerClosed, viewerOpen } from "../fullscreen.js";
 import { filterPills } from "../filter-pills.js";
-import { emptyState } from "../icons.js";
+import { emptyState, icon } from "../icons.js";
 import { currentLang } from "../i18n.js";
 import { figureList, livePart } from "../print-live.js";
 import { printName, printsCard } from "../print-card.js";
@@ -16,7 +16,7 @@ import { endPhoto, openPicture, picture } from "../print-picture.js";
 import { openNoteDialog } from "../print-note.js";
 import { reuseButton } from "../print-reuse.js";
 import { notedText, usedItems } from "../print-trace.js";
-import { allPrints, costText, failedCount, printCount, RESULT_ROWS, resultLabel, resultRows, resultSelect, totalText, UNANSWERED, weight } from "../print-results.js";
+import { allPrints, costText, failedCount, outcome, printCount, RESULT_ROWS, resultRows, resultSelect, totalText, UNANSWERED, weight } from "../print-results.js";
 import { attempt, h, setText, swatch } from "../ui.js";
 
 const MONTHS_SHOWN = 3;
@@ -66,18 +66,25 @@ function monthsCard(months) {
 
 const printText = (p) => p.name || "Impression sans nom";
 
+/** Corrections, plus rares : repliées pour garder la ligne courte. */
+function fixFold(p, refresh) {
+  const buttons = fixButtons(p, refresh);
+  const locked = p.can_undo ? null : h("p", { class: "hint" }, "Ne peut plus être annulée : une bobine n'est plus en stock.");
+  return buttons.length ? h("details", { class: "fold print-fix" }, h("summary", {}, "Corriger ou annuler"), h("div", { class: "actions wrap" }, buttons, locked)) : locked;
+}
+
 /** `marked` : après un changement de résultat ; `open` : dépliée. */
 function historyRow(p, several, refresh, marked, open = false) {
   const used = p.lines.filter((l) => l.removed_g);
-  const how = p.status === "ignoree" ? "Ignorée" : p.manual ? "Notée à la main" : !p.completed ? "Arrêtée" : p.auto && p.result !== UNANSWERED ? "Retirée toute seule" : "Terminée";
+  const end = outcome(p);
   const own = printNotes(p);
   const row = h("li", { class: "print-history" }, h("details", { open },
     h("summary", {},
       h("span", { class: "print-thumb" }, picture(p.picture || p.photo),
         h("span", { class: "print-dots" }, (used.length ? used : p.lines).slice(0, 4).map((l) => (l.color_hex ? swatch(l.color_hex, "dot", l.translucent) : null)))),
       h("span", { class: "row-main" }, h("span", { class: "row-title" }, printName(p)), own.marks,
-        h("span", { class: "row-sub" }, dateTimeFr(p.ended_at), several && p.printer ? [" · ", h("span", { translate: "no" }, p.printer)] : null, " · ", how,
-          !["reussie", UNANSWERED].includes(p.result) && p.status === "retiree" ? [" · ", h("span", { class: `print-${p.result}` }, resultLabel(p.result))] : null)),
+        h("span", { class: "row-sub" }, dateTimeFr(p.ended_at), several && p.printer ? [" · ", h("span", { translate: "no" }, p.printer)] : null, " · ",
+          h("span", { class: end.kind ? `print-${end.kind}` : null }, end.kind === UNANSWERED ? icon("question") : null, end.text), p.manual && p.status !== "ignoree" ? [" · ", h("span", {}, "notée à la main")] : null)),
       p.status === "ignoree" ? null : h("span", { class: "print-figures num" }, h("strong", {}, grams(p.removed_g)),
         h("span", { class: "muted" }, p.cost_cents === null ? "prix inconnu" : chf(p.cost_cents)))),
     own.text,
@@ -92,8 +99,8 @@ function historyRow(p, several, refresh, marked, open = false) {
           ? kLink(l.label, `api/prints/${p.id}/lines/${l.id}/k`, {}, refresh) : null),
       l.removed_g || l.grams ? h("span", { class: "num" }, grams(l.removed_g || l.grams)) : null))),
     h("div", { class: "actions wrap" }, p.status === "retiree" ? resultSelect(p, (result) => marked(p, row, result)) : null, own.button,
-      p.status === "retiree" ? [reuseButton(p), fixButtons(p, refresh)] : undoButton(p, refresh),
-      p.can_undo ? null : h("p", { class: "hint" }, "Ne peut plus être annulée : une bobine n'est plus en stock."))));
+      p.status === "retiree" ? reuseButton(p) : undoButton(p, refresh)),
+    p.status === "retiree" ? fixFold(p, refresh) : null));
   return row;
 }
 

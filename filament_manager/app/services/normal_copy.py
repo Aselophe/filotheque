@@ -15,7 +15,7 @@ from pathlib import Path
 
 from ..db import connect
 from ..errors import Conflict, Invalid, NotFound
-from . import normal_module, prints
+from . import normal_module, print_sharing, prints
 from .print_retention import HISTORY_KEY
 
 log = logging.getLogger(__name__)
@@ -56,7 +56,7 @@ def _change(data_dir: Path, **values) -> dict:
 
 
 def public(data_dir: Path) -> dict:
-    return {k: v for k, v in _load(data_dir).items() if k in ("on", "copied_at", "ask")}
+    return {**{k: v for k, v in _load(data_dir).items() if k in ("on", "copied_at", "ask")}, "pictures": print_sharing.last(data_dir)}
 
 
 def switch(data_dir: Path, on: bool) -> dict:
@@ -168,6 +168,16 @@ def _now() -> str:
     return datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
 
 
+def pictures(data_dir: Path) -> dict:
+    """Images du module normal, tout de suite après une copie : { count, problem }."""
+    count = 0
+    try:
+        count = print_sharing.share(data_dir, normal_module.address(), True)
+    except Exception:  # nouvel essai dans dix minutes
+        log.exception("Images du module normal : échec après la copie")
+    return {"count": count, "problem": (print_sharing.last(data_dir) or {"problem": "injoignable"})["problem"]}
+
+
 def nightly(data_dir: Path, now: datetime) -> bool:
     """À appeler toutes les heures ; vrai si les données viennent d'être recopiées."""
     state = _load(data_dir)
@@ -183,7 +193,10 @@ def nightly(data_dir: Path, now: datetime) -> bool:
         _change(data_dir, ask="saisies")
         return False
     try:
-        return copy(data_dir, None, night) is not None  # sans le dossier partagé : sa sauvegarde peut être ancienne
+        done = copy(data_dir, None, night) is not None  # sans le dossier partagé : sa sauvegarde peut être ancienne
     except (Invalid, NotFound, Conflict) as e:  # rien n'a été remplacé ; nouvel essai à l'heure suivante
         log.warning("Copie du module normal : %s", e)
         return False
+    if done:
+        pictures(data_dir)
+    return done

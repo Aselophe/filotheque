@@ -7,12 +7,13 @@ from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field, field_validator
 
 from ..costing import allocate_fees, round_cents
+from .. import sites
 from ..db import DB
 from ..errors import Conflict, Invalid, NotFound
 from ..services import print_chips
 from ..services.ledger import exit_cost_preview, exit_costs, load_groups, spool_costs  # noqa: F401 (spool_costs partagé)
 from .photos import delete_spool_photo_files, photo_filenames
-from ..locations import ORDERED, STOCK, all_locations, is_printer, location_kind
+from ..locations import ORDERED, STOCK, all_locations, is_printer, location_kind, location_sites
 from ..text_search import matcher
 from .catalog import filament_label
 from .lines import warning_names
@@ -192,14 +193,41 @@ def _check_move(conn, spool: sqlite3.Row, location: str) -> None:
         raise Conflict("Seule une bobine pas encore entamée peut aller dans « Commandé »")
 
 
+def _default_here(conn, location: str) -> str:
+    """Emplacement par défaut du site de `location`."""
+    return sites.default_place(conn, location_sites(conn).get(location))
+
+
+def _note_site(conn, spool: sqlite3.Row) -> None:
+    """Avant de quitter le stock : retient le site, sauf si la bobine n'est déjà plus nulle part."""
+    site = location_sites(conn).get(spool["location"])
+    if spool["location"] == STOCK and (site is None or conn.execute("SELECT 1 FROM left_sites WHERE spool_id = ?", (spool["id"],)).fetchone()):
+        return
+    conn.execute("DELETE FROM left_sites WHERE spool_id = ?", (spool["id"],))
+    if site is not None:
+        conn.execute("INSERT INTO left_sites(spool_id, site_id) VALUES (?, ?)", (spool["id"], site))
+
+
+def _back_to_site(conn, spool_id: int) -> None:
+    """Finalement ni terminée ni sortie : elle revient dans son site, à l'emplacement par défaut."""
+    left = conn.execute("SELECT site_id FROM left_sites WHERE spool_id = ?", (spool_id,)).fetchone()
+    spool = require_spool(conn, spool_id)
+    if left is None or _state(conn, spool).status in ("terminee", "sortie"):
+        return
+    conn.execute("DELETE FROM left_sites WHERE spool_id = ?", (spool_id,))
+    if spool["location"] == STOCK:
+        conn.execute("UPDATE spools SET location = ? WHERE id = ?", (sites.default_place(conn, left["site_id"]), spool_id))
+
+
 def place_spool(conn, spool_id: int, location: str) -> Optional[int]:
-    """Place la bobine ; sur une place d'imprimante, l'occupant éventuel passe en STOCK (son id est renvoyé)."""
+    """Place la bobine ; sur une place d'imprimante, l'occupant éventuel va à l'emplacement par défaut du site,
+    « Stock » sans sites (son id est renvoyé)."""
     occupant = None
     if is_printer(location_kind(conn, location)):
         row = conn.execute("SELECT id FROM spools WHERE location = ? AND id <> ?", (location, spool_id)).fetchone()
         if row is not None:
             occupant = row["id"]
-            conn.execute("UPDATE spools SET location = 'STOCK' WHERE id = ?", (occupant,))
+            conn.execute("UPDATE spools SET location = ? WHERE id = ?", (_default_here(conn, location), occupant))
     conn.execute("UPDATE spools SET location = ? WHERE id = ?", (location, spool_id))
     return occupant
 
@@ -208,8 +236,11 @@ def _stock_if_finished(conn, spool_id: int) -> None:
     """Une bobine terminée n'est plus rangée nulle part : elle repasse en STOCK (emplacement neutre,
     jamais affiché pour une terminée), quel que soit son emplacement ; la place ou l'étagère se libère."""
     spool = require_spool(conn, spool_id)
-    if spool["location"] != STOCK and _state(conn, spool).status == "terminee":
+    if _state(conn, spool).status == "terminee":
+        _note_site(conn, spool)
         conn.execute("UPDATE spools SET location = 'STOCK' WHERE id = ?", (spool_id,))
+    else:
+        _back_to_site(conn, spool_id)
 
 
 def last_event_at(conn, spool_id: int) -> Optional[str]:
@@ -257,7 +288,8 @@ SPOOL_COLS = ("filament_id", "order_id", "purchase_date", "price_cents", "initia
 
 @router.get("/spools")
 def list_spools(conn: DB, status: str = "", material_id: Optional[int] = None,
-                brand_id: Optional[int] = None, location: str = "", q: str = "", include_finished: int = 0):
+                brand_id: Optional[int] = None, location: str = "", q: str = "", include_finished: int = 0,
+                site: Optional[int] = None):
     where, params = [], []
     for cond, value in (("f.material_id = ?", material_id), ("f.brand_id = ?", brand_id)):
         if value is not None:
@@ -289,10 +321,29 @@ def list_spools(conn: DB, status: str = "", material_id: Optional[int] = None,
         out = [s for s in out if s["status"] not in ("terminee", "sortie")]
     if location:  # un lieu : seulement les bobines qui y sont vraiment (ni terminées ni sorties du stock)
         out = [s for s in out if s["status"] not in ("terminee", "sortie")]
+    out = in_site(conn, out, site)
+    if sites.main_id(conn) is not None:
+        of = _site_of(conn)
+        out = [{**s, "site_id": of(s)} for s in out]
     if q.strip():
         found = matcher(q)
         out = [s for s in out if found((s["label"], s["note"], s["supplier"], s["sale_customer_name"]), s["id"])]
     return out
+
+
+def _site_of(conn):
+    """bobine -> son site, celui où elle était si elle est terminée ou sortie ; None pour une commandée, ou sans sites."""
+    places, main = location_sites(conn), sites.main_id(conn)
+    left = dict(conn.execute("SELECT spool_id, site_id FROM left_sites").fetchall())
+    return lambda s: left.get(s["id"], main) if s["status"] in ("terminee", "sortie") else places.get(s["location"])
+
+
+def in_site(conn, spools: list[dict], site: Optional[int]) -> list[dict]:
+    """Bobines de ce site ; les commandées, pas encore arrivées, sont de tous. Toutes sans site, ou s'il n'existe plus."""
+    if site is None or site not in location_sites(conn).values():
+        return spools
+    of = _site_of(conn)
+    return [s for s in spools if of(s) in (site, None)]
 
 
 def _insert_spool(conn, v: dict) -> int:
@@ -374,7 +425,7 @@ def delete_spool(spool_id: int, request: Request, conn: DB):
 def duplicate_spool(spool_id: int, conn: DB):
     src = require_spool(conn, spool_id)
     # ni relevés, ni photos, ni sortie de stock ; emplacement STOCK (« Commandé » pour une bobine commandée)
-    location = ORDERED if src["location"] == ORDERED else STOCK
+    location = ORDERED if src["location"] == ORDERED else sites.default_place(conn, _site_of(conn)(dict(src) | {"status": _state(conn, src).status}))
     cur = conn.execute(
         f"INSERT INTO spools({', '.join(SPOOL_COLS)}, location, created_at)"
         f" VALUES ({', '.join('?' * len(SPOOL_COLS))}, ?, ?)",
@@ -487,6 +538,7 @@ def _save_exit(conn, spool_id: int, body: ExitBody) -> dict:
         require_row(conn, "customers", customer, "Client")
     conn.execute("UPDATE spools SET exit_type = ?, exit_at = ?, sale_price_cents = ?, sale_customer_id = ? WHERE id = ?",
                  (body.type, at, price, customer, spool_id))
+    _note_site(conn, require_spool(conn, spool_id))
     place_spool(conn, spool_id, "STOCK")
     return spool_out_by_id(conn, spool_id)
 
@@ -512,6 +564,7 @@ def cancel_exit(spool_id: int, conn: DB):
         raise Conflict("Bobine non sortie du stock")
     conn.execute("UPDATE spools SET exit_type = NULL, exit_at = NULL, sale_price_cents = NULL, sale_customer_id = NULL"
                  " WHERE id = ?", (spool_id,))
+    _back_to_site(conn, spool_id)
     return spool_out_by_id(conn, spool_id)
 
 

@@ -44,12 +44,12 @@ const PARTS = {
 const part = (name, c, d) => `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">${PARTS[name](c, d)}</svg>`;
 
 /** Serveur sur une base vide, rempli avec l'exemple ; rend de quoi le lire et l'arrêter. */
-async function start(browser, w, port, addon = "filament_manager") {
+async function start(browser, w, port) {
   const dir = mkdtempSync(join(tmpdir(), "filotheque-captures-"));
   const data = join(dir, "data"), base = `http://127.0.0.1:${port}`;
   mkdirSync(join(dir, "share"));
   const server = spawn(PY, ["-m", "uvicorn", "app.main:app", "--port", String(port), "--log-level", "warning"],
-    { cwd: join(ROOT, addon), env: { ...process.env, DATA_DIR: data, SHARE_DIR: join(dir, "share") }, stdio: "inherit" });
+    { cwd: join(ROOT, "filament_manager"), env: { ...process.env, DATA_DIR: data, SHARE_DIR: join(dir, "share") }, stdio: "inherit" });
   let broken = null;
   const ended = new Promise((done) => { server.once("exit", done); server.once("error", (e) => { broken = e; done(); }); });
   const stop = async () => { server.kill(); await ended; rmSync(dir, { recursive: true, force: true }); };
@@ -252,19 +252,19 @@ async function capture(browser, lang, port) {
   await compose(browser, `apercu${end}`, { width: 1408, height: 915 }, [[`accueil${end}`, 80, 60], [`fenetre-rapide${end}`, 515, 30], [`fiche-bobine${end}`, 950, 60]], "", 2);
 }
 
-/** Nouveautés qui n'existent que dans la bêta : deux sites, une impression dépliée, Paramètres > À propos. */
-async function captureBeta(browser, lang, port) {
+/** Sur une base à part, pour que le deuxième site n'apparaisse pas ailleurs : une impression dépliée, Paramètres > À propos, deux sites. */
+async function captureSites(browser, lang, port) {
   const w = WORDS[lang], end = lang === "fr" ? ".png" : "-en.png";
-  const app = await start(browser, w, port, "filament_manager_beta");
+  const app = await start(browser, w, port);
   const shot = async (name, hash, options, act = async () => {}) => {
     const page = await open(browser, app, w, lang, hash, options);
     await act(page);
     await page.waitForTimeout(400);
-    await page.screenshot({ path: join(OUT, `beta-${name}${end}`) });
+    await page.screenshot({ path: join(OUT, name + end) });
     await page.close();
   };
   try {
-    await shot("impression", "/impressions", { live: false, ready: ".print-history" }, async (page) => {
+    await shot("correction", "/impressions", { live: false, ready: ".print-history" }, async (page) => {
       await page.locator(".print-history > details > summary").first().click();
       await page.locator(".print-fix > summary").first().click();
       await scrollTo(page, ".print-history", 60);
@@ -280,7 +280,7 @@ try {
   mkdirSync(OUT, { recursive: true });
   const port = 8765 + Math.floor(Math.random() * 1000);
   await Promise.all([capture(browser, "fr", port), capture(browser, "en", port + 1),
-    captureBeta(browser, "fr", port + 2), captureBeta(browser, "en", port + 3)]);
+    captureSites(browser, "fr", port + 2), captureSites(browser, "en", port + 3)]);
   const logo = readFileSync(join(ROOT, "docs/images/logo.png")).toString("base64");
   await compose(browser, "social-preview.png", { width: 1280, height: 640 }, [["accueil.png", 660, 60, 256], ["fenetre-rapide.png", 960, 110, 256]],
     `<div style="position:absolute;left:64px;top:140px"><img src="data:image/png;base64,${logo}" width="110" height="110" alt="">

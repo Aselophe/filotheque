@@ -6,7 +6,8 @@ import { clearFilters, facetPills } from "../facet-menus.js";
 import { foldColor } from "../facets.js";
 import { chf, colorText, dateFr, EXIT_LABELS, grams, spoolPlace, STATUS_LABELS } from "../format.js";
 import { toCheck } from "../spool-state.js";
-import { isPrinterLocation, locationLabel, placeFilterOptions } from "../locations.js";
+import { isPrinterLocation, loadedLocations, locationLabel, placeFilterOptions } from "../locations.js";
+import { chosenSite, placeWithSite, siteBar } from "../sites.js";
 import { cumulText, groupSpools, refCostText } from "../grouping.js";
 import { emptyState } from "../icons.js";
 import { searchBar } from "../search-bar.js";
@@ -96,7 +97,7 @@ function spoolRow(s) {
 }
 
 function placeBadge(s) {
-  const place = spoolPlace(s, locationLabel);
+  const place = spoolPlace(s, chosenSite() ? locationLabel : placeWithSite);
   const cls = place.out ? " out" : isPrinterLocation(s.location) ? "" : " stock";
   // vendue : bulle étroite sur trois lignes, « Vendue », la date, puis le nom du client
   if (s.status === "sortie" && s.exit_type === "vendue") {
@@ -107,7 +108,7 @@ function placeBadge(s) {
   return h("span", { class: `loc-badge${cls}` }, place.text);
 }
 
-export async function render(root, _params, query = {}) {
+export async function render(root, params, query = {}) {
   // liens du tableau de bord (#/bobines?material_id=…[&color=…]) et de la comptabilité (?brand_id=… ou
   // ?material_id=…&status=@all) : cette sélection seule, autres choix effacés ; elle s'efface en revenant
   // ensuite sur #/bobines sans lien (menu Bobines)
@@ -132,7 +133,8 @@ export async function render(root, _params, query = {}) {
   async function refresh() {
     const t = ++token;
     clear.update(filters);
-    const p = new URLSearchParams();
+    const p = new URLSearchParams(), site = chosenSite();
+    if (site) p.set("site", site);
     for (const k of ["q", "material_id", "brand_id", "status", "location"]) if (filters[k]) p.set(k, filters[k]);
     // recherche dans « Actives » : les terminées et sorties trouvées sont signalées sous la liste
     const alsoOut = Boolean(filters.q.trim()) && !filters.status && !filters.location;
@@ -184,7 +186,9 @@ export async function render(root, _params, query = {}) {
     if (!expandAllBox) openGroups.clear(); // retour à l'affichage habituel
     refresh();
   } });
-  const places = placeFilterOptions();
+  const here = chosenSite(); // les lieux du site choisi, et « Commandé »
+  const places = placeFilterOptions(loadedLocations().filter((l) => !here || l.site_id === here || l.kind === "ordered"));
+  const sites = siteBar(async () => { clearTimeout(typing); root.replaceChildren(); fromLink = false; await render(root, params); });
   if (!places.some(([v]) => v === filters.location)) filters.location = ""; // emplacement retiré depuis
   const choices = (options) => () => options.filter(([value]) => value).map(([value, text]) => ({ value, text }));
   // filtres toujours visibles (choix du projet : pas de menu « Filtres » à ouvrir), comme dans l'historique des impressions
@@ -207,7 +211,7 @@ export async function render(root, _params, query = {}) {
       h("div", { class: "head-actions" },
         owned.length ? null : scanButton(), // sinon dans la barre de recherche
         h("a", { class: "btn primary", href: "#/bobine/nouvelle" }, "Nouvelle bobine"))),
-    ...(owned.length ? [
+    ...(owned.length ? [...(sites ? [sites] : []),
       searchBox,
       pills.el,
       h("div", { class: "list-tools" }, count,

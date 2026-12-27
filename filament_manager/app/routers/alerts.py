@@ -6,8 +6,10 @@ from typing import Literal, Optional
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, field_validator
 
+from .. import sites
 from ..db import DB
 from ..errors import Conflict, Invalid
+from ..locations import location_sites
 from ._common import require_row, spool_state
 from .catalog import filament_label
 
@@ -22,6 +24,7 @@ class AlertBody(BaseModel):
     color_name: Optional[str] = None  # alerte de matière seulement ; vide = toute la matière
     unit: Literal["g", "neuves"]
     threshold: int = Field(ge=1)
+    site_ids: list[int] = Field(default=[], max_length=100)  # comptés chacun de leur côté ; vide : tout le stock ensemble
 
     @field_validator("color_name")
     @classmethod
@@ -49,17 +52,18 @@ def _targets(conn: sqlite3.Connection) -> tuple[dict, dict]:
 
 def _stock(conn: sqlite3.Connection) -> list[dict]:
     """Toutes les bobines : référence, matière, statut, restant (le compte ne retient que neuves et entamées)."""
-    out = []
+    out, places = [], location_sites(conn)
     for s in conn.execute("SELECT s.*, f.material_id, f.color_name FROM spools s"
                           " JOIN filaments f ON f.id = s.filament_id"):
         st = spool_state(conn, s)
         out.append({"filament_id": s["filament_id"], "material_id": s["material_id"],
                     "color": s["color_name"].strip().casefold(),
-                    "status": st.status, "remaining_g": st.remaining_g})
+                    "status": st.status, "remaining_g": st.remaining_g, "site_id": places.get(s["location"])})
     return out
 
 
-def _alert_out(row: sqlite3.Row, labels: tuple[dict, dict], stock: list[dict]) -> dict:
+def _alert_out(row: sqlite3.Row, labels: tuple[dict, dict], stock: list[dict], watched: list[dict]) -> dict:
+    """`watched` : sites de l'alerte ; elle est déclenchée dès que l'un est sous le seuil, et `current` est alors le plus bas."""
     materials, filaments = labels
     if row["material_id"] is not None:
         color = (row["color_name"] or "").casefold()
@@ -68,16 +72,25 @@ def _alert_out(row: sqlite3.Row, labels: tuple[dict, dict], stock: list[dict]) -
         mine = [s for s in stock if s["filament_id"] == row["filament_id"]]
     label = _target_label(materials, filaments, row["material_id"], row["filament_id"], row["color_name"])
     active = [s for s in mine if s["status"] in ACTIVE]
-    current = (round(sum(s["remaining_g"] for s in active)) if row["unit"] == "g"
-               else sum(1 for s in active if s["status"] == "neuve"))
+
+    def count(spools: list[dict]) -> int:
+        return (round(sum(s["remaining_g"] for s in spools)) if row["unit"] == "g"
+                else sum(1 for s in spools if s["status"] == "neuve"))
+
+    per_site = [{**w, "current": n, "triggered": n < row["threshold"]}
+                for w in watched for n in [count([s for s in active if s["site_id"] == w["id"]])]]
+    current = min((w["current"] for w in per_site), default=count(active))
     # has_spools : au moins une bobine achetée (même terminée) ; sinon la liste filtrée serait vide
     return {**dict(row), "target_label": label, "current": current, "triggered": current < row["threshold"],
-            "has_spools": bool(mine)}
+            "has_spools": bool(mine), "site_ids": [w["id"] for w in per_site], "sites": per_site}
 
 
 def list_alerts(conn: sqlite3.Connection) -> list[dict]:
     labels, stock = _targets(conn), _stock(conn)
-    out = [_alert_out(r, labels, stock) for r in conn.execute("SELECT * FROM stock_alerts")]
+    chosen = {tuple(r) for r in conn.execute("SELECT alert_id, site_id FROM alert_sites")}
+    names = [{"id": s["id"], "name": s["name"]} for s in sites.rows(conn)]
+    out = [_alert_out(r, labels, stock, [s for s in names if (r["id"], s["id"]) in chosen])
+           for r in conn.execute("SELECT * FROM stock_alerts").fetchall()]
     return sorted(out, key=lambda a: a["target_label"].casefold())
 
 
@@ -104,6 +117,13 @@ def _check(conn: sqlite3.Connection, body: AlertBody, own_id: int | None = None)
             raise Conflict(f"Une alerte existe déjà pour {label}")
 
 
+def _save_sites(conn: sqlite3.Connection, alert_id: int, site_ids: list[int]) -> None:
+    conn.execute("DELETE FROM alert_sites WHERE alert_id = ?", (alert_id,))
+    for site_id in set(site_ids):
+        sites.require(conn, site_id)
+        conn.execute("INSERT INTO alert_sites(alert_id, site_id) VALUES (?, ?)", (alert_id, site_id))
+
+
 @router.get("")
 def get_alerts(conn: DB):
     return list_alerts(conn)
@@ -115,6 +135,7 @@ def create_alert(body: AlertBody, conn: DB):
     cur = conn.execute("INSERT INTO stock_alerts(material_id, filament_id, color_name, unit, threshold)"
                        " VALUES (?, ?, ?, ?, ?)",
                        (body.material_id, body.filament_id, body.color_name, body.unit, body.threshold))
+    _save_sites(conn, cur.lastrowid, body.site_ids)
     return _get(conn, cur.lastrowid)
 
 
@@ -125,6 +146,7 @@ def update_alert(alert_id: int, body: AlertBody, conn: DB):
     conn.execute("UPDATE stock_alerts SET material_id = ?, filament_id = ?, color_name = ?, unit = ?, threshold = ?"
                  " WHERE id = ?",
                  (body.material_id, body.filament_id, body.color_name, body.unit, body.threshold, alert_id))
+    _save_sites(conn, alert_id, body.site_ids)
     return _get(conn, alert_id)
 
 

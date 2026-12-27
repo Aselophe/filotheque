@@ -3,9 +3,10 @@
 import { api } from "../api.js";
 import { amountInput, chf, dateFr, todayInput } from "../format.js";
 import { isPrinterLocation, locationLabel, locationOptions } from "../locations.js";
+import { groupBySite, siteOf } from "../sites.js";
 import { groupOrders, SIMPLE_UP_TO } from "../orders-grouping.js";
 import { stateLabel, stateSummary } from "../spool-state.js";
-import { toReceive } from "../order-receipt.js";
+import { receivedText, toReceive } from "../order-receipt.js";
 import { parseAmountToCents } from "../parse.js";
 import { attempt, backLink, confirmBox, editButton, field, foldGroup, formModal, go, h, modal, numberInput, readNumber, select, toast } from "../ui.js";
 import { emptyState } from "../icons.js";
@@ -47,7 +48,7 @@ function toReceiveCard(due) {
       h("a", { class: "row", href: `#/commande/${o.id}` },
         h("span", { class: "row-main" },
           h("span", { class: "row-title" }, o.supplier || "Sans fournisseur"),
-          h("span", { class: "row-sub" }, `${dateFr(o.order_date)} · ${st.received} sur ${st.total} reçue${st.received > 1 ? "s" : ""}`)),
+          h("span", { class: "row-sub" }, `${dateFr(o.order_date)} · `, h("span", {}, receivedText(st.received, st.total)))),
         receiptPill(st))))),
     h("p", { class: "hint" }, "Ouvrez la commande quand le colis arrive, pour ranger ses bobines."));
 }
@@ -117,7 +118,7 @@ async function renderList(root) {
     ...(due.length ? [toReceiveCard(due)] : []),
     ...(tree.length ? [tree[0].flat ? null : expandBox, groups].filter(Boolean) : [h("section", { class: "card" }, emptyState("commandes",
         orders.length ? "Toutes les commandes sont consommées (masquées dans les Paramètres)."
-          : "Aucune commande pour l'instant."))]));
+          : "Aucune commande pour l'instant. Notez vos achats pour suivre les colis et connaître le vrai prix de chaque bobine, port compris."))]));
 }
 
 // ---------- Formulaire (création et édition) ----------
@@ -337,9 +338,10 @@ function choosePlace(title, what, question) {
   return modal(title, (close) => h("div", { class: "sheet-body" },
     what ? h("p", { class: "strong" }, what) : null,
     h("p", { class: "muted" }, question),
-    h("div", { class: "store-choices" }, places.map(([code, label]) => h("button", {
-      type: "button", class: "sheet-action store-choice", onclick: () => close(code) },
-    h("span", {}, label))))));
+    groupBySite(places, ([code]) => siteOf(code)).map((g) => [g.name ? h("h3", { class: "pick-title", translate: "no" }, g.name) : null,
+      h("div", { class: "store-choices" }, g.items.map(([code, label]) => h("button", {
+        type: "button", class: "sheet-action store-choice", onclick: () => close(code) },
+      h("span", {}, label))))])));
 }
 
 function spoolsCard(o, reload) {
@@ -406,8 +408,7 @@ function receiveBox(o, reload) {
     });
   } }, waiting === 1 ? "Tout recevoir (1 bobine)" : `Tout recevoir (${waiting} bobines)`);
   return h("div", { class: "receive-box" },
-    h("p", { class: "strong" }, `${received} sur ${o.spools.length} reçue${received > 1 ? "s" : ""}`,
-      ` · ${waiting} en commande`),
+    h("p", { class: "strong" }, receivedText(received, o.spools.length)),
     h("p", { class: "hint" }, "Pas encore dans votre stock. Si une seule est arrivée, touchez « Marquer comme reçue » sur sa ligne."),
     h("div", { class: "actions wrap" }, receive));
 }

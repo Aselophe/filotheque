@@ -17,7 +17,7 @@ from .services.auto_backup import run_auto_backup
 from .services.notify import notify_alerts
 from .services import normal_copy, normal_module, print_retention, print_sharing
 from .services.prints import watch_prints
-from .routers import alerts, backup, catalog, customers, installation, labels, lines, notifications, orders, photos, printers, prints, settings, spools, stats
+from .routers import alerts, backup, catalog, customers, installation, labels, lines, notifications, orders, photos, printers, prints, settings, sites, spools, stats
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
@@ -83,6 +83,10 @@ async def _prints_loop(app: FastAPI) -> None:
 
 async def _sharing_loop(app: FastAPI) -> None:
     """Toutes les dix minutes : images des impressions de l'autre module, normal ou bêta ; ses notes, pour la bêta seulement (voir services/print_sharing)."""
+    try:
+        await asyncio.to_thread(print_sharing.adopt_lost, app.state.data_dir)
+    except Exception:
+        log.exception("Images des impressions : non remises à leur place")
     while True:
         try:
             await asyncio.to_thread(print_sharing.share, app.state.data_dir, normal_module.other_address(app.state.slug),
@@ -105,7 +109,7 @@ def create_app(data_dir: Path, share_dir: Path | None = None, schedule: bool = F
             with suppress(asyncio.CancelledError):
                 await task
 
-    app = FastAPI(title="Gestion filaments", lifespan=lifespan)
+    app = FastAPI(title="Filothèque", lifespan=lifespan)
     app.state.data_dir = Path(data_dir)
     app.state.share_dir = Path(share_dir) if share_dir is not None else None
     app.state.slug = read_slug()
@@ -122,6 +126,7 @@ def create_app(data_dir: Path, share_dir: Path | None = None, schedule: bool = F
     api.include_router(settings.router)
     api.include_router(installation.router)
     api.include_router(printers.router)
+    api.include_router(sites.router)
     api.include_router(alerts.router)
     api.include_router(notifications.router)
     api.include_router(orders.router)

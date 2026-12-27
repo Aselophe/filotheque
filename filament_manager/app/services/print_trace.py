@@ -10,6 +10,7 @@ Deux sources :
 import json
 from datetime import datetime, timezone
 
+from ..locations import mounted_nozzle
 from ..routers.lines import SETTING_COLS, _upsert, settings_list
 from .print_figures import SPEEDS
 
@@ -17,13 +18,9 @@ NOTED = [c for c in SETTING_COLS if c != "note"]
 MAX_MINUTES = 60 * 24 * 30  # plus long : une heure de début fausse
 
 
-def _mounted(conn):
-    return conn.execute("SELECT id FROM nozzles WHERE mounted = 1 ORDER BY id").fetchone()
-
-
-def noted_settings(conn, filament_id: int | None) -> dict:
-    """Réglages notés pour cette référence avec la buse montée, sans les valeurs vides."""
-    nozzle = _mounted(conn)
+def noted_settings(conn, filament_id: int | None, printer_id: int | None = None) -> dict:
+    """Réglages notés pour cette référence avec la buse montée sur cette imprimante, sans les valeurs vides."""
+    nozzle = mounted_nozzle(conn, printer_id)
     if nozzle is None or filament_id is None:
         return {}
     found = next((s for s in settings_list(conn, filament_id) if s["nozzle_id"] == nozzle["id"]), {})
@@ -111,7 +108,8 @@ def save_conditions(conn, print_id: int, values: dict) -> None:
 def save_settings(conn, line_id: int, spool_id: int | None, k: float | None = None) -> None:
     """Copie les réglages notés aujourd'hui pour cette bobine ; remplace ceux de la ligne."""
     spool = conn.execute("SELECT filament_id FROM spools WHERE id = ?", (spool_id,)).fetchone()
-    noted = noted_settings(conn, spool and spool["filament_id"])
+    p = conn.execute("SELECT p.printer_id FROM prints p JOIN print_lines l ON l.print_id = p.id WHERE l.id = ?", (line_id,)).fetchone()
+    noted = noted_settings(conn, spool and spool["filament_id"], p and p["printer_id"])
     _write(conn, line_id, {"k": k, "noted": noted})
 
 
@@ -121,9 +119,9 @@ def _write(conn, line_id: int, data: dict) -> None:
         conn.execute("INSERT INTO print_line_settings(line_id, data) VALUES (?, ?)", (line_id, json.dumps(data)))
 
 
-def note_k(conn, filament_id: int, k: float) -> bool:
+def note_k(conn, filament_id: int, k: float, printer_id: int | None = None) -> bool:
     """Note la valeur K de ce filament avec la buse montée, sans toucher à ses autres réglages ; faux si aucune ne l'est."""
-    nozzle = _mounted(conn)
+    nozzle = mounted_nozzle(conn, printer_id)
     if nozzle is None:
         return False
     own = next((s["own_values"] for s in settings_list(conn, filament_id) if s["nozzle_id"] == nozzle["id"]), None)
@@ -137,11 +135,12 @@ def note_line_k(conn, line, k: float) -> None:
     _write(conn, line["id"], {**data, "noted": {**data["noted"], "k_factor": k}})
     spool = conn.execute("SELECT filament_id FROM spools WHERE id = ?", (line["spool_id"],)).fetchone()
     sizes = {n["mm"] for n in (print_conditions(conn, line["print_id"]) or {}).get("nozzles", []) if n.get("mm")}
-    mounted = conn.execute("SELECT diameter_mm FROM nozzles WHERE mounted = 1 ORDER BY id").fetchone()
-    if sizes and mounted and mounted[0] not in sizes:
+    printer_id = conn.execute("SELECT printer_id FROM prints WHERE id = ?", (line["print_id"],)).fetchone()["printer_id"]
+    mounted = mounted_nozzle(conn, printer_id)
+    if sizes and mounted and mounted["diameter_mm"] not in sizes:
         return
-    if spool and not noted_settings(conn, spool["filament_id"]).get("k_factor"):
-        note_k(conn, spool["filament_id"], k)
+    if spool and not noted_settings(conn, spool["filament_id"], printer_id).get("k_factor"):
+        note_k(conn, spool["filament_id"], k, printer_id)
 
 
 def spool_replaced(conn, line_id: int, before: int | None, after: int, again: bool) -> None:

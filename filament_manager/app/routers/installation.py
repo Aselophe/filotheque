@@ -2,9 +2,10 @@
 from fastapi import APIRouter
 from typing import Literal
 
+from .. import sites
 from ..db import DB
 from ..errors import Conflict
-from ..locations import all_locations, check_storage_name, printer_units, refuse_if_occupied, unit_codes
+from ..locations import all_locations, check_storage_name, is_printer, mounted_nozzle, printer_units, refuse_if_occupied, unit_codes
 from ._common import require_row
 from .catalog import NameBody
 
@@ -15,8 +16,9 @@ router = APIRouter()
 def list_locations(conn: DB):
     occupied = {r["location"]: r["id"] for r in conn.execute(
         "SELECT id, location FROM spools WHERE location <> 'STOCK' AND location NOT LIKE 'STO-%'")}
-    return [{**l, "occupied_by": occupied.get(l["code"]) if l["kind"] in ("ams", "external") else None}
-            for l in all_locations(conn)]
+    nozzles = {r["id"]: (n := mounted_nozzle(conn, r["id"])) and n["id"] for r in conn.execute("SELECT id FROM printers").fetchall()}
+    return [{**l, **({"occupied_by": occupied.get(l["code"]), "nozzle_id": nozzles[l["printer_id"]]} if is_printer(l["kind"])
+                     else {"occupied_by": None})} for l in all_locations(conn)]
 
 
 # ---------- Unités d'AMS ----------
@@ -98,30 +100,52 @@ def delete_ams_unit(unit_id: int, conn: DB):
 
 # ---------- Emplacements de stock ----------
 
+class StorageBody(NameBody):
+    site_id: int | None = None  # absent : premier site à la création, inchangé à la modification
+
+
+def _storage_out(conn, row) -> dict:
+    return {**dict(row), "site_id": sites.members(conn, "storage_sites", "storage_id").get(row["id"], sites.main_id(conn))}
+
+
+def _home_of(conn, loc_id: int):
+    """Site dont c'est l'emplacement par défaut, ou None."""
+    return conn.execute("SELECT * FROM sites WHERE storage_id = ?", (loc_id,)).fetchone()
+
+
 @router.get("/storage-locations")
 def list_storage_locations(conn: DB):
-    return sorted((dict(r) for r in conn.execute("SELECT * FROM storage_locations")),
+    return sorted((_storage_out(conn, r) for r in conn.execute("SELECT * FROM storage_locations").fetchall()),
                   key=lambda r: r["name"].casefold())
 
 
 @router.post("/storage-locations")
-def create_storage_location(body: NameBody, conn: DB):
+def create_storage_location(body: StorageBody, conn: DB):
     check_storage_name(conn, body.name)
     cur = conn.execute("INSERT INTO storage_locations(name) VALUES (?)", (body.name,))
-    return dict(require_row(conn, "storage_locations", cur.lastrowid, "Emplacement"))
+    if body.site_id is not None:
+        sites.assign(conn, "storage_sites", "storage_id", cur.lastrowid, body.site_id)
+    return _storage_out(conn, require_row(conn, "storage_locations", cur.lastrowid, "Emplacement"))
 
 
 @router.put("/storage-locations/{loc_id}")
-def update_storage_location(loc_id: int, body: NameBody, conn: DB):
+def update_storage_location(loc_id: int, body: StorageBody, conn: DB):
     require_row(conn, "storage_locations", loc_id, "Emplacement")
     check_storage_name(conn, body.name, own_id=loc_id)
     conn.execute("UPDATE storage_locations SET name = ? WHERE id = ?", (body.name, loc_id))
-    return dict(require_row(conn, "storage_locations", loc_id, "Emplacement"))
+    if body.site_id is not None:
+        home = _home_of(conn, loc_id)
+        if home and home["id"] != body.site_id:
+            raise Conflict(f"C'est l'emplacement par défaut du site « {home['name']} » : il ne peut pas changer de site")
+        sites.assign(conn, "storage_sites", "storage_id", loc_id, body.site_id)
+    return _storage_out(conn, require_row(conn, "storage_locations", loc_id, "Emplacement"))
 
 
 @router.delete("/storage-locations/{loc_id}")
 def delete_storage_location(loc_id: int, conn: DB):
     loc = require_row(conn, "storage_locations", loc_id, "Emplacement")
+    if home := _home_of(conn, loc_id):
+        raise Conflict(f"C'est l'emplacement par défaut du site « {home['name']} » : il ne peut pas être supprimé")
     refuse_if_occupied(conn, [f"STO-{loc_id}"], loc["name"])
     conn.execute("DELETE FROM storage_locations WHERE id = ?", (loc_id,))
     return {"ok": True}

@@ -1,5 +1,31 @@
 # Journal des modifications
 
+## 0.9.1
+
+Toutes les nouveautés essayées dans la bêta. Vos données sont gardées telles quelles.
+
+Plusieurs maisons, plusieurs pays
+- **Sites** : du stock et des imprimantes à plusieurs endroits, dans une seule application. Créez-les dans Paramètres > Mon
+  installation. Sans site, rien ne change. Fonctionne avec ou sans imprimante connectée.
+- En haut de l'accueil et de Bobines : « Tous les sites » ou un seul. Les places, la valeur du stock et les alertes suivent ce choix.
+- « Mettre une bobine » propose celles du même site ; « Voir les autres sites » montre le reste. Pour envoyer une bobine ailleurs,
+  changez son emplacement : la liste est rangée par site.
+- Alertes de stock : comptez chaque site de son côté, pour savoir où racheter.
+- Buses : avec plusieurs imprimantes, chacune peut avoir sa buse montée.
+
+Historique des impressions
+- Un seul résultat par ligne. « Changer la bobine », « Corriger les grammes » et « Annuler le retrait » sont sous **Corriger ou annuler**.
+- Les impressions dont vous n'avez pas dit comment est la pièce sont marquées **Sans réponse**, en bleu avec un point
+  d'interrogation, au lieu de « Terminée ». Même couleur dans les chiffres et dans le filtre Résultat.
+
+Plus clair
+- Paramètres rangés dans l'ordre où on en a besoin : Imprimantes, Listes et alertes, Affichage, Sauvegardes, À propos.
+- **À propos** (nouveau) : la version installée, le mode d'emploi, les nouveautés et où signaler un problème.
+- Boutons plus clairs : **Ranger** pour une réception, **Enregistrer** pour une impression notée, **Bobine finie** sur une place.
+- Fiches des filaments : la provenance des valeurs est dite une fois, plus à chaque ligne.
+- Premier lancement : trois étapes au lieu de deux, et chaque page encore vide dit à quoi elle sert et quoi faire.
+- Tous les textes relus, en français et en anglais.
+
 ## 0.8.8
 
 Toutes les nouveautés essayées dans la bêta. Vos données sont gardées telles quelles.

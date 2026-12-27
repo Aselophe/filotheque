@@ -15,7 +15,7 @@
   <img src="docs/images/apercu-en.png" alt="Filothèque: home with the current print, quick window of an AMS slot, spool details" width="900">
 </p>
 
-<p align="center"><a href="#installation"><strong>Install</strong></a> · <a href="#features">Features</a> · <a href="#screenshots">Screenshots</a> · <a href="#currently-in-the-beta">In the beta</a> · <a href="https://github.com/Aselophe/filotheque/issues/new/choose">Report a problem</a></p>
+<p align="center"><a href="#installation"><strong>Install</strong></a> · <a href="#features">Features</a> · <a href="#screenshots">Screenshots</a> · <a href="https://github.com/Aselophe/filotheque/issues/new/choose">Report a problem</a></p>
 
 ---
 
@@ -40,10 +40,12 @@ Everything stays at home: no external resources, no account, no data sent anywhe
   colour that only offer what you have; started spools first); ⇄ button to remove what you just printed (−50 / −100 / −250 g
   or the exact weight), change, store or
   finish a spool, and read its print settings and manufacturer data.
+- **Several homes or countries**: a site for each place, then the whole stock or one site; slots, stock value and alerts follow
+  that choice.
 - **Spools and filaments**: grouped list with search and filters, details page with history and photos, several
   identical spools at once, barcodes (camera or USB scanner), quick colour picker, manufacturer data
   and nozzle settings shared by all colours of a filament, QR code labels (single or A4 sheet).
-- **Printers and prints**: printers of any brand, with or without an AMS; log a print by hand or from its slicer file, with
+- **Printers and prints**: printers of any brand, with or without an AMS, each with its own mounted nozzle; log a print by hand or from its slicer file, with
   history, filters and cost; optionally follow prints through Home Assistant and have the grams removed when they end (the app asks first
   when the spool or the weight is in doubt); correct the grams or the spool afterwards; on a
   Bambu Lab, also the picture of the part, end time, temperatures, AMS humidity, live camera and a photo of the finished part (pictures and camera open in full screen with one tap); result (good, flawed, failed, test), notes and settings
@@ -54,7 +56,7 @@ Everything stays at home: no external resources, no account, no data sent anywhe
 - **Orders and accounting**: fees spread over spools, receiving, spending and usage per period, price per kg,
   successful and failed prints, breakdowns, chart, CSV exports, stock alerts (also as Home Assistant messages if you want).
 - **Interface**: phone first, light / dark / automatic mode, 5 accent colours, currency of your choice
-  (CHF, EUR, USD, GBP, CAD, AUD), **French and English**.
+  (CHF, EUR, USD, GBP, CAD, AUD), **French and English**; an **About** section with the installed version, user guide, what's new and where to report a problem.
 - **Data**: downloadable backup and restore, daily automatic backup, included in Home Assistant backups; you choose how
   long print history and pictures are kept.
 
@@ -68,26 +70,13 @@ Everything stays at home: no external resources, no account, no data sent anywhe
 |:---:|:---:|:---:|
 | <img src="docs/images/impressions-en.png" width="200" alt="Prints"> | <img src="docs/images/bobines-en.png" width="200" alt="Spools"> | <img src="docs/images/compta-en.png" width="200" alt="Accounting"> |
 
+| Two sites | Fix a print | About |
+|:---:|:---:|:---:|
+| <img src="docs/images/sites-en.png" width="200" alt="Home with a choice between all sites, Home and Workshop"> | <img src="docs/images/correction-en.png" width="200" alt="A print in the history with its corrections"> | <img src="docs/images/a-propos-en.png" width="200" alt="Settings, About: version, user guide, what's new"> |
+
 <p align="center"><img src="docs/images/pc-accueil-en.png" alt="Filothèque on a PC" width="900"></p>
 
-*Version 0.8.8, taken with sample data.*
-
-## Currently in the beta
-
-These are in **Filothèque (bêta)** and not in the regular add-on yet:
-
-- **Several homes, several countries**: create a site for each place, then look at the whole stock or at one site. Slots, stock value
-  and alerts follow that choice.
-- **One nozzle per printer**, when you have several.
-- **Shorter history**: a single result per print, and corrections tucked under “Fix or undo”.
-- **Settings grouped by use**: Printers, Lists and alerts, Display, Backups, About.
-- **About**: the installed version, the user guide, what's new and where to report a problem.
-
-| Two sites | A print | About |
-|:---:|:---:|:---:|
-| <img src="docs/images/beta-sites-en.png" width="230" alt="Home with a choice between all sites, Home and Workshop"> | <img src="docs/images/beta-impression-en.png" width="230" alt="A print in the history with its corrections"> | <img src="docs/images/beta-a-propos-en.png" width="230" alt="Settings, About: version, user guide, what's new"> |
-
-Both add-ons can be installed side by side: see [Regular and beta add-ons](#regular-and-beta-add-ons).
+*Version 0.9.1, taken with sample data.*
 
 ## Installation
 
@@ -117,7 +106,7 @@ materials, your nozzles and a first spool. On the home page, tap an empty AMS sl
 
 The repository holds two add-ons, **Gestion filaments** (everyday use) and **Filothèque (bêta)** (new
 features first). They can run side by side and **keep separate data**: nothing you do in the beta moves to the
-regular add-on on its own, even when the feature is released there. To copy your data, download a backup
+regular add-on on its own, even when the feature is released there (except print pictures it is missing). To copy your data, download a backup
 (**Settings > Backup**) in one add-on and restore it in the other. A restore replaces all data of the add-on
 that receives it (a safety copy is kept) and works when that add-on is the **same version or newer**; a backup
 from a newer version is refused, or restored without its new features.

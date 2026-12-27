@@ -41,7 +41,7 @@ async function renderList(root) {
         h("span", { class: "row-sub" }, salesText(c)),
         totalProfit(c),
         c.email || c.phone ? h("span", { class: "row-sub", translate: "no" }, [c.phone, c.email].filter(Boolean).join(" · ")) : null))))
-      : [h("li", {}, emptyState("clients", q ? "Aucun client ne correspond." : "Aucun client pour l'instant."))]));
+      : [h("li", {}, emptyState("clients", q ? "Aucun client ne correspond." : "Aucun client pour l'instant. Il s'ajoute ici, ou pendant la vente d'une bobine."))]));
   }
   const search = h("input", { type: "search", placeholder: "Rechercher (nom, e-mail, téléphone, adresse)",
     "aria-label": "Rechercher un client", oninput: () => { refresh().catch(() => {}); } });

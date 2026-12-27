@@ -1,12 +1,14 @@
 // Tableau de bord : impressions, places d'AMS et supports externes déclarés, à racheter (alertes de stock déclenchées), valeur du stock, stock par matière.
 import { api } from "../api.js";
-import { restockText } from "../alerts.js";
+import { restockLines } from "../alerts.js";
 import { chf, colorText, dateFr, grams, kg } from "../format.js";
 import { reserveText, slotLines } from "../specs.js";
 import { openReceiveDialog } from "../receive-dialog.js";
 import { countKgText, splitCountText } from "../stock-text.js";
 import { h, swatch, toast } from "../ui.js";
 import { icon, logo } from "../icons.js";
+import { loadedLocations, loadLocations } from "../locations.js";
+import { chosenSite, siteBar } from "../sites.js";
 import { scanButton } from "../barcode.js";
 import { openLoadSheet, openSlotSheet } from "../slot-sheet.js";
 import { toCheck } from "../spool-state.js";
@@ -23,7 +25,7 @@ function restockCard(restock) {
     h("ul", { class: "list" }, restock.map((a) => {
       const main = h("span", { class: "row-main" },
         h("span", { class: "row-title" }, a.target_label),
-        h("span", { class: "row-sub" }, restockText(a)));
+        restockLines(a, chosenSite()).map((l) => h("span", { class: "row-sub" }, l.name ? [h("span", { translate: "no" }, l.name), " : "] : null, h("span", {}, l.text))));
       // matière jamais achetée : pas de lien (la liste filtrée serait vide)
       if (a.material_id && !a.has_spools) return h("li", {}, h("div", { class: "row" }, main));
       return h("li", {}, h("a", { class: "row",
@@ -87,7 +89,7 @@ function orderedCard(ordered, refresh) {
   const cents = ordered.reduce((t, o) => t + o.cents, 0);
   return h("section", { class: "card ordered" },
     h("h2", {}, "En commande"),
-    h("p", { class: "muted" }, `${spoolCount(count)} · ${chf(cents)} — pas encore arrivées, hors du stock.`),
+    h("p", { class: "muted" }, `${spoolCount(count)} · ${chf(cents)}. ${count === 1 ? "Pas encore comptée" : "Pas encore comptées"} dans le stock.`),
     h("p", { class: "hint" }, "Touchez une ligne pour indiquer combien de bobines sont arrivées."),
     ordered.map((o) => {
       const title = [o.supplier || (o.order_id ? "Sans fournisseur" : "Sans commande"),
@@ -171,7 +173,7 @@ function slotLink(s, title, lines, reserve) {
     lines);
 }
 
-/** Aucune bobine encore : les deux premières choses à faire, dans l'ordre. */
+/** Aucune bobine encore : les premières choses à faire, dans l'ordre. */
 function firstStepsCard() {
   const step = (href, title, text) => h("li", {}, h("a", { class: "row", href }, h("span", { class: "row-main" },
     h("span", { class: "row-title" }, title), h("span", { class: "row-sub" }, text))));
@@ -179,7 +181,8 @@ function firstStepsCard() {
     h("h2", {}, "Pour commencer"),
     h("ol", { class: "list" },
       step("#/parametres?ouvrir=mon-installation", "1. Votre installation", "Votre imprimante, avec ou sans AMS, et vos lieux de rangement."),
-      step("#/bobine/nouvelle", "2. Votre première bobine", "Sa marque, sa matière, sa couleur, son prix et où elle est rangée.")));
+      step("#/bobine/nouvelle", "2. Votre première bobine", "Sa marque, sa matière, sa couleur, son prix et où elle est rangée."),
+      step("#/parametres?ouvrir=suivi-des-impressions", "3. Vos impressions (facultatif)", "Avec une imprimante connue de Home Assistant, le filament utilisé se compte tout seul.")));
 }
 
 /** « Bonjour », « Bon après-midi » ou « Bonsoir » selon l'heure. */
@@ -199,16 +202,19 @@ function quickScan() {
 export async function render(root) {
   refreshHome = async () => {
     const y = window.scrollY;
+    await loadLocations(true);
     root.replaceChildren();
     await render(root);
     window.scrollTo(0, y);
   };
   delete root.dataset.touched; // plus rien de tapé dans une impression à valider
-  const [d, app, prints, now] = await Promise.all([api.get("api/dashboard"), api.get("api/settings"), api.get("api/prints"),
+  const site = chosenSite();
+  const [d, app, prints, now] = await Promise.all([api.get(`api/dashboard${site ? `?site=${site}` : ""}`), api.get("api/settings"), api.get("api/prints"),
     api.get("api/prints/live")]);
   const printed = await printsCard(prints, () => refreshHome());
   const ask = app.beta ? await askCard(() => refreshHome()) : null;
-  const live = livePart(root, now, prints, () => refreshHome());
+  const printers = new Set(loadedLocations().filter((l) => l.site_id === site).map((l) => l.printer_id));
+  const live = livePart(root, now, prints, () => refreshHome(), { keep: (l) => !site || printers.has(l.printer_id) });
   seenAt = live.seen;
   // une section par AMS, puis les bobines posées sur les imprimantes (Paramètres > Mon installation)
   // un AMS sans bobine se résume à une ligne de places vides, compacte
@@ -216,16 +222,21 @@ export async function render(root) {
     const used = g.slots.filter((slot) => slot.spool).length;
     return h("section", { class: `slot-group${used ? "" : " all-empty"}`, "data-empty": used ? null : "" },
       h("h2", {}, g.title, h("span", { class: "slot-count" }, used ? `${used}/${g.slots.length}` : "vide")),
-      h("div", { class: "slots" }, g.slots.map((slot) => slotCard(slot, d.mounted_nozzle, app.home_print_info))));
+      h("div", { class: "slots" }, g.slots.map((slot) => slotCard(slot, slot.nozzle, app.home_print_info))));
   };
+
+  // une seule buse pour toutes les imprimantes montrées : son nom
+  const slots = d.groups.flatMap((g) => g.slots);
+  const nozzles = [...new Set((slots.length ? slots.map((s) => s.nozzle) : [d.mounted_nozzle]).filter(Boolean).map((n) => n.label))];
 
   root.append(
     h("div", { class: "mobile-brand" }, logo(), "Filothèque"),
     h("p", { class: "greeting muted" }, greeting()),
     h("div", { class: "page-head" },
       h("h1", {}, "Accueil"),
-      h("a", { class: "chip", href: "#/buses" },
-        d.mounted_nozzle ? `Buse montée : ${d.mounted_nozzle.label}` : "Aucune buse montée")),
+      d.has_spools || nozzles.length ? h("a", { class: "chip", href: "#/buses" },
+        nozzles.length > 1 ? "Buses montées" : nozzles.length ? `Buse montée : ${nozzles[0]}` : "Aucune buse montée") : null),
+    ...[siteBar(() => refreshHome())].filter(Boolean),
     h("nav", { class: "quick-actions", "aria-label": "Raccourcis" },
       quickScan(),
       h("a", { class: "quick quick-print" }, icon("impressions"), "Impression"), // adresse : voir print-live.js
@@ -237,7 +248,7 @@ export async function render(root) {
     ...(printed ? [printed] : []),
     ...d.groups.map(group),
     ...(d.restock.length ? [restockCard(d.restock)] : []), // root.append écrirait « null »
-    h("div", { class: "grid-2" },
+    ...(d.has_spools ? [h("div", { class: "grid-2" }, // sans bobine : rien que des zéros
       h("section", { class: "card hero" },
         h("h2", {}, "Valeur du stock"),
         h("p", { class: "big num" }, chf(d.stock_value_cents)),
@@ -255,7 +266,7 @@ export async function render(root) {
         h("h2", {}, "Stock par matière"),
         d.stock_by_material.length
           ? h("ul", { class: "list" }, d.stock_by_material.map(materialRow))
-          : h("p", { class: "muted" }, "Aucune bobine en stock."))),
+          : h("p", { class: "muted" }, "Aucune bobine en stock.")))] : []),
     ...(d.ordered.length ? [orderedCard(d.ordered, async () => {
       const y = window.scrollY;
       root.replaceChildren();

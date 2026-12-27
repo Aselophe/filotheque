@@ -1,6 +1,7 @@
 // « Changer la bobine » d'une impression déjà retirée du stock : une autre a servi que celle notée.
 import { api } from "./api.js";
 import { grams } from "./format.js";
+import { printerSite, siteOptions } from "./sites.js";
 import { errorLine, field, formModal, h, select, toast } from "./ui.js";
 
 const onPrinter = (s) => /^(AMS|EXT)/.test(s.location);
@@ -60,8 +61,8 @@ export async function openSpoolChange(p, lines) {
   function fill() {
     also = new Set();
     const old = spools.find((s) => s.id === line().spool_id);
-    spoolSel.replaceChildren(...[["", "Choisir la bobine…"], ...sortChoices(spools, old).map((s) =>
-      [s.id, `${s.label} · n° ${s.id}${s.status === "terminee" ? " · Terminée" : ""}`])].map(([v, t]) => h("option", { value: v }, t)));
+    spoolSel.replaceChildren(...[h("option", { value: "" }, "Choisir la bobine…"), ...siteOptions(sortChoices(spools, old), (s) => s.site_id, (s) =>
+      [s.id, `${s.label} · n° ${s.id}${s.status === "terminee" ? " · Terminée" : ""}`], printerSite(p.printer_id))]);
     look();
   }
   lineSel?.addEventListener("change", fill);
