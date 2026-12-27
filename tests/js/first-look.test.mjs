@@ -25,7 +25,7 @@ test("outcome : un seul mot, jamais « Terminée · Ratée »", () => {
   const p = { status: "retiree", completed: true, manual: false, auto: true, result: "reussie" };
   assert.deepEqual(outcome(p), { text: "Réussie", kind: "reussie" });
   assert.deepEqual(outcome({ ...p, result: "ratee" }), { text: "Ratée", kind: "ratee" });
-  assert.deepEqual(outcome({ ...p, result: "sans_reponse" }), { text: "Terminée", kind: null });
+  assert.deepEqual(outcome({ ...p, result: "sans_reponse" }), { text: "Sans réponse", kind: "sans_reponse" });
   assert.deepEqual(outcome({ ...p, completed: false, result: "ratee" }), { text: "Arrêtée", kind: "ratee" });
   assert.deepEqual(outcome({ ...p, manual: true, result: "test" }), { text: "Test", kind: "test" });
   assert.deepEqual(outcome({ ...p, status: "ignoree" }), { text: "Ignorée", kind: null });

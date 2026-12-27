@@ -17,7 +17,7 @@ export const resultLabel = (result) => RESULTS.find(([k]) => k === result)[1];
 export function outcome(p) {
   if (p.status === "ignoree") return { text: "Ignorée", kind: null };
   if (!p.completed) return { text: "Arrêtée", kind: "ratee" };
-  return p.result === UNANSWERED ? { text: "Terminée", kind: null } : { text: resultLabel(p.result), kind: p.result };
+  return p.result === UNANSWERED ? { text: "Sans réponse", kind: UNANSWERED } : { text: resultLabel(p.result), kind: p.result };
 }
 
 export const weight = (g) => (g < 1000 ? grams(g) : kg(g));

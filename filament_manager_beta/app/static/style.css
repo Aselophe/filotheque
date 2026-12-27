@@ -16,7 +16,7 @@
   --danger: #b3261e;
   --ok: #1d6b35;
   --low: #b3261e;
-  --fail: #b3261e; --good: #0c6a3b;
+  --fail: #b3261e; --good: #0c6a3b; --ask: #1a5fb4;
   --bar-bg: #ebeaf2;
   --bar-fill: #22a06b;
   --nav-bg: #ffffff;
@@ -49,7 +49,7 @@
     --danger: #ff8a80;
     --ok: #7fd49a;
     --low: #ff8a80;
-    --fail: #c2254a; --good: #256f44;
+    --fail: #c2254a; --good: #256f44; --ask: #7ab8ff;
     --bar-bg: #2d2c38;
     --bar-fill: #4cc78f;
     --nav-bg: #15151c;
@@ -73,7 +73,7 @@
     --danger: #ff8a80;
     --ok: #7fd49a;
     --low: #ff8a80;
-    --fail: #c2254a; --good: #256f44;
+    --fail: #c2254a; --good: #256f44; --ask: #7ab8ff;
     --bar-bg: #2d2c38;
     --bar-fill: #4cc78f;
     --nav-bg: #15151c;
@@ -605,8 +605,7 @@ p.value-count { margin-top: -4px; }
 .hbar.failed .hbar-fill { background: var(--fail); }
 .hbar.flawed .hbar-fill { background: var(--s4); }
 .hbar.test .hbar-fill { background: var(--muted); }
-.hbar.unanswered .hbar-fill { background: var(--muted); opacity: 0.5; }
-.result-dot.unanswered { opacity: 0.5; }
+.hbar.unanswered .hbar-fill { background: var(--ask); }
 .preset-row .btn[aria-pressed="true"] { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
 .summary-line { margin: 2px 0; }
 .summary-line .big { font-size: 1.6rem; }
@@ -1029,6 +1028,8 @@ a.slot:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .print-grams input { width: 72px; min-height: 40px; text-align: right; }
 .print-warning { color: var(--low); font-size: 0.85rem; }
 .print-ratee { color: var(--low); font-weight: 600; }
+.print-sans_reponse { color: var(--ask); font-weight: 600; white-space: nowrap; }
+.print-sans_reponse .icon { width: 1.15em; height: 1.15em; margin-right: 3px; vertical-align: -0.2em; stroke-width: 2.2; }
 .print-result { margin: 10px 0 0; }
 @media (max-width: 480px) { .print-result .radio { flex: 0 0 calc(50% - 20px); } } /* deux par ligne */
 .print-result .hint { flex-basis: 100%; margin: 2px 0 0; }
@@ -1110,6 +1111,7 @@ a.slot:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .result-dot.used { background: #2e7d32; }
 .result-dot.flawed { background: var(--s4); }
 .result-dot.failed { background: var(--fail); }
+.result-dot.unanswered { background: var(--ask); }
 /* totaux de ce qui est filtré : dans un cadre, à part de la liste */
 .print-totals { margin-top: 12px; }
 .print-totals.boxed { padding: 12px 14px 6px; border-radius: 12px; background: var(--bg); }

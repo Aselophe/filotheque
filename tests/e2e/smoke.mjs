@@ -2033,10 +2033,27 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     await last.getByText("Un peu de fils").waitFor();
     assert.equal(await blocks.count(), 3);
     if (SHOTS) await card.screenshot({ path: join(SHOTS, "notes-accueil-390.png") });
-    // historique : icône et étoile dans la ligne repliée, « Terminée » sans être réussie
+    // historique : icône et étoile dans la ligne repliée, sans être réussie
     await open("/impressions");
     const row = page.locator(".print-history", { hasText: "Pièce quatre" }), summary = rowHead(row);
-    assert.match(await summary.innerText(), /Terminée/);
+    if (FIRST_LOOK) { // un seul mot, avec son icône et la couleur de sa barre
+      const mark = summary.locator(".print-sans_reponse");
+      assert.equal((await mark.innerText()).trim(), "Sans réponse");
+      assert.equal(await mark.locator("svg").count(), 1);
+      assert.doesNotMatch(await summary.innerText(), /Terminée/);
+      assert.equal(await mark.evaluate((e) => getComputedStyle(e).color),
+        await page.locator(".print-totals .hbar.unanswered .hbar-fill").evaluate((e) => getComputedStyle(e).backgroundColor));
+      if (SHOTS) {
+        const history = page.locator("section.card", { has: page.locator("h2", { hasText: "Historique" }) });
+        for (const [scheme, width] of [["dark", 390], ["light", 390], ["dark", 1280]]) {
+          await page.emulateMedia({ colorScheme: scheme });
+          await page.setViewportSize({ width, height: 844 });
+          await history.screenshot({ path: join(SHOTS, `sans-reponse-${scheme}-${width}.png`) });
+        }
+        await page.emulateMedia({ colorScheme: "light" });
+        await page.setViewportSize({ width: 390, height: 844 });
+      }
+    } else assert.match(await summary.innerText(), /Terminée/);
     await summary.getByRole("img", { name: "Note écrite" }).waitFor();
     assert.equal(await summary.locator(".score-mark text").textContent(), "8");
     assert.equal(await page.locator(".print-history", { hasText: "Pièce une" }).locator(".score-mark").count(), 0);
@@ -2046,6 +2063,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     // répondre plus tard ; vider les notes les enlève
     await row.getByLabel("Résultat").selectOption("Réussie");
     await page.getByText("Résultat noté : Réussie").waitFor();
+    assert.equal(await summary.locator(".print-sans_reponse").count(), 0);
     await row.getByRole("button", { name: "Notes" }).click();
     await sheet.getByLabel("Votre texte (facultatif)").fill("");
     await sheet.getByRole("radio", { name: "8 sur 10" }).click(); // même chiffre : effacé

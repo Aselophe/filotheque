@@ -1,4 +1,4 @@
-> **Version d'essai (0.9.1-beta.1).** Ce module, « Filothèque (bêta) », est indépendant de « Gestion filaments » :
+> **Version d'essai (0.9.1-beta.2).** Ce module, « Filothèque (bêta) », est indépendant de « Gestion filaments » :
 > ses données sont séparées et il peut tourner en même temps. Pour essayer avec vos bobines :
 > **Paramètres > Données du module normal > Copier les données dans la bêta**.
 > Ce que vous faites dans la bêta ne touche jamais le module normal, et n'y passe pas tout seul :
@@ -122,7 +122,7 @@ seulement comment est la pièce. Ce que chaque imprimante donne :
 - Une impression suivie n'est pas à noter : elle apparaît dans Impressions à la fin.
 - **À la fin d'une impression**, réussie, ratée ou arrêtée, les grammes sont retirés aussitôt : « 45 g déjà retirés de… ». Il reste
   à dire comment est la pièce ; répondre ne retire rien de plus. Sans réponse, le message part au bout d'un jour, ou dès que trois
-  impressions plus récentes sont finies : l'impression reste « Terminée », comptée « Sans réponse » et non réussie. Vous pouvez répondre plus tard dans l'historique. **Corriger**, ou l'historique plus tard, change la bobine ou les grammes, ou annule le retrait.
+  impressions plus récentes sont finies : l'impression est marquée « Sans réponse », en bleu, et n'est pas comptée comme réussie. Vous pouvez répondre plus tard dans l'historique. **Corriger**, ou l'historique plus tard, change la bobine ou les grammes, ou annule le retrait.
 - **Quand il y a un doute** (poids inconnu, place sans bobine notée, bobine changée pendant l'impression, fin non vue…), rien n'est
   retiré : l'accueil le dit, explique pourquoi et vous demande : corrigez, puis **Retirer**, ou **Ne rien retirer**.
 - Pour que l'application demande toujours, choisissez **Me demander avant de retirer** dans **Paramètres > Suivi des impressions**.

@@ -5,7 +5,7 @@ import { clearFilters } from "../facet-menus.js";
 import { facetOptions, foldColor, matchesFacets, pruneFacets } from "../facets.js";
 import { viewerClosed, viewerOpen } from "../fullscreen.js";
 import { filterPills } from "../filter-pills.js";
-import { emptyState } from "../icons.js";
+import { emptyState, icon } from "../icons.js";
 import { currentLang } from "../i18n.js";
 import { figureList, livePart } from "../print-live.js";
 import { printName, printsCard } from "../print-card.js";
@@ -84,7 +84,7 @@ function historyRow(p, several, refresh, marked, open = false) {
         h("span", { class: "print-dots" }, (used.length ? used : p.lines).slice(0, 4).map((l) => (l.color_hex ? swatch(l.color_hex, "dot", l.translucent) : null)))),
       h("span", { class: "row-main" }, h("span", { class: "row-title" }, printName(p)), own.marks,
         h("span", { class: "row-sub" }, dateTimeFr(p.ended_at), several && p.printer ? [" · ", h("span", { translate: "no" }, p.printer)] : null, " · ",
-          h("span", { class: end.kind ? `print-${end.kind}` : null }, end.text), p.manual && p.status !== "ignoree" ? [" · ", h("span", {}, "notée à la main")] : null)),
+          h("span", { class: end.kind ? `print-${end.kind}` : null }, end.kind === UNANSWERED ? icon("question") : null, end.text), p.manual && p.status !== "ignoree" ? [" · ", h("span", {}, "notée à la main")] : null)),
       p.status === "ignoree" ? null : h("span", { class: "print-figures num" }, h("strong", {}, grams(p.removed_g)),
         h("span", { class: "muted" }, p.cost_cents === null ? "prix inconnu" : chf(p.cost_cents)))),
     own.text,
