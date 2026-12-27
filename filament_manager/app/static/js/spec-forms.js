@@ -1,6 +1,6 @@
 // Fenêtres de saisie de la fiche fabricant et des réglages par buse, pour une gamme ou une couleur.
 import { parseDecimal } from "./parse.js";
-import { SPEC_RANGES, settingItems, specItems, settingsParts } from "./specs.js";
+import { commonSource, SPEC_RANGES, settingItems, specItems, settingsParts } from "./specs.js";
 import { field, formModal, h, numberInput, readNumber } from "./ui.js";
 
 const MAX = { fan_min_pct: 100, fan_max_pct: 100, flow_ratio: 2, k_factor: 2 };
@@ -61,6 +61,7 @@ export function editValues({ title, fields, values, placeholders = null, hint, s
     hint ? h("p", { class: "hint" }, hint) : null], () => save(readFields(fields, inputs)));
 }
 
+const COMMON = { gamme: "Valeurs communes à toutes les couleurs.", couleur: "Valeurs propres à cette couleur." };
 const SOURCES = { gamme: "toutes les couleurs", couleur: "cette couleur" };
 
 /** Étiquette de source : valeur commune à toutes les couleurs (gris), ou propre à celle-ci. */
@@ -78,16 +79,20 @@ export const settingList = (st) => itemList(settingItems(st), false);
 
 function itemList(items, withSource) {
   if (!items.length) return null;
-  return h("dl", { class: "spec-list" }, items.map((x) => h("div", { class: "spec-item" },
+  const same = withSource ? commonSource(items) : null;
+  const list = h("dl", { class: "spec-list" }, items.map((x) => h("div", { class: "spec-item" },
     h("dt", {}, x.label),
     h("dd", {}, x.url ? h("a", { href: x.url, target: "_blank", rel: "noopener noreferrer" }, "Ouvrir la fiche technique") : x.text,
-      withSource ? sourceTag(x.source) : null))));
+      withSource && !same ? sourceTag(x.source) : null))));
+  return same ? h("div", {}, list, h("p", { class: "hint" }, COMMON[same])) : list;
 }
 
 /** Réglages d'une buse affichés en morceaux, avec leur source si `withSource`. */
 export function settingsLine(st, withSource) {
   const parts = settingsParts(st);
   if (!parts.length) return null;
-  return h("span", { class: "setting-text" }, parts.map((p) => h("span", { class: "setting-part" },
-    p.text, withSource ? sourceTag(p.source) : null)));
+  const same = withSource ? commonSource(parts) : null;
+  const line = h("span", { class: "setting-text" }, parts.map((p) => h("span", { class: "setting-part" },
+    p.text, withSource && !same ? sourceTag(p.source) : null)));
+  return same ? [line, h("span", { class: "row-sub" }, COMMON[same])] : line;
 }

@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from ..db import DB
 from ..errors import Conflict, NotFound
+from ..locations import printer_of
 from ..services import camera_live, camera_webrtc, print_checks, print_correct, print_estimate, print_log, print_notes, print_pictures, print_results, print_retention, print_trace, prints
 from ._common import require_row
 
@@ -271,7 +272,7 @@ def note_k(body: SpoolKBody, conn: DB):
     """Valeur K de cette bobine, notée pendant l'impression : elle va dans les réglages du filament, copiés à la fin."""
     conn.execute("BEGIN IMMEDIATE")
     spool = require_row(conn, "spools", body.spool_id, "Bobine")
-    if not print_trace.note_k(conn, spool["filament_id"], body.k):
+    if not print_trace.note_k(conn, spool["filament_id"], body.k, printer_of(conn, spool["location"])):
         raise Conflict("Choisissez d'abord la buse montée, dans Buses")
     return {"ok": True}
 

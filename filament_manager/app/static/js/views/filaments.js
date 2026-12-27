@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { acceptScanner, scanButton } from "../barcode.js";
 import { colorText, grams, settingsText } from "../format.js";
 import { SETTING_FIELDS, SPEC_FIELDS } from "../specs.js";
+import { filamentFacts } from "../filament-text.js";
 import { editValues, settingsLine, specList } from "../spec-forms.js";
 import { lineHref, lineName } from "./lines.js";
 import { clearFilters, facetPills } from "../facet-menus.js";
@@ -124,8 +125,7 @@ function stockPills(f) {
 
 /** Une référence ; `colorOnly` : sous ses groupes, seule la couleur est écrite (le nom entier reste dit aux lecteurs d'écran). */
 function filamentRow(f, colorOnly = false) {
-  const sub = [`${f.diameter_mm} mm`, grams(f.nominal_net_g),
-    f.barcodes.length ? (f.barcodes.length === 1 ? "1 code-barres" : `${f.barcodes.length} codes-barres`) : null].filter(Boolean).join(" · ");
+  const sub = filamentFacts(f);
   return h("li", { class: "row-with-warn" }, h("a", { class: `row${f.usage_status === "bloquee" || f.usage_status === "incompatible" ? " avoided" : ""}`,
     href: `#/reference/${f.id}` },
     swatch(f.color_hex, "", f.translucent),
@@ -133,7 +133,7 @@ function filamentRow(f, colorOnly = false) {
       colorOnly ? [h("span", { class: "visually-hidden" }, f.label),
         h("span", { class: "row-title", "aria-hidden": "true" }, colorText(f.color_name, f.translucent))]
         : h("span", { class: "row-title" }, f.label),
-      h("span", { class: "row-sub" }, sub),
+      sub ? h("span", { class: "row-sub" }, sub) : null,
       reviewBadges(f.rating, f.usage_status)),
     stockPills(f)), warnButton(f.label, stockById.get(f.id)?.warnings));
 }

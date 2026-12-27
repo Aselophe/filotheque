@@ -19,13 +19,13 @@ Pour installer une copie modifiée, copiez le dossier `filament_manager` entier 
 
 ## Au quotidien
 
-**Premiers pas.** L'accueil d'une application vide propose les deux étapes : votre installation (imprimantes, AMS si
-vous en avez, lieux de rangement), puis une première **bobine**. Avec **Nouveau filament**, sa marque, sa matière et sa couleur se
+**Premiers pas.** L'accueil d'une application vide propose trois étapes : votre installation (imprimantes, AMS si
+vous en avez, lieux de rangement), une première **bobine**, puis, si vous voulez, le suivi des impressions. Avec **Nouveau filament**, sa marque, sa matière et sa couleur se
 tapent dans le même formulaire : le **filament** est créé en même temps, ou repris si vous l'avez déjà. Un filament, c'est une marque, une matière et
 une couleur ; vous pouvez en avoir plusieurs bobines.
 
 **Quand vous imprimez.** Sur l'accueil, touchez **⇄** sur une bobine en place : retirer 50, 100 ou
-250 g, ou le poids exact donné par votre logiciel d'impression, changer de bobine, la ranger ou la marquer terminée, lire ses réglages d'impression et la fiche fabricant. Sur la
+250 g, ou le poids exact donné par votre logiciel d'impression, changer de bobine, la ranger ou dire qu'elle est finie, lire ses réglages d'impression et la fiche fabricant. Sur la
 fiche d'une bobine, **Corriger le restant** le note en %, en grammes, ou en poids lu sur la balance (la bobine vide est déduite).
 
 **À 0 g selon l'application.** Le poids noté peut être faux, donc la bobine n'est pas « Terminée » d'office : elle garde sa
@@ -34,6 +34,23 @@ elle passe à « Terminée » à la validation des grammes si l'AMS l'a vue se v
 
 **Vos imprimantes.** **Paramètres > Mon installation** : une ligne par imprimante, de n'importe quelle marque. Indiquez
 combien de bobines sont posées dessus, et vos boîtiers (AMS, AMS HT, CFS, ACE…) seulement si vous en avez.
+
+**Plusieurs pays ou plusieurs maisons.** **Paramètres > Mon installation > Sites** : donnez un nom au site actuel, puis au nouveau. Le
+nouveau reçoit son emplacement de stock ; ajoutez-y ses imprimantes et ses autres emplacements, ou changez le site de ceux que vous avez
+déjà avec **Modifier**. Aucune imprimante n'a besoin d'être connectée : sans suivi, les impressions se notent à la main.
+
+- En haut de l'accueil et de **Bobines**, choisissez **Tous les sites** ou un seul. Ce choix reste sur votre appareil. Les bobines en
+  commande et les impressions à valider restent toujours visibles.
+- **Mettre une bobine** propose celles du même site ; **Voir les autres sites** montre les autres.
+- Envoyer une bobine dans un autre pays : sur sa fiche, changez son **Emplacement**.
+- **Alertes de stock** : cochez les sites à compter chacun de leur côté. Rien de coché : tout le stock ensemble.
+- Supprimer un site garde tout : ses imprimantes, ses emplacements et leurs bobines passent dans le premier. Une alerte qui ne comptait
+  que lui compte ensuite tout le stock.
+- La devise et la comptabilité sont communes à tous les sites. Pour voir l'application depuis un autre pays, il faut l'accès à distance
+  de Home Assistant.
+
+**Buse de chaque imprimante.** Avec plusieurs imprimantes, la page **Buses** permet d'en choisir une pour chacune ; sinon, c'est la buse
+montée qui compte pour toutes.
 
 **Noter une impression.** Bouton **Impression** de l'accueil. Choisissez le fichier de votre logiciel d'impression
 (`.gcode`, `.gcode.3mf` ou `.bgcode`) : les grammes se remplissent, il reste à vérifier la bobine. Sans fichier, tapez
@@ -98,8 +115,8 @@ seulement comment est la pièce. Ce que chaque imprimante donne :
   - Les impressions d'avant la 0.8.0 n'ont que leur début et leur durée, si elles étaient suivies.
 - Une impression suivie n'est pas à noter : elle apparaît dans Impressions à la fin.
 - **À la fin d'une impression**, réussie, ratée ou arrêtée, les grammes sont retirés aussitôt : « 45 g déjà retirés de… ». Il reste
-  à dire comment est la pièce ; répondre ne retire rien de plus. Sans réponse, le message part au bout d'un jour, ou dès que trois
-  impressions plus récentes sont finies : l'impression reste « Terminée », comptée « Sans réponse » et non réussie. Vous pouvez répondre plus tard dans l'historique. **Corriger**, ou l'historique plus tard, change la bobine ou les grammes, ou annule le retrait.
+  à dire comment est la pièce ; répondre ne retire rien de plus. Le message part au bout d'un jour, ou dès que trois
+  impressions plus récentes sont finies. Tant que vous n'avez pas répondu, l'historique la marque « Sans réponse », en bleu, et elle n'est pas comptée comme réussie : vous pouvez répondre là, quand vous voulez. **Corriger**, ou l'historique plus tard, change la bobine ou les grammes, ou annule le retrait.
 - **Quand il y a un doute** (poids inconnu, place sans bobine notée, bobine changée pendant l'impression, fin non vue…), rien n'est
   retiré : l'accueil le dit, explique pourquoi et vous demande : corrigez, puis **Retirer**, ou **Ne rien retirer**.
 - Pour que l'application demande toujours, choisissez **Me demander avant de retirer** dans **Paramètres > Suivi des impressions**.
@@ -112,7 +129,8 @@ seulement comment est la pièce. Ce que chaque imprimante donne :
 - Imprimante sans AMS qui ne dit pas quelle bobine sert (plusieurs bobines posées dessus) : choisissez-la à la fin.
 - Le module doit tourner pendant l'impression. Sans suivi, tout le reste marche normalement.
 
-**La page Impressions** garde l'historique, le filament utilisé et son coût par mois. **Corriger les grammes** ajuste
+**La page Impressions** garde l'historique, le filament utilisé et son coût par mois. Dépliez une impression, puis **Corriger ou
+annuler** : **Corriger les grammes** ajuste
 le stock, et **Annuler le retrait** remet les grammes sur les bobines, même si elles ont servi depuis. Un restant que vous avez noté
 depuis ne bouge pas ; une bobine sortie du stock ne change plus. Les boutons **Période** (jour, semaine depuis
 lundi, mois ou année en cours), **Matière**, **Couleur**, **Filament** et **Résultat** filtrent l'historique : touchez-en un pour
@@ -124,7 +142,7 @@ filtré. Avec un seul résultat choisi, sa part reste celle de toutes les impres
 évaluation de 1 à 10, tous deux facultatifs. Une icône montre qu'un texte est écrit, une étoile porte l'évaluation. L'avis sur un
 filament (« Mon avis ») est à part.
 
-**Une autre bobine a servi que celle notée ?** Ouvrez l'impression dans l'historique, puis **Changer la bobine** : les grammes
+**Une autre bobine a servi que celle notée ?** Ouvrez l'impression dans l'historique, puis **Corriger ou annuler > Changer la bobine** : les grammes
 reviennent sur l'ancienne et sont retirés de la nouvelle, même si elles ont servi depuis. La fenêtre montre les deux restants
 avant de valider. Un restant noté à la main depuis ne bouge pas, sauf si vous cochez **Corriger aussi le restant noté
 depuis** : utile après un poids estimé, ou un « −50 g » d'avant la 0.8.0, pas après une pesée. Tous les grammes vont à la nouvelle bobine, sans partage.
@@ -169,6 +187,11 @@ modèle s'il y en a un, et matière) : toutes ses couleurs la reprennent. Une co
 
 L'application est en français et en anglais. Elle suit la langue du téléphone ou du navigateur (français si elle le demande, anglais sinon) ; pour la fixer, ouvrez **Paramètres > Apparence > Langue**. Le choix est gardé dans ce navigateur.
 
+## Aide et version
+
+**Paramètres > À propos > Aide et version** montre la version installée, et mène à ce mode d'emploi, aux nouveautés et au
+formulaire pour signaler un problème.
+
 ## Où sont les données
 
 Toutes les données (base de données et photos des bobines) sont conservées dans le dossier de données du module, géré par Home Assistant. Elles survivent à un redémarrage, à une mise à jour et à une réinstallation du module tant que celui-ci n'est pas désinstallé.
@@ -190,18 +213,21 @@ Dans l'application, ouvrez **Paramètres**, section **Sauvegarde** :
 Le module normal et la bêta ont **chacun leurs données** : bobines, grammes, réglages et notes de la bêta ne
 passent jamais tout seuls dans le module normal. Dans l'autre sens, la bêta peut se remettre à jour chaque nuit (voir plus bas).
 
-**Les images des impressions** sont communes. Quand les deux modules tournent et ont suivi la même impression, le module normal
-prend dans la bêta l'image du modèle ou la photo de fin qui lui manque, s'il reste de la place, sans jamais remplacer les siennes. La bêta fait de même, mais
-celles du module normal y priment, et elle reprend aussi ses notes. S'il n'y a d'image nulle part, rien n'est affiché. Chacun garde sa
-copie, avec sa propre durée de conservation, et une image vidée ne revient pas. Comptez une dizaine de minutes.
+**Les images et les notes des impressions** sont reprises aussi. Quand les deux modules tournent et ont suivi la même impression,
+la bêta reprend l'image du modèle et la photo de fin du module normal, qui priment sur les siennes, et ses notes là où vous n'avez
+rien écrit. Le module normal, lui, prend dans la bêta seulement les images qui lui manquent, s'il reste de la place, jamais les notes ni le reste.
+S'il n'y a d'image nulle part, rien n'est affiché. Chacun garde sa copie, avec
+sa propre durée de conservation, et une image vidée ne revient pas. Après une copie, elles suivent aussitôt ; sinon, toutes les
+dix minutes. **Paramètres > Données du module normal** dit quand elles ont été reprises, ou pourquoi elles ne l'ont pas été.
 
 **Du module normal vers la bêta**, un bouton suffit : dans la bêta, **Paramètres > Données du module normal > Copier les
 données dans la bêta**. Le module normal doit être démarré ; s'il est arrêté, sa dernière sauvegarde automatique du
 dossier partagé est prise, s'il y en a une. Rien n'est changé dans le module normal.
 
 Ensuite, la bêta se remet à jour **toute seule chaque nuit** entre 2 h et 6 h, si le module normal est démarré et qu'aucune
-impression n'est en cours. En cas de doute, par exemple si vous avez saisi quelque chose dans la bêta, son accueil demande avant de
-remplacer.
+impression n'est en cours. Si vous avez saisi quelque chose dans la bêta, ou si le module normal a beaucoup moins de bobines, rien
+n'est remplacé : l'accueil de la bêta vous demande. **Remplacer** demande deux confirmations ; **Garder la bêta** arrête la copie de
+chaque nuit. Vous la remettez avec **Recopier chaque nuit**, au même endroit.
 
 **Dans l'autre sens**, ou à la main :
 

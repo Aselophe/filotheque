@@ -1,13 +1,14 @@
 // « Reprendre ces réglages » d'une impression passée : les réglages du filament, remplis avec les siens, à vérifier avant d'enregistrer.
 import { api } from "./api.js";
 import { dateTimeFr } from "./format.js";
+import { mountedNozzle } from "./locations.js";
 import { editValues } from "./spec-forms.js";
 import { SETTING_FIELDS } from "./specs.js";
 import { onlyLine, reusable, reused } from "./print-trace.js";
 import { attempt, h, toast } from "./ui.js";
 
 async function openReuse(p, line, values) {
-  const nozzle = (await api.get("api/nozzles")).find((n) => n.mounted);
+  const nozzle = mountedNozzle(await api.get("api/nozzles"), p);
   if (!nozzle) throw new Error("Choisissez d'abord la buse montée, dans Buses");
   const { filament_id: id } = await api.get(`api/spools/${line.spool_id}`);
   const st = (await api.get(`api/filaments/${id}/settings`)).find((s) => s.nozzle_id === nozzle.id);

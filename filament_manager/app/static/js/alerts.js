@@ -22,6 +22,28 @@ export function restockText(a) {
   return `${now} (alerte sous ${a.unit === "g" ? grams(a.threshold) : neuves(a.threshold)})`;
 }
 
+/** Début de phrase ; après « France : », la minuscule reste. */
+const capital = (t) => t[0].toUpperCase() + t.slice(1);
+
+/** Une ligne par site sous le seuil : [{ name, text }] ; sans sites, une seule, sans nom. `site` : ce site seulement. */
+export function restockLines(a, site = null) {
+  if (!a.sites?.length) return [{ name: null, text: capital(restockText(a)) }];
+  return a.sites.filter((s) => s.triggered && (site === null || s.id === site))
+    .map((s) => ({ name: s.name, text: restockText({ ...a, current: s.current }) }));
+}
+
+/** Compte de chaque site coché, comme le serveur : [{ name, current, triggered }]. `siteOf(emplacement)`. */
+export function previewSites({ material_id, filament_id, color_name, unit, threshold }, watched, spools, siteOf) {
+  const color = (color_name || "").trim().toLowerCase();
+  const mine = spools.filter((s) => (s.status === "neuve" || s.status === "entamee") && (filament_id ? s.filament_id === filament_id
+    : s.material_id === material_id && (!color || s.color_name.trim().toLowerCase() === color)));
+  return watched.map(({ id, name }) => {
+    const here = mine.filter((s) => siteOf(s.location) === id);
+    const current = unit === "g" ? Math.round(here.reduce((sum, s) => sum + s.remaining_g, 0)) : here.filter((s) => s.status === "neuve").length;
+    return { name, current, triggered: current < threshold };
+  });
+}
+
 /** { target_label, current, triggered } ; null tant que la cible ou le seuil manquent. */
 export function previewAlert({ material_id, filament_id, color_name, unit, threshold }, summaries, materials) {
   if ((!material_id && !filament_id) || !threshold) return null;

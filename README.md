@@ -13,7 +13,7 @@
 
 <p align="center">
   <img alt="Home Assistant add-on" src="https://img.shields.io/badge/Home%20Assistant-module%20compl%C3%A9mentaire-41BDF5?logo=homeassistant&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.8.8-5b4ff5">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.9.1-5b4ff5">
   <img alt="Architectures" src="https://img.shields.io/badge/arch-amd64%20%7C%20aarch64-555">
   <img alt="Langue" src="https://img.shields.io/badge/interface-fran%C3%A7ais%20%7C%20anglais-0b5cad">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22a06b">
@@ -23,7 +23,7 @@
   <img src="docs/images/apercu.png" alt="Filothèque : accueil avec l'impression en cours, fenêtre rapide d'une place d'AMS, fiche d'une bobine" width="900">
 </p>
 
-<p align="center"><a href="#installation"><strong>Installer</strong></a> · <a href="#fonctions">Fonctions</a> · <a href="#captures-décran">Captures d'écran</a> · <a href="#en-ce-moment-dans-la-bêta">Dans la bêta</a> · <a href="filament_manager/DOCS.md">Mode d'emploi</a> · <a href="https://github.com/Aselophe/filotheque/issues/new/choose">Signaler un problème</a></p>
+<p align="center"><a href="#installation"><strong>Installer</strong></a> · <a href="#fonctions">Fonctions</a> · <a href="#captures-décran">Captures d'écran</a> · <a href="filament_manager/DOCS.md">Mode d'emploi</a> · <a href="https://github.com/Aselophe/filotheque/issues/new/choose">Signaler un problème</a></p>
 
 ---
 
@@ -59,13 +59,15 @@ Tout reste chez vous : aucune ressource externe, aucun compte, aucune donnée en
   d'impression et la fiche fabricant.
 - Valeur du stock (neuves, entamées, par marque, par matière), stock par matière avec ses couleurs, alertes
   « À racheter » (aussi par message de Home Assistant, si vous le voulez), bobines en commande.
+- **Plusieurs maisons ou plusieurs pays** : un site pour chaque endroit, puis tout le stock ensemble ou un seul site. Les
+  places, la valeur du stock et les alertes suivent ce choix.
 - Raccourcis : scanner un code, noter une impression, nouvelle commande, comptabilité.
 
 ### 🖨️ Imprimantes et impressions
-- Imprimantes de **toutes marques**, une ou plusieurs, avec ou sans AMS.
+- Imprimantes de **toutes marques**, une ou plusieurs, avec ou sans AMS, chacune avec sa buse montée.
 - **Noter une impression** à la main ou d'après le fichier du logiciel d'impression (`.gcode`, `.gcode.3mf`, `.bgcode`) ;
   historique avec filtres (période, matière, couleur, filament, résultat), filament utilisé et coût par mois.
-- **Résultat** de chaque impression : réussie, avec défauts, ratée ou test, avec leur part dans la comptabilité, vos **notes**
+- **Résultat** de chaque impression : réussie, avec défauts, ratée ou test (« Sans réponse » tant que vous ne l'avez pas dit), avec leur part dans la comptabilité, vos **notes**
   et une évaluation de 1 à 10.
 - **Suivi facultatif** par Home Assistant (Bambu Lab, Klipper, Creality, Elegoo, Prusa, OctoPrint…) : impression en cours,
   alerte si la bobine ne suffira pas, grammes retirés tout seuls à la fin. En cas de doute sur la bobine ou le poids,
@@ -113,6 +115,7 @@ Tout reste chez vous : aucune ressource externe, aucun compte, aucune donnée en
 - Mode **clair, sombre ou automatique**, **5 couleurs d'accent** au choix.
 - **Français et anglais**, devise au choix (CHF, EUR, USD…).
 - Peut s'ajouter à l'écran d'accueil du téléphone, avec son icône.
+- **À propos**, dans les Paramètres : version installée, mode d'emploi, nouveautés et où signaler un problème.
 
 ### 💾 Données et sauvegardes
 - Sauvegarde téléchargeable (données + photos) et restauration, avec copies de sécurité automatiques.
@@ -134,27 +137,13 @@ Tout reste chez vous : aucune ressource externe, aucun compte, aucune donnée en
 |:---:|:---:|:---:|:---:|
 | <img src="docs/images/avis.png" width="200" alt="Mon avis"> | <img src="docs/images/rappel.png" width="200" alt="Avertissements"> | <img src="docs/images/compta.png" width="200" alt="Comptabilité"> | <img src="docs/images/sombre.png" width="200" alt="Mode sombre"> |
 
+| Deux sites | Corriger une impression | À propos |
+|:---:|:---:|:---:|
+| <img src="docs/images/sites.png" width="200" alt="Accueil avec le choix entre tous les sites, Maison et Atelier"> | <img src="docs/images/correction.png" width="200" alt="Une impression de l'historique avec ses corrections"> | <img src="docs/images/a-propos.png" width="200" alt="Paramètres, À propos : version, mode d'emploi, nouveautés"> |
+
 <p align="center"><img src="docs/images/pc-accueil.png" alt="Filothèque sur PC" width="900"></p>
 
-*Captures de la version 0.8.8, faites avec des données d'exemple.*
-
-## En ce moment dans la bêta
-
-Ces nouveautés sont dans **Filothèque (bêta)** et pas encore dans le module normal :
-
-- **Plusieurs maisons, plusieurs pays** : créez un site pour chaque endroit, puis regardez tout le stock ensemble ou un seul site.
-  Les places, la valeur du stock et les alertes suivent ce choix.
-- **Une buse par imprimante**, quand vous en avez plusieurs.
-- **Historique plus court** : un seul résultat par impression, et les corrections rangées sous « Corriger ou annuler ».
-- **Paramètres rangés par usage** : Imprimantes, Listes et alertes, Affichage, Sauvegardes, À propos.
-- **À propos** : la version installée, le mode d'emploi, les nouveautés et où signaler un problème.
-
-| Deux sites | Une impression | À propos |
-|:---:|:---:|:---:|
-| <img src="docs/images/beta-sites.png" width="230" alt="Accueil avec le choix entre tous les sites, Maison et Atelier"> | <img src="docs/images/beta-impression.png" width="230" alt="Une impression de l'historique avec ses corrections"> | <img src="docs/images/beta-a-propos.png" width="230" alt="Paramètres, À propos : version, mode d'emploi, nouveautés"> |
-
-Tout est dans le [journal de la bêta](filament_manager_beta/CHANGELOG.md). Les deux modules s'installent côte à côte :
-voir [Version normale et version bêta](#version-normale-et-version-bêta).
+*Captures de la version 0.9.1, faites avec des données d'exemple.*
 
 ## Installation
 

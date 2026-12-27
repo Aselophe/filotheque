@@ -2,6 +2,7 @@
 import { api } from "../api.js";
 import { locationLabel } from "../locations.js";
 import { STATUS_LABELS } from "../format.js";
+import { emptyState } from "../icons.js";
 import { backLink, h, setText, swatch } from "../ui.js";
 
 const PER_PAGE = 24; // comme services/labels.py
@@ -47,9 +48,10 @@ export async function render(root, _params, query = {}) {
 
   root.append(
     backLink("#/bobines", "Bobines"),
-    h("div", { class: "page-head" }, h("h1", {}, "Étiquettes")));
+    h("div", { class: "page-head" }, h("h1", {}, "Étiquettes"),
+      spools.length ? null : h("a", { class: "btn primary", href: "#/bobine/nouvelle" }, "Nouvelle bobine")));
   if (!spools.length) {
-    root.append(h("section", { class: "card" }, h("p", { class: "muted" }, "Aucune bobine pour l'instant.")));
+    root.append(h("section", { class: "card" }, emptyState("bobines", "Aucune bobine pour l'instant. Ajoutez-en une pour imprimer son étiquette.")));
     return;
   }
   root.append(

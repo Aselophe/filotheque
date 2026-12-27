@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 SCHEMA_FILE = Path(__file__).resolve().parent / "schema.sql"
-SCHEMA_VERSION = 19
+SCHEMA_VERSION = 20
 
 # Section « version 3 » de schema.sql : tables et valeurs par défaut de la version 3, appliquées aussi par la
 # migration 2 -> 3. La configuration par défaut reproduit l'installation d'avant (2 AMS de 4 places,
@@ -60,8 +60,11 @@ MIGRATION_V16 = _SCHEMA_TEXT.split(V16_MARKER, 1)[1].split(V17_MARKER, 1)[0]
 MIGRATION_V17 = _SCHEMA_TEXT.split(V17_MARKER, 1)[1].split(V18_MARKER, 1)[0]
 # Section « version 18 » : messages de fin rangés, appliquée aussi par la migration 17 -> 18.
 MIGRATION_V18 = _SCHEMA_TEXT.split(V18_MARKER, 1)[1].split(V19_MARKER, 1)[0]
-# Dernière section : notes et questions sans réponse, appliquée aussi par la migration 18 -> 19.
-MIGRATION_V19 = _SCHEMA_TEXT.split(V19_MARKER, 1)[1]
+V20_MARKER = "-- Sites (version 20)"
+# Section « version 19 » : notes et questions sans réponse, appliquée aussi par la migration 18 -> 19.
+MIGRATION_V19 = _SCHEMA_TEXT.split(V19_MARKER, 1)[1].split(V20_MARKER, 1)[0]
+# Dernière section : sites et buse de chaque imprimante, appliquée aussi par la migration 19 -> 20.
+MIGRATION_V20 = _SCHEMA_TEXT.split(V20_MARKER, 1)[1]
 # Fin de la section « version 12 » : imprimante de départ, créée aussi pour une sauvegarde qui n'en a pas (voir routers/backup).
 FIRST_PRINTER = [q for q in MIGRATION_V12.split("-- Imprimante de départ", 1)[1].split("\n", 1)[1].split(";") if q.strip()]
 
@@ -167,6 +170,10 @@ def connect(data_dir: Path) -> sqlite3.Connection:
     if version == 18:
         # 18 -> 19 : notes et questions sans réponse (tables vides) ; les résultats déjà comptés ne changent pas.
         conn.executescript("BEGIN;\n" + MIGRATION_V19 + "PRAGMA user_version = 19;\nCOMMIT;")
+        version = 19
+    if version == 19:
+        # 19 -> 20 : sites et buse de chaque imprimante (tables vides) ; aucune ligne modifiée.
+        conn.executescript("BEGIN;\n" + MIGRATION_V20 + "PRAGMA user_version = 20;\nCOMMIT;")
     return conn
 
 

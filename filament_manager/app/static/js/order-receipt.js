@@ -17,3 +17,6 @@ export function toReceive(orders, spools) {
     .filter((x) => x.state)
     .sort((a, b) => b.order.order_date.localeCompare(a.order.order_date) || b.order.id - a.order.id);
 }
+
+/** « 0 bobine reçue sur 2 », « 2 bobines reçues sur 3 » */
+export const receivedText = (received, total) => (received > 1 ? `${received} bobines reçues sur ${total}` : `${received} bobine reçue sur ${total}`);

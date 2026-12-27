@@ -16,6 +16,13 @@ export const confirmCopy = (label) => confirmBox("Toutes les données de la bêt
   + "Une copie de sécurité est conservée.", label, true,
 "Êtes-vous sûr ? Ce que vous avez saisi dans la bêta sera remplacé. Le module normal n'est pas modifié.");
 
+/** Après une copie : va chercher les images des impressions, sans faire attendre. */
+export async function fetchPictures() {
+  const r = await api.post("api/backup/normal/pictures").catch(() => null); // la bêta réessaie toute seule
+  if (!r?.count) return;
+  toast(r.count === 1 ? "1 image d'impression reprise" : `${r.count} images d'impression reprises`, "ok");
+}
+
 /** Carte de l'accueil, ou null s'il n'y a rien à demander. */
 export async function askCard(refresh) {
   const state = await api.get(URL).catch(() => null); // l'accueil s'affiche même sans la réponse
@@ -27,6 +34,7 @@ export async function askCard(refresh) {
       setCurrency((await api.get("api/settings")).currency);
       await loadLocations(true);
       toast("Données copiées", "ok");
+      fetchPictures();
       await refresh();
     });
   } }, "Remplacer");
@@ -52,10 +60,15 @@ export function nightlySwitch() {
       throw e;
     }
   }) });
-  const last = h("p", { class: "hint" });
+  const last = h("p", { class: "hint" }), images = h("p", { class: "hint" });
   const show = (state) => {
     box.checked = state.on;
     setText(last, state.copied_at ? `Dernière copie : ${dateTimeFr(state.copied_at)}` : "Aucune copie pour l'instant.");
+    const seen = state.pictures;
+    setText(images, !seen ? "Images des impressions : pas encore demandées au module normal."
+      : seen.problem === "injoignable" ? "Images des impressions : le module normal n'a pas répondu. Vérifiez qu'il est démarré ; nouvel essai dans dix minutes."
+        : seen.problem ? "Images des impressions : la reprise a échoué. Le détail est dans le journal du module, dans Home Assistant."
+          : `Images des impressions à jour : ${dateTimeFr(seen.at)}`);
   };
   api.get(URL).then((state) => {
     show(state);
@@ -64,5 +77,5 @@ export function nightlySwitch() {
   return h("div", {},
     h("label", { class: "check" }, box, "Recopier chaque nuit"),
     h("p", { class: "hint" }, "Si vous avez saisi quelque chose dans la bêta, l'accueil vous demande avant de le remplacer."),
-    last);
+    last, images);
 }
