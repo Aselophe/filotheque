@@ -29,15 +29,15 @@ git -C "$root" archive "$ref" filament_manager | tar -x -C "$target" --strip-com
 
 cfg="$target/config.yaml"
 sed -i \
-  -e 's/^name: .*/name: Gestion filaments (bêta)/' \
+  -e 's/^name: .*/name: Filothèque (bêta)/' \
   -e 's/^slug: .*/slug: filament_manager_beta/' \
   -e "s/^version: .*/version: \"$version\"/" \
-  -e 's/^panel_title: .*/panel_title: Filaments bêta/' \
+  -e 's/^panel_title: .*/panel_title: Filothèque bêta/' \
   -e 's/^stage: .*/stage: experimental/' \
   "$cfg"
 
-for key in 'name: Gestion filaments (bêta)' 'slug: filament_manager_beta' \
-           "version: \"$version\"" 'panel_title: Filaments bêta' 'stage: experimental'; do
+for key in 'name: Filothèque (bêta)' 'slug: filament_manager_beta' \
+           "version: \"$version\"" 'panel_title: Filothèque bêta' 'stage: experimental'; do
   grep -qxF "$key" "$cfg" || { echo "config.yaml : « $key » absent" >&2; exit 1; }
 done
 

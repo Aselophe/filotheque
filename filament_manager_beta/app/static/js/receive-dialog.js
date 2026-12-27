@@ -24,5 +24,5 @@ export function openReceiveDialog(line, order) {
     const r = await api.post("api/spools/receive", {
       order_id: order.order_id, filament_id: line.filament_id, count, location: placeSel.value });
     return r.moved;
-  }, "Reçues");
+  }, "Ranger");
 }

@@ -15,6 +15,8 @@
   <img src="docs/images/apercu-en.png" alt="Filothèque: home with the current print, quick window of an AMS slot, spool details" width="900">
 </p>
 
+<p align="center"><a href="#installation"><strong>Install</strong></a> · <a href="#features">Features</a> · <a href="#screenshots">Screenshots</a> · <a href="#currently-in-the-beta">In the beta</a> · <a href="https://github.com/Aselophe/filotheque/issues/new/choose">Report a problem</a></p>
+
 ---
 
 ## Why Filothèque?
@@ -44,7 +46,7 @@ Everything stays at home: no external resources, no account, no data sent anywhe
 - **Printers and prints**: printers of any brand, with or without an AMS; log a print by hand or from its slicer file, with
   history, filters and cost; optionally follow prints through Home Assistant and have the grams removed when they end (the app asks first
   when the spool or the weight is in doubt); correct the grams or the spool afterwards; on a
-  Bambu Lab, also the picture of the part, end time, temperatures, AMS humidity, live camera and a photo of the finished part; result (good, flawed, failed, test), notes and settings
+  Bambu Lab, also the picture of the part, end time, temperatures, AMS humidity, live camera and a photo of the finished part, all in full screen with one tap; result (good, flawed, failed, test), notes and settings
   kept with each print; Bambu Lab spools are
   recognised by their chip once linked, and noted in the right AMS slot on their own.
 - **Reviews and warnings**: rate each filament from 1 to 10, comment, mark it *discontinued*, *blocked* or
@@ -68,7 +70,24 @@ Everything stays at home: no external resources, no account, no data sent anywhe
 
 <p align="center"><img src="docs/images/pc-accueil-en.png" alt="Filothèque on a PC" width="900"></p>
 
-*Taken with sample data.*
+*Version 0.8.8, taken with sample data.*
+
+## Currently in the beta
+
+These are in **Filothèque (bêta)** and not in the regular add-on yet:
+
+- **Several homes, several countries**: create a site for each place, then look at the whole stock or at one site. Slots, stock value
+  and alerts follow that choice.
+- **One nozzle per printer**, when you have several.
+- **Shorter history**: a single result per print, and corrections tucked under “Fix or undo”.
+- **Settings grouped by use**: Printers, Lists and alerts, Display, Backups, About.
+- **About**: the installed version, the user guide, what's new and where to report a problem.
+
+| Two sites | A print | About |
+|:---:|:---:|:---:|
+| <img src="docs/images/beta-sites-en.png" width="230" alt="Home with a choice between all sites, Home and Workshop"> | <img src="docs/images/beta-impression-en.png" width="230" alt="A print in the history with its corrections"> | <img src="docs/images/beta-a-propos-en.png" width="230" alt="Settings, About: version, user guide, what's new"> |
+
+Both add-ons can be installed side by side: see [Regular and beta add-ons](#regular-and-beta-add-ons).
 
 ## Installation
 
@@ -96,7 +115,7 @@ materials, your nozzles and a first spool. On the home page, tap an empty AMS sl
 
 ## Regular and beta add-ons
 
-The repository holds two add-ons, **Gestion filaments** (everyday use) and **Gestion filaments (bêta)** (new
+The repository holds two add-ons, **Gestion filaments** (everyday use) and **Filothèque (bêta)** (new
 features first). They can run side by side and **keep separate data**: nothing you do in the beta moves to the
 regular add-on on its own, even when the feature is released there. To copy your data, download a backup
 (**Settings > Backup**) in one add-on and restore it in the other. A restore replaces all data of the add-on

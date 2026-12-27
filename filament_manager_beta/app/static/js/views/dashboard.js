@@ -89,7 +89,7 @@ function orderedCard(ordered, refresh) {
   const cents = ordered.reduce((t, o) => t + o.cents, 0);
   return h("section", { class: "card ordered" },
     h("h2", {}, "En commande"),
-    h("p", { class: "muted" }, `${spoolCount(count)} · ${chf(cents)} — pas encore arrivées, hors du stock.`),
+    h("p", { class: "muted" }, `${spoolCount(count)} · ${chf(cents)}. ${count === 1 ? "Pas encore comptée" : "Pas encore comptées"} dans le stock.`),
     h("p", { class: "hint" }, "Touchez une ligne pour indiquer combien de bobines sont arrivées."),
     ordered.map((o) => {
       const title = [o.supplier || (o.order_id ? "Sans fournisseur" : "Sans commande"),
@@ -173,7 +173,7 @@ function slotLink(s, title, lines, reserve) {
     lines);
 }
 
-/** Aucune bobine encore : les deux premières choses à faire, dans l'ordre. */
+/** Aucune bobine encore : les premières choses à faire, dans l'ordre. */
 function firstStepsCard() {
   const step = (href, title, text) => h("li", {}, h("a", { class: "row", href }, h("span", { class: "row-main" },
     h("span", { class: "row-title" }, title), h("span", { class: "row-sub" }, text))));
@@ -181,7 +181,8 @@ function firstStepsCard() {
     h("h2", {}, "Pour commencer"),
     h("ol", { class: "list" },
       step("#/parametres?ouvrir=mon-installation", "1. Votre installation", "Votre imprimante, avec ou sans AMS, et vos lieux de rangement."),
-      step("#/bobine/nouvelle", "2. Votre première bobine", "Sa marque, sa matière, sa couleur, son prix et où elle est rangée.")));
+      step("#/bobine/nouvelle", "2. Votre première bobine", "Sa marque, sa matière, sa couleur, son prix et où elle est rangée."),
+      step("#/parametres?ouvrir=suivi-des-impressions", "3. Vos impressions (facultatif)", "Avec une imprimante connue de Home Assistant, le filament utilisé se compte tout seul.")));
 }
 
 /** « Bonjour », « Bon après-midi » ou « Bonsoir » selon l'heure. */
@@ -233,8 +234,8 @@ export async function render(root) {
     h("p", { class: "greeting muted" }, greeting()),
     h("div", { class: "page-head" },
       h("h1", {}, "Accueil"),
-      h("a", { class: "chip", href: "#/buses" },
-        nozzles.length > 1 ? "Buses montées" : nozzles.length ? `Buse montée : ${nozzles[0]}` : "Aucune buse montée")),
+      d.has_spools || nozzles.length ? h("a", { class: "chip", href: "#/buses" },
+        nozzles.length > 1 ? "Buses montées" : nozzles.length ? `Buse montée : ${nozzles[0]}` : "Aucune buse montée") : null),
     ...[siteBar(() => refreshHome())].filter(Boolean),
     h("nav", { class: "quick-actions", "aria-label": "Raccourcis" },
       quickScan(),
@@ -247,7 +248,7 @@ export async function render(root) {
     ...(printed ? [printed] : []),
     ...d.groups.map(group),
     ...(d.restock.length ? [restockCard(d.restock)] : []), // root.append écrirait « null »
-    h("div", { class: "grid-2" },
+    ...(d.has_spools ? [h("div", { class: "grid-2" }, // sans bobine : rien que des zéros
       h("section", { class: "card hero" },
         h("h2", {}, "Valeur du stock"),
         h("p", { class: "big num" }, chf(d.stock_value_cents)),
@@ -265,7 +266,7 @@ export async function render(root) {
         h("h2", {}, "Stock par matière"),
         d.stock_by_material.length
           ? h("ul", { class: "list" }, d.stock_by_material.map(materialRow))
-          : h("p", { class: "muted" }, "Aucune bobine en stock."))),
+          : h("p", { class: "muted" }, "Aucune bobine en stock.")))] : []),
     ...(d.ordered.length ? [orderedCard(d.ordered, async () => {
       const y = window.scrollY;
       root.replaceChildren();

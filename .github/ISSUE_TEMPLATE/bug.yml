@@ -28,7 +28,7 @@ body:
       label: Module
       options:
         - Gestion filaments (normal)
-        - Gestion filaments (bêta)
+        - Filothèque (bêta)
     validations:
       required: true
   - type: input

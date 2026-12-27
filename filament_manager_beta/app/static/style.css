@@ -1,4 +1,4 @@
-/* Gestion filaments — téléphone d'abord, utilisable sur PC. Aucune ressource externe. */
+/* Filothèque — téléphone d'abord, utilisable sur PC. Aucune ressource externe. */
 
 :root {
   --bg: #f5f5fa;
@@ -1532,3 +1532,8 @@ form + h3, .actions + .hint, .actions + .period-dates, .actions + form, .actions
 .site-bar { margin: 4px 0 14px; gap: 8px; padding: 0; }
 .site-bar .facet-chip { min-height: 40px; }
 .printer-nozzles { margin-top: 16px; }
+
+/* ---------- Première impression (0.9.1) ---------- */
+/* corrections d'une impression : repliées, sans cadre de plus */
+.print-history .print-fix { margin-top: 4px; padding-top: 0; border-top: 0; }
+.print-history .print-fix > summary { min-height: 44px; }

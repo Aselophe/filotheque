@@ -71,7 +71,7 @@ export async function openNoteDialog() {
   editor.add({ place: null, grams: null });
 
   const done = await formModal("Noter une impression", [
-    followed.length ? h("p", { class: "tray-seen" }, "Pour une autre impression : celle en cours est déjà suivie et apparaîtra ici à la fin.") : null,
+    followed.length ? h("p", { class: "hint" }, "Pour une autre impression : celle en cours est déjà suivie et apparaîtra ici à la fin.") : null,
     field("Fichier d'impression (facultatif)", fileIn,
       "Remplit les grammes. Fichier .gcode, .gcode.3mf ou .bgcode de votre logiciel d'impression ; il est lu ici, jamais envoyé."),
     err, plateHolder,
@@ -82,7 +82,7 @@ export async function openNoteDialog() {
     result.el,
   ], () => api.post("api/prints", { name: nameIn.value, printer_id: printerSel ? Number(printerSel.value) : null, lines: editor.read(),
     result: result.result() }),
-  "Retirer du stock");
+  "Enregistrer");
   if (done) toast("Impression notée", "ok");
   return Boolean(done);
 }

@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## 0.9.1-beta.1
+
+- Le module s'appelle maintenant **Filothèque (bêta)**, et « Filothèque bêta » dans la barre latérale. Vos données ne changent pas.
+- Paramètres rangés dans l'ordre où on en a besoin : Imprimantes, Listes et alertes, Affichage, Sauvegardes, À propos.
+- **À propos** (nouveau) : la version installée, le mode d'emploi, les nouveautés et où signaler un problème.
+- Impressions : un seul résultat par ligne. « Changer la bobine », « Corriger les grammes » et « Annuler le retrait » sont
+  sous **Corriger ou annuler**.
+- Fiches des filaments : la provenance des valeurs est dite une fois, plus à chaque ligne.
+- Premier lancement : trois étapes au lieu de deux, et chaque page encore vide dit à quoi elle sert et quoi faire.
+- Boutons plus clairs : **Ranger** pour une réception, **Enregistrer** pour une impression notée, **Bobine finie** sur une place.
+- Tous les textes relus, en français et en anglais.
+
 ## 0.9.0-beta.2
 
 - Après « Copier les données dans la bêta » ou « Remplacer », les images des impressions suivent aussitôt ; un message dit combien.

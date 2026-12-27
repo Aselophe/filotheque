@@ -23,6 +23,8 @@
   <img src="docs/images/apercu.png" alt="Filothèque : accueil avec l'impression en cours, fenêtre rapide d'une place d'AMS, fiche d'une bobine" width="900">
 </p>
 
+<p align="center"><a href="#installation"><strong>Installer</strong></a> · <a href="#fonctions">Fonctions</a> · <a href="#captures-décran">Captures d'écran</a> · <a href="#en-ce-moment-dans-la-bêta">Dans la bêta</a> · <a href="filament_manager/DOCS.md">Mode d'emploi</a> · <a href="https://github.com/Aselophe/filotheque/issues/new/choose">Signaler un problème</a></p>
+
 ---
 
 ## Pourquoi Filothèque ?
@@ -69,6 +71,7 @@ Tout reste chez vous : aucune ressource externe, aucun compte, aucune donnée en
   alerte si la bobine ne suffira pas, grammes retirés tout seuls à la fin. En cas de doute sur la bobine ou le poids,
   l'application demande d'abord ; vous pouvez aussi choisir qu'elle demande toujours. Avec une Bambu Lab : image de la pièce, heure de fin,
   températures, humidité des AMS, caméra (en direct quand l'imprimante le permet) et photo de la pièce finie.
+- **Plein écran** : touchez l'image de la pièce, la caméra ou la photo de fin, puis glissez de l'une à l'autre.
 - **Corriger après coup** : changer les grammes ou la bobine d'une impression, ou annuler le retrait, même si la bobine a
   servi depuis.
 - **Réglages gardés** avec chaque impression, à reprendre dans ceux du filament : relevés sur l'imprimante avec une Bambu Lab
@@ -133,7 +136,25 @@ Tout reste chez vous : aucune ressource externe, aucun compte, aucune donnée en
 
 <p align="center"><img src="docs/images/pc-accueil.png" alt="Filothèque sur PC" width="900"></p>
 
-*Captures faites avec des données d'exemple.*
+*Captures de la version 0.8.8, faites avec des données d'exemple.*
+
+## En ce moment dans la bêta
+
+Ces nouveautés sont dans **Filothèque (bêta)** et pas encore dans le module normal :
+
+- **Plusieurs maisons, plusieurs pays** : créez un site pour chaque endroit, puis regardez tout le stock ensemble ou un seul site.
+  Les places, la valeur du stock et les alertes suivent ce choix.
+- **Une buse par imprimante**, quand vous en avez plusieurs.
+- **Historique plus court** : un seul résultat par impression, et les corrections rangées sous « Corriger ou annuler ».
+- **Paramètres rangés par usage** : Imprimantes, Listes et alertes, Affichage, Sauvegardes, À propos.
+- **À propos** : la version installée, le mode d'emploi, les nouveautés et où signaler un problème.
+
+| Deux sites | Une impression | À propos |
+|:---:|:---:|:---:|
+| <img src="docs/images/beta-sites.png" width="230" alt="Accueil avec le choix entre tous les sites, Maison et Atelier"> | <img src="docs/images/beta-impression.png" width="230" alt="Une impression de l'historique avec ses corrections"> | <img src="docs/images/beta-a-propos.png" width="230" alt="Paramètres, À propos : version, mode d'emploi, nouveautés"> |
+
+Tout est dans le [journal de la bêta](filament_manager_beta/CHANGELOG.md). Les deux modules s'installent côte à côte :
+voir [Version normale et version bêta](#version-normale-et-version-bêta).
 
 ## Installation
 
@@ -194,8 +215,8 @@ Le dépôt contient deux modules :
 
 | Module | Dossier | Pour qui |
 |---|---|---|
-| **Gestion filaments** | [`filament_manager/`](filament_manager) | l'usage de tous les jours |
-| **Gestion filaments (bêta)** | [`filament_manager_beta/`](filament_manager_beta) | essayer les nouveautés avant tout le monde |
+| **Gestion filaments** | [`filament_manager/`](filament_manager) | l'usage de tous les jours (« Filaments » dans la barre latérale) |
+| **Filothèque (bêta)** | [`filament_manager_beta/`](filament_manager_beta) | essayer les nouveautés avant tout le monde (« Filothèque bêta » dans la barre latérale) |
 
 Les deux peuvent tourner en même temps : **leurs données sont séparées**. Ce que vous faites dans la bêta
 (bobines, réglages, avis…) ne passe **pas** tout seul dans le module normal, même quand la nouveauté y devient

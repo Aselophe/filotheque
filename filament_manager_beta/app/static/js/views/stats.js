@@ -105,7 +105,7 @@ function summaryCard(s) {
     h("p", { class: "summary-line" }, h("strong", { class: "big num" }, chf(s.spent_cents)), " dépensés"),
     h("p", { class: "summary-line" }, h("strong", { class: "big num" }, chf(s.consumed_cost_cents)), " utilisés",
       h("span", { class: "muted" }, ` (${kg(s.consumed_g)})`)),
-    prev ? h("p", { class: "muted compare" }, "Période précédente : ",
+    prev && (prev.spent_cents || prev.consumed_g) ? h("p", { class: "muted compare" }, "Période précédente : ",
       compare(s.spent_cents, prev.spent_cents, chf), " dépensés · ",
       compare(s.consumed_cost_cents, prev.consumed_cost_cents, chf), ` utilisés (${kg(prev.consumed_g)})`) : null,
     h("dl", { class: "stats" },

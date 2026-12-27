@@ -1,5 +1,7 @@
-// Paramètres, en quatre groupes : Affichage (apparence, accueil, devise, commandes), Mes listes (installation, alertes de
-// stock, matières, marques, fournisseurs, types de buse, avertissements), Impressions (suivi, historique et images), Sauvegardes (fichier, automatique, copie du module normal).
+// Paramètres, en cinq groupes, ce qui se règle d'abord en haut : Imprimantes (installation, suivi, historique et images), Listes et
+// alertes (alertes de stock, marques, matières, fournisseurs, types de buse, avertissements), Affichage (apparence, accueil,
+// commandes, devise), Sauvegardes (fichier, automatique, copie du module normal), À propos (version, aide).
+import { aboutCard } from "../about.js";
 import { openAlertDialog } from "../alert-dialog.js";
 import { alertRule, currentText } from "../alerts.js";
 import { severalSites, siteName } from "../sites.js";
@@ -36,28 +38,30 @@ const LISTS = [
 const TARE_LABEL = "Poids de la bobine vide (g)";
 
 export async function render(root, _params, query = {}) {
-  const app = await api.get("api/settings");
+  const [app, version] = await Promise.all([api.get("api/settings"), api.get("api/health").then((x) => x.version, () => null)]);
   const cards = await Promise.all(LISTS.map(listCard));
   const [safetyCopies, autoBackups] = await Promise.all([
     api.get("api/backup/safety-copies"), api.get("api/backup/auto")]);
   root.append(
     h("div", { class: "page-head" }, h("h1", {}, "Paramètres")),
+    groupTitle("Imprimantes"),
+    await installationCard(app),
+    printsSettingsCard(app),
+    await storageCard(),
+    groupTitle("Listes et alertes"),
+    await alertsCard(app),
+    ...cards,
     groupTitle("Affichage"),
     appearanceCard(),
     homeCard(app),
     ordersCard(app),
     currencyCard(app),
-    groupTitle("Mes listes"),
-    await installationCard(app),
-    await alertsCard(app),
-    ...cards,
-    groupTitle("Impressions"),
-    printsSettingsCard(app),
-    await storageCard(),
     groupTitle("Sauvegardes"),
     backupCard(safetyCopies),
     autoBackupCard(app, autoBackups),
-    ...(app.beta ? [normalCard()] : []));
+    ...(app.beta ? [normalCard()] : []),
+    groupTitle("À propos"),
+    aboutCard({ version, beta: app.beta }));
   foldSections(root, query.ouvrir);
   root.querySelector(".page-head").after(groupIndex(root));
   compactRowActions(root);
@@ -106,9 +110,10 @@ const ABOUT = {
   "marques": "Les fabricants de vos filaments, avec le poids de leur bobine vide pour calculer le restant à la balance.",
   "fournisseurs": "Les boutiques où vous achetez, à choisir dans une commande, avec leur site et leur contact.",
   "types-de-buse": "Les sortes de buses (laiton, acier trempé…) à choisir quand vous ajoutez une buse.",
-  "avertissements": "Vos rappels, comme « Appliquer de la colle » : cochez-les sur un filament, ils s'affichent quand vous le chargez.",
+  "avertissements": "Vos rappels, comme « Appliquer de la colle » : cochez-les sur un filament, ils s'affichent quand vous mettez une de ses bobines sur l'imprimante.",
   "sauvegarde": "Garder toutes vos données dans un fichier, ou les remettre à partir d'un fichier.",
   "sauvegarde-automatique": "Une copie de vos données chaque jour, sans rien faire. Choisissez où la garder, désactivez-la, ou revenez à un jour précédent.",
+  "aide-et-version": "La version installée, le mode d'emploi, les nouveautés, et où signaler un problème.",
   "donnees-du-module-normal": "Essayer la bêta avec vos vraies bobines, copiées du module normal. Remplace les données de la bêta ; le module normal n'est pas modifié.",
 };
 
@@ -144,7 +149,7 @@ function foldSections(root, openKey) {
 
 const groupTitle = (title) => h("h2", { class: "settings-group anchored" }, title);
 
-/** Les quatre groupes en pastilles, collées en haut : un toucher y amène. */
+/** Les groupes en pastilles, collées en haut : un toucher y amène. */
 function groupIndex(root) {
   return h("nav", { class: "section-index", "aria-label": "Sections" },
     [...root.querySelectorAll(".settings-group")].map((title) => h("button", { type: "button", class: "index-chip",
@@ -510,7 +515,7 @@ async function installationCard(app) {
     },
   },
   field("Emplacement par défaut", stockIn, "Reçoit les bobines terminées, sorties du stock ou enlevées de l'imprimante"),
-  h("div", { class: "actions" }, h("button", { type: "submit", class: "btn primary" }, "Enregistrer l'installation")));
+  h("div", { class: "actions" }, h("button", { type: "submit", class: "btn primary" }, "Enregistrer")));
 
   await refresh();
   return h("section", { class: "card" },
@@ -679,7 +684,7 @@ function backupCard(safetyCopies) {
     } });
   return h("section", { class: "card" },
     h("h2", {}, "Sauvegarde"),
-    h("p", {}, "Archive complète : données et photos. Les sauvegardes de Home Assistant incluent aussi ces données."),
+    h("p", {}, "Un seul fichier avec toutes vos données et vos photos. Les sauvegardes de Home Assistant les contiennent aussi."),
     restored ? h("p", { class: "ok-box" },
       "Restauration terminée. Copie de sécurité des données remplacées : ",
       h("strong", {}, restored), " (à télécharger ci-dessous).") : null,

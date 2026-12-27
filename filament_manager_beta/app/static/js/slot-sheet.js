@@ -241,7 +241,7 @@ function slotMenu(slot, nozzle) {
       h("div", { class: "sheet-actions" },
         act("Changer de bobine", "", "bobines", () => close("changer")),
         act("Ranger", "", "retirer", store),
-        act("Terminée", "danger", "supprimer", async () => {
+        act("Bobine finie", "danger", "supprimer", async () => {
           const answer = await confirmFinish(s, slot);
           if (answer === "ranger") { await store(); return; }
           if (answer !== "terminer") return;
