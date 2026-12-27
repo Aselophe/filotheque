@@ -14,8 +14,8 @@ export function filamentFacts(f) {
 /** Matière à écrire après le modèle ; vide si le modèle la dit déjà (« PLA Basic », « PLA+ »), ou s'il n'y a pas de modèle. */
 export function lineMaterial({ model, material }) {
   if (!model) return "";
-  const words = model.toUpperCase().split(/[^\p{L}\p{N}]+/u);
-  return words.includes(material.toUpperCase()) ? "" : material;
+  const word = material.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, "iu").test(model) ? "" : material;
 }
 
 /** Ce qui est noté pour un filament, toutes couleurs confondues. */

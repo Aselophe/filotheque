@@ -46,6 +46,9 @@ test("lineMaterial : la matière, sauf si le nom la dit déjà", () => {
   assert.equal(lineMaterial({ model: "Displate", material: "PLA" }), "PLA");
   assert.equal(lineMaterial({ model: "PETG HF", material: "PET" }), "PET"); // une autre matière
   assert.equal(lineMaterial({ model: "", material: "ASA" }), "");
+  assert.equal(lineMaterial({ model: "PLA-CF Matte", material: "PLA-CF" }), ""); // matière en plusieurs mots
+  assert.equal(lineMaterial({ model: "Silk PLA+", material: "PLA+" }), "");
+  assert.equal(lineMaterial({ model: "PLA Basic", material: "PLA+" }), "PLA+");
 });
 
 test("lineSummary : ce qui est noté, en mots courants", () => {

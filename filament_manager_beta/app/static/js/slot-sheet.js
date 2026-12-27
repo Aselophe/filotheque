@@ -71,7 +71,7 @@ export async function storeSpool(slot, spool) {
   return true;
 }
 
-/** Confirmation de « Terminée » : quelle bobine, ce qu'il en reste (mise en garde s'il en reste), où la
+/** Confirmation de « Bobine finie » : quelle bobine, ce qu'il en reste (mise en garde s'il en reste), où la
  *  retrouver ; « Ranger plutôt » si elle n'est pas finie. Résout "terminer", "ranger" ou null. */
 function confirmFinish(s, slot) {
   const left = s.remaining_g > 0;

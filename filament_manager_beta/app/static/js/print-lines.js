@@ -26,7 +26,7 @@ export function linesToApply(rows) {
 export function lineWarning(g, left, ranOut) {
   if (!(g > 0) || left === undefined) return null;
   if (ranOut) return g >= left ? "L'AMS a vu cette bobine se vider : elle passera à « Terminée »."
-    : `L'AMS a vu cette bobine se vider, mais il en resterait ${grams(left - g)} selon l'appli. Si elle est finie, marquez-la « Terminée ».`;
+    : `L'AMS a vu cette bobine se vider, mais il en resterait ${grams(left - g)} selon l'appli. Si elle est finie, touchez « Bobine finie » sur sa place.`;
   if (left === 0) return "Déjà à 0 g selon l'appli : notez d'abord son vrai restant.";
   return g >= left ? `Il n'en reste que ${grams(left)} selon l'appli : elle sera à vérifier.` : null;
 }

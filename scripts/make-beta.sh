@@ -35,6 +35,8 @@ sed -i \
   -e 's/^panel_title: .*/panel_title: Filothèque bêta/' \
   -e 's/^stage: .*/stage: experimental/' \
   "$cfg"
+# lien vers le projet, absent des versions du module normal d'avant la 0.9.1
+grep -q '^url: ' "$cfg" || sed -i '/^slug: /a url: https://github.com/Aselophe/filotheque' "$cfg"
 
 for key in 'name: Filothèque (bêta)' 'slug: filament_manager_beta' \
            "version: \"$version\"" 'panel_title: Filothèque bêta' 'stage: experimental'; do

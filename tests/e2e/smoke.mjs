@@ -4041,10 +4041,10 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       }
       if (SHOTS) await about.screenshot({ path: join(SHOTS, "a-propos-390.png") });
 
-      await open("/references");
-      await page.getByRole("heading", { name: "Filaments" }).waitFor();
-      await page.locator("#main .count").waitFor();
-      assert.ok(!(await page.locator("#main").innerText()).includes("Fiche vide"));
+      await open("/reglages");
+      await page.locator("a.line-row").first().waitFor();
+      const notes = await page.locator("a.line-row .row-sub").allInnerTexts();
+      assert.ok(notes.length && notes.every((t) => /^(Rien de noté|Fiche fabricant|\d+ (buses?|couleurs?) )/.test(t)), notes.join(" | "));
     } finally {
       await api("POST", `api/prints/${id}/undo`);
       await api("POST", `api/prints/${id}/ignore`).catch(() => {});

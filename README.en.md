@@ -46,7 +46,7 @@ Everything stays at home: no external resources, no account, no data sent anywhe
 - **Printers and prints**: printers of any brand, with or without an AMS; log a print by hand or from its slicer file, with
   history, filters and cost; optionally follow prints through Home Assistant and have the grams removed when they end (the app asks first
   when the spool or the weight is in doubt); correct the grams or the spool afterwards; on a
-  Bambu Lab, also the picture of the part, end time, temperatures, AMS humidity, live camera and a photo of the finished part, all in full screen with one tap; result (good, flawed, failed, test), notes and settings
+  Bambu Lab, also the picture of the part, end time, temperatures, AMS humidity, live camera and a photo of the finished part (pictures and camera open in full screen with one tap); result (good, flawed, failed, test), notes and settings
   kept with each print; Bambu Lab spools are
   recognised by their chip once linked, and noted in the right AMS slot on their own.
 - **Reviews and warnings**: rate each filament from 1 to 10, comment, mark it *discontinued*, *blocked* or
