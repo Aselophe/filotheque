@@ -218,7 +218,7 @@ la bêta reprend l'image du modèle et la photo de fin du module normal, qui pri
 rien écrit. Le module normal, lui, prend dans la bêta seulement les images qui lui manquent, s'il reste de la place, jamais les notes ni le reste.
 S'il n'y a d'image nulle part, rien n'est affiché. Chacun garde sa copie, avec
 sa propre durée de conservation, et une image vidée ne revient pas. Après une copie, elles suivent aussitôt ; sinon, toutes les
-dix minutes. **Paramètres > Données du module normal** dit quand elles ont été reprises, ou pourquoi elles ne l'ont pas été.
+dix minutes. Dans la bêta, **Paramètres > Données du module normal** dit quand elles ont été reprises, ou pourquoi elles ne l'ont pas été.
 
 **Du module normal vers la bêta**, un bouton suffit : dans la bêta, **Paramètres > Données du module normal > Copier les
 données dans la bêta**. Le module normal doit être démarré ; s'il est arrêté, sa dernière sauvegarde automatique du

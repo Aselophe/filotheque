@@ -106,7 +106,7 @@ materials, your nozzles and a first spool. On the home page, tap an empty AMS sl
 
 The repository holds two add-ons, **Gestion filaments** (everyday use) and **Filothèque (bêta)** (new
 features first). They can run side by side and **keep separate data**: nothing you do in the beta moves to the
-regular add-on on its own, even when the feature is released there. To copy your data, download a backup
+regular add-on on its own, even when the feature is released there (except print pictures it is missing). To copy your data, download a backup
 (**Settings > Backup**) in one add-on and restore it in the other. A restore replaces all data of the add-on
 that receives it (a safety copy is kept) and works when that add-on is the **same version or newer**; a backup
 from a newer version is refused, or restored without its new features.
