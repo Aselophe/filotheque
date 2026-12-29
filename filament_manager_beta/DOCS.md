@@ -256,7 +256,8 @@ sauvegarde d'une version plus récente est refusée, ou reprise sans ses nouveau
 bêta, toujours ; de la bêta vers le module normal, une fois la version définitive installée.
 
 Vous passez de la bêta au module normal ? **Arrêtez ensuite la bêta.** Vos réglages d'alertes et l'imprimante suivie sont
-copiés aussi : si les deux modules tournent, chaque message arrive deux fois.
+copiés aussi : si les deux modules tournent, chaque message arrive deux fois. Le timelapse, lui, est à réactiver dans
+**Paramètres > Timelapse**, et ses vidéos restent dans la bêta : téléchargez d'abord celles auxquelles vous tenez.
 
 ## Sauvegarde automatique
 

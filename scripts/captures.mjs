@@ -1,7 +1,7 @@
 // Refait les captures d'écran du README (docs/images) avec des données d'exemple, sur une base vide.
 // Usage : node scripts/captures.mjs   (CHROME = navigateur, PYTHON = interpréteur si pas de .venv, OUT = autre dossier)
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,7 +68,7 @@ async function start(browser, w, port) {
     }
     const ids = await fill(api, w);
     await dress(browser, data, ids);
-    return { base, ids, api, stop };
+    return { base, data, ids, api, stop };
   } catch (e) { await stop(); throw e; }
 }
 
@@ -175,6 +175,23 @@ db.commit()`, data, JSON.stringify(made)]);
   await page.close();
 }
 
+/** Timelapse d'exemple : la pièce dessinée monte couche par couche ; la dernière image sert de photo de fin. */
+async function film(browser, data, { id, part: name, color, at }) {
+  const stem = `${id}-${at.replace(/\D/g, "")}`, shots = mkdtempSync(join(tmpdir(), "filotheque-film-"));
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  try {
+    await page.setContent(`<style>body{margin:0;background:linear-gradient(#c9ccd6 62%,#4a4d58 62%)}svg{position:absolute;left:260px;top:45px;width:440px;height:440px}</style>
+      ${part(name, color, `color-mix(in srgb, ${color} 72%, #777)`)}`);
+    for (let i = 1; i <= 60; i++) {
+      await page.evaluate((hidden) => { document.querySelector("svg").style.clipPath = `inset(${hidden}% 0 0 0)`; }, 78 - (i / 60) * 56);
+      await page.screenshot({ path: join(shots, `${String(i).padStart(6, "0")}.jpg`), quality: 88 });
+    }
+    copyFileSync(join(shots, "000060.jpg"), join(data, "prints", `${stem}-fin.jpg`));
+    mkdirSync(join(data, "timelapses"), { recursive: true });
+    execFileSync(PY, ["-m", "app.services.film_maker", shots, join(data, "timelapses", `${stem}.mp4`)], { cwd: join(ROOT, "filament_manager") });
+  } finally { await page.close(); rmSync(shots, { recursive: true, force: true }); }
+}
+
 /** Page ouverte sur l'exemple, avec une impression en cours comme la donne une Bambu Lab suivie dans Home Assistant. */
 async function open(browser, { base, ids }, w, lang, hash, { viewport = PHONE, mode = "light", ready = "h1", live = true } = {}) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2, locale: lang === "fr" ? "fr-CH" : "en-GB", timezoneId: TZ, reducedMotion: "reduce" });
@@ -252,7 +269,7 @@ async function capture(browser, lang, port) {
   await compose(browser, `apercu${end}`, { width: 1408, height: 915 }, [[`accueil${end}`, 80, 60], [`fenetre-rapide${end}`, 515, 30], [`fiche-bobine${end}`, 950, 60]], "", 2);
 }
 
-/** Sur une base à part, pour que le deuxième site n'apparaisse pas ailleurs : une impression dépliée, Paramètres > À propos, deux sites. */
+/** Sur une base à part, pour que le deuxième site n'apparaisse pas ailleurs : une impression dépliée, un timelapse, Paramètres > À propos, deux sites. */
 async function captureSites(browser, lang, port) {
   const w = WORDS[lang], end = lang === "fr" ? ".png" : "-en.png";
   const app = await start(browser, w, port);
@@ -268,6 +285,13 @@ async function captureSites(browser, lang, port) {
       await page.locator(".print-history > details > summary").first().click();
       await page.locator(".print-fix > summary").first().click();
       await scrollTo(page, ".print-history", 60);
+    });
+    const planter = app.ids.made.find((p) => p.part === "planter");
+    await film(browser, app.data, planter);
+    await shot("timelapse", "/impressions", { live: false, ready: ".print-history" }, async (page) => {
+      await page.locator(".print-history > details > summary", { hasText: w.planter }).first().click();
+      await page.locator(".print-film video").first().waitFor();
+      await scrollTo(page, ".print-history > details[open]", 60);
     });
     await shot("a-propos", "/parametres?ouvrir=aide-et-version", { live: false, ready: ".about" }, (page) => page.evaluate(() => scrollTo(0, document.body.scrollHeight)));
     await app.api("POST", "sites", { current_name: w.home, name: w.away });

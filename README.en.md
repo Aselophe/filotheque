@@ -70,9 +70,9 @@ Everything stays at home: no external resources, no account, no data sent anywhe
 |:---:|:---:|:---:|
 | <img src="docs/images/impressions-en.png" width="200" alt="Prints"> | <img src="docs/images/bobines-en.png" width="200" alt="Spools"> | <img src="docs/images/compta-en.png" width="200" alt="Accounting"> |
 
-| Two sites | Fix a print | About |
-|:---:|:---:|:---:|
-| <img src="docs/images/sites-en.png" width="200" alt="Home with a choice between all sites, Home and Workshop"> | <img src="docs/images/correction-en.png" width="200" alt="A print in the history with its corrections"> | <img src="docs/images/a-propos-en.png" width="200" alt="Settings, About: version, user guide, what's new"> |
+| Timelapse | Two sites | Fix a print | About |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/timelapse-en.png" width="200" alt="A print in the history with its timelapse to watch and download"> | <img src="docs/images/sites-en.png" width="200" alt="Home with a choice between all sites, Home and Workshop"> | <img src="docs/images/correction-en.png" width="200" alt="A print in the history with its corrections"> | <img src="docs/images/a-propos-en.png" width="200" alt="Settings, About: version, user guide, what's new"> |
 
 <p align="center"><img src="docs/images/pc-accueil-en.png" alt="Filothèque on a PC" width="900"></p>
 

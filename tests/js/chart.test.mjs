@@ -12,11 +12,12 @@ test("niceScale : maximum arrondi et graduations régulières", () => {
 
 test("seriesValue : CHF ou kg selon la série", () => {
   const row = { total_cents: 9000, bought_g: 2500, consumed_cost_cents: 1230, consumed_g: 1950,
-    sales_cents: 1500, sold_g: 500, given_lost_cents: 200, given_lost_g: 100 };
-  assert.deepEqual(SERIES.map((s) => s.key), ["buy", "use", "good", "fail", "sale", "out"]);
+    sales_cents: 1500, sold_g: 500, given_lost_cents: 200, given_lost_g: 100, test_cost_cents: 40, test_g: 14 };
+  assert.deepEqual(SERIES.map((s) => s.key), ["buy", "use", "good", "fail", "test", "sale", "out"]);
   assert.equal(seriesValue(row, "buy", "chf"), 90);
   assert.equal(seriesValue(row, "buy", "kg"), 2.5);
   assert.equal(seriesValue(row, "use", "kg"), 1.95);
+  assert.equal(seriesValue(row, "test", "chf"), 0.4);
   assert.equal(seriesValue(row, "sale", "chf"), 15);
   assert.equal(seriesValue(row, "out", "kg"), 0.1);
 });

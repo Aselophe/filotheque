@@ -139,9 +139,9 @@ Tout reste chez vous : aucune ressource externe, aucun compte, aucune donnée en
 |:---:|:---:|:---:|:---:|
 | <img src="docs/images/avis.png" width="200" alt="Mon avis"> | <img src="docs/images/rappel.png" width="200" alt="Avertissements"> | <img src="docs/images/compta.png" width="200" alt="Comptabilité"> | <img src="docs/images/sombre.png" width="200" alt="Mode sombre"> |
 
-| Deux sites | Corriger une impression | À propos |
-|:---:|:---:|:---:|
-| <img src="docs/images/sites.png" width="200" alt="Accueil avec le choix entre tous les sites, Maison et Atelier"> | <img src="docs/images/correction.png" width="200" alt="Une impression de l'historique avec ses corrections"> | <img src="docs/images/a-propos.png" width="200" alt="Paramètres, À propos : version, mode d'emploi, nouveautés"> |
+| Timelapse | Deux sites | Corriger une impression | À propos |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/timelapse.png" width="200" alt="Une impression de l'historique avec son timelapse à regarder et à télécharger"> | <img src="docs/images/sites.png" width="200" alt="Accueil avec le choix entre tous les sites, Maison et Atelier"> | <img src="docs/images/correction.png" width="200" alt="Une impression de l'historique avec ses corrections"> | <img src="docs/images/a-propos.png" width="200" alt="Paramètres, À propos : version, mode d'emploi, nouveautés"> |
 
 <p align="center"><img src="docs/images/pc-accueil.png" alt="Filothèque sur PC" width="900"></p>
 
