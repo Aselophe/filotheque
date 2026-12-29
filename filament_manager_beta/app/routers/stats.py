@@ -45,7 +45,7 @@ BREAKDOWN_KEYS = {
 }
 # identifiant de la marque / matière / du fournisseur d'une ligne (lien vers ses bobines) ; None sans fournisseur
 BREAKDOWN_IDS = {"brand": "brand_id", "material": "material_id", "supplier": "supplier_id"}
-CHART_RESULTS = {"reussie": "success", "ratee": "failed"}  # résultats d'impression montrés par le graphique
+CHART_RESULTS = {"reussie": "success", "ratee": "failed", "test": "test"}  # résultats d'impression montrés par le graphique
 MAX_MONTHS = 24  # au-delà, « Par mois » regroupe par année
 
 
@@ -300,7 +300,7 @@ def _periods(conn, start: Optional[str], end: Optional[str],
             and (brand_id is None or r["brand_id"] == brand_id)}
     amount_cols = ("spools_cents",) + FEE_COLS
     counters = amount_cols + ("bought_g", "consumed_g", "sales_cents", "sold_g", "given_lost_g", "success_g", "success_cost_cents",
-                               "failed_g", "failed_cost_cents")
+                               "failed_g", "failed_cost_cents", "test_g", "test_cost_cents")
     rows: dict[str, dict] = {}
     for m in months:
         rows.setdefault(key(m), {"key": key(m), **{c: 0 for c in counters}, "share_cents": 0})

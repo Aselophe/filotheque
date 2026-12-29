@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.9.2-beta.1
+
+- Graphique de la Comptabilité : les impressions marquées **Test** y sont aussi. Touchez « Tests » pour les cacher ou les remettre.
+- Réussies, ratées et tests forment maintenant une seule barre par mois, empilés : moins de barres côte à côte, plus lisible sur téléphone.
+- Graphique sur deux ans : le dernier mois sous les barres n'est plus coupé au bord.
+
 ## 0.9.1-beta.2
 
 - Historique des impressions : celles dont vous n'avez pas dit comment est la pièce sont marquées **Sans réponse**, en bleu avec un

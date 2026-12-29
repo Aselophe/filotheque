@@ -2481,6 +2481,13 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     await chart.locator(".chart-detail").getByText(/Réussies.*CHF.*g/).waitFor();
     if (SHOTS) await chart.screenshot({ path: join(SHOTS, "graphique-resultats-390.png") });
     await chart.locator(".chart-detail").getByText(/Ratées.*CHF.*50\sg/).waitFor();
+    if (ADDON.endsWith("_beta")) { // tests : au-dessus des ratées, dans la même barre
+      const [top, under] = [await chart.locator("svg .bar.stest").last().boundingBox(), await chart.locator("svg .bar.sfail").last().boundingBox()];
+      assert.ok(Math.abs(top.x - under.x) < 0.5 && top.y + top.height <= under.y, JSON.stringify([top, under]));
+      await chart.locator(".chart-detail").getByText(/Tests.*CHF.*50\sg/).waitFor();
+      await chart.getByRole("button", { name: "Tests" }).click();
+      assert.equal(await chart.locator("svg .bar.stest").count(), 0);
+    }
     await chart.getByRole("button", { name: "Ratées" }).click();
     assert.equal(await chart.locator("svg .bar.sfail").count(), 0);
     await chart.getByText("Voir les chiffres").click(); // tableau large : la page ne déborde pas

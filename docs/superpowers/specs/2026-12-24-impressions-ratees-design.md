@@ -60,3 +60,15 @@ donc comme ratée. Cela ne concerne pas les Bambu Lab.
 2. Marquer : validation, note à la main, changement après coup ; refus pour une impression arrêtée.
 3. Chiffres : par période et par bobine.
 4. Écrans, traductions, documentation, parcours dans le navigateur.
+
+## Suite : les tests dans le graphique (bêta 0.9.2-beta.1)
+
+Demande : « sur la comptabilité je ne vois pas les test », puis « je veux bien aussi sur les graphiques ».
+
+- Une barre de plus par mois donnerait des barres d'environ 3 px sur téléphone. Écarté, comme un bouton « Tests » éteint au
+  départ : la personne ne les verrait toujours pas.
+- Choix : réussies, ratées et tests **empilés dans une seule barre**. Trois barres par mois au lieu de cinq. Chaque nom reste un bouton
+  qui cache ou remet sa série ; tous sont affichés au départ. Le détail du mois donne montant et grammes.
+- Un test garde 2 px au moins, sinon quelques grammes ne se verraient pas à côté de centaines.
+- « Avec défauts » et « Sans réponse » restent seulement dans Consommation : la barre empilée peut être plus basse qu'elle.
+- Couleur : gris, comme la ligne « Tests » de la carte Résultat des impressions.

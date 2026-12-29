@@ -9,7 +9,7 @@ import { linesToApply } from "../../filament_manager_beta/app/static/js/print-li
 import * as live from "../../filament_manager_beta/app/static/js/print-live.js";
 import * as trace from "../../filament_manager_beta/app/static/js/print-trace.js";
 import { costText, otherResults, shareText } from "../../filament_manager_beta/app/static/js/print-results.js";
-import { SERIES, seriesValue } from "../../filament_manager_beta/app/static/js/chart.js";
+import { barColumns, SERIES, seriesValue } from "../../filament_manager_beta/app/static/js/chart.js";
 import { suggestSpool } from "../../filament_manager_beta/app/static/js/print-note.js";
 import { givesText } from "../../filament_manager_beta/app/static/js/views/prints-settings.js";
 import { tr } from "../../filament_manager_beta/app/static/js/i18n.js";
@@ -134,10 +134,18 @@ test("réussies et ratées : textes anglais", () => {
 });
 
 test("graphique : les ratées ont leur barre, les couleurs des autres ne changent pas", () => {
-  assert.deepEqual(SERIES.map((s) => [s.key, s.slot]), [["buy", 1], ["use", 2], ["good", "good"], ["fail", "fail"], ["sale", 3], ["out", 4]]);
-  const row = { failed_cost_cents: 260, failed_g: 150, success_cost_cents: 100, success_g: 50 };
+  assert.deepEqual(SERIES.map((s) => [s.key, s.slot]), [["buy", 1], ["use", 2], ["good", "good"], ["fail", "fail"], ["test", "test"], ["sale", 3], ["out", 4]]);
+  const row = { failed_cost_cents: 260, failed_g: 150, success_cost_cents: 100, success_g: 50, test_cost_cents: 14, test_g: 7 };
   assert.deepEqual([seriesValue(row, "good", "chf"), seriesValue(row, "good", "kg")], [1, 0.05]);
   assert.deepEqual([seriesValue(row, "fail", "chf"), seriesValue(row, "fail", "kg")], [2.6, 0.15]);
+  assert.deepEqual([seriesValue(row, "test", "chf"), seriesValue(row, "test", "kg")], [0.14, 0.007]);
+});
+
+test("graphique : les résultats d'impression partagent une barre, chaque autre série a la sienne", () => {
+  const keys = (...shown) => barColumns(SERIES.filter((s) => shown.includes(s.key))).map((c) => c.map((s) => s.key));
+  assert.deepEqual(keys("buy", "use", "good", "fail", "test", "sale"), [["buy"], ["use"], ["good", "fail", "test"], ["sale"]]);
+  assert.deepEqual(keys("use", "test"), [["use"], ["test"]]);
+  assert.deepEqual(keys(), []);
 });
 
 test("impression en cours : l'essentiel en une ligne, sans ce qui manque", () => {

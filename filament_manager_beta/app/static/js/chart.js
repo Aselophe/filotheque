@@ -1,11 +1,13 @@
 // Graphique de la comptabilité : séries, échelle et étiquettes (calculs purs, testés sans navigateur).
 
-/** Séries dans leur ordre fixe ; `slot` : leur couleur (classes CSS s1…s4, sgood, sfail), qui suit la série, jamais son rang. */
+/** Séries dans leur ordre fixe ; `slot` : leur couleur (classes CSS s1…s4, sgood, sfail, stest), qui suit la série,
+ *  jamais son rang ; `stack` : séries empilées dans une même barre, du bas vers le haut. */
 export const SERIES = [
   { key: "buy", slot: 1, label: "Achats", chf: "total_cents", kg: "bought_g" },
   { key: "use", slot: 2, label: "Consommation", chf: "consumed_cost_cents", kg: "consumed_g" },
-  { key: "good", slot: "good", label: "Réussies", chf: "success_cost_cents", kg: "success_g" },
-  { key: "fail", slot: "fail", label: "Ratées", chf: "failed_cost_cents", kg: "failed_g" },
+  { key: "good", slot: "good", label: "Réussies", chf: "success_cost_cents", kg: "success_g", stack: "prints" },
+  { key: "fail", slot: "fail", label: "Ratées", chf: "failed_cost_cents", kg: "failed_g", stack: "prints" },
+  { key: "test", slot: "test", label: "Tests", chf: "test_cost_cents", kg: "test_g", stack: "prints" },
   { key: "sale", slot: 3, label: "Ventes", chf: "sales_cents", kg: "sold_g" },
   { key: "out", slot: 4, label: "Dons et pertes", chf: "given_lost_cents", kg: "given_lost_g" },
 ];
@@ -14,6 +16,17 @@ export const SERIES = [
 export function seriesValue(row, key, unit) {
   const s = SERIES.find((x) => x.key === key);
   return (row[unit === "kg" ? s.kg : s.chf] || 0) / (unit === "kg" ? 1000 : 100);
+}
+
+/** Barres d'une période : celles d'un même `stack` ensemble (résultats d'impression), les autres seules. */
+export function barColumns(shown) {
+  const columns = [];
+  for (const s of shown) {
+    const same = s.stack && columns.find((c) => c[0].stack === s.stack);
+    if (same) same.push(s);
+    else columns.push([s]);
+  }
+  return columns;
 }
 
 /** Échelle verticale : pas « rond » (1, 2, 2.5, 5 × 10^n), au plus 5 intervalles. */
