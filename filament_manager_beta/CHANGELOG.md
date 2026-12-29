@@ -1,11 +1,17 @@
 # Journal des modifications
 
-## 0.9.2-beta.1
+## 0.9.2-beta.3
 
 - **Timelapse** (Bambu Lab, avec la caméra dans Home Assistant) : une photo à chaque couche, puis une vidéo à regarder et à télécharger dans
   l'historique des impressions. À activer dans Paramètres > Timelapse ; éteint au départ.
 - Vous choisissez combien de vidéos garder (de 5 à toutes) et la place maximale (de 200 Mo à 5 Go) ; les plus anciennes s'effacent toutes seules.
 - Pendant l'impression, Paramètres > Timelapse dit combien de photos sont prises, et pourquoi s'il n'y en a pas (lumière éteinte, caméra muette).
+
+## 0.9.2-beta.1
+
+- Graphique de la Comptabilité : les impressions marquées **Test** y sont aussi. Touchez « Tests » pour les cacher ou les remettre.
+- Réussies, ratées et tests forment maintenant une seule barre par mois, empilés : moins de barres côte à côte, plus lisible sur téléphone.
+- Graphique sur deux ans : le dernier mois sous les barres n'est plus coupé au bord.
 
 ## 0.9.1-beta.2
 

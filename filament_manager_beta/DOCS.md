@@ -1,4 +1,4 @@
-> **Version d'essai (0.9.1-beta.2).** Ce module, « Filothèque (bêta) », est indépendant de « Gestion filaments » :
+> **Version d'essai (0.9.2-beta.1).** Ce module, « Filothèque (bêta) », est indépendant de « Gestion filaments » :
 > ses données sont séparées et il peut tourner en même temps. Pour essayer avec vos bobines :
 > **Paramètres > Données du module normal > Copier les données dans la bêta**.
 > Ce que vous faites dans la bêta ne touche jamais le module normal, et n'y passe pas tout seul :
@@ -166,7 +166,8 @@ depuis** : utile après un poids estimé, ou un « −50 g » d'avant la 0.7.12,
 **Réussie**, **Avec défauts** (mal imprimée, mais utilisable), **Ratée** (à jeter) ou **Test** (essai, calibrage) en
 validant ou en notant ses grammes, ou changez-le plus tard dans la page Impressions ou sur la fiche de la bobine : le
 stock ne bouge pas. La **Comptabilité** montre pour la période choisie le nombre, les grammes, la part et le coût de
-chaque résultat, avec le détail par bobine, et le graphique montre les réussies et les ratées mois par mois ; la fiche
+chaque résultat, avec le détail par bobine, et le graphique montre les réussies, les ratées
+et les tests mois par mois, empilés dans une même barre (touchez un nom pour le cacher ou le remettre) ; la fiche
 d'une bobine montre les mêmes chiffres pour elle seule. Les pièces avec défauts, les tests et les impressions sans réponse
 ont leur propre ligne : ils ne comptent ni comme réussis, ni comme ratés. Les retraits rapides (−50 g…) comptent
 comme des impressions réussies : juste après, la fiche de la bobine permet de changer leur résultat ou de les annuler.
