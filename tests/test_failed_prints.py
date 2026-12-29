@@ -206,6 +206,9 @@ def test_chart_shows_the_grams_of_each_month(client):
     d = chart(client)
     assert [(r["key"], r["failed_g"], r["failed_cost_cents"]) for r in d["rows"]] == [("2025-03", 120, 200), ("2025-04", 30, 60)]
     assert [(r["success_g"], r["success_cost_cents"]) for r in d["rows"]] == [(0, 0), (50, 100)]  # ni le test, ni celle avec défauts
+    if ADDON_DIR.name.endswith("_beta"):
+        assert [(r["test_g"], r["test_cost_cents"]) for r in d["rows"]] == [(0, 0), (7, 14)]
+        assert (d["totals"]["test_g"], d["totals"]["test_cost_cents"]) == (7, 14)
     assert (d["totals"]["failed_g"], d["totals"]["failed_cost_cents"]) == (150, 260)
     card = stats(client, "?start=2025-03-01&end=2025-05-01")["ratee"]
     assert (card["grams"], card["cost_cents"]) == (150, 260)  # les mêmes chiffres que la carte
