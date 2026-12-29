@@ -12,6 +12,7 @@ import { printName, printsCard } from "../print-card.js";
 import { fixButtons, undoButton } from "../print-fix.js";
 import { printNotes } from "../print-notes.js";
 import { kLink } from "../print-k.js";
+import { filmView } from "../print-film.js";
 import { endPhoto, openPicture, picture } from "../print-picture.js";
 import { openNoteDialog } from "../print-note.js";
 import { reuseButton } from "../print-reuse.js";
@@ -90,6 +91,7 @@ function historyRow(p, several, refresh, marked, open = false) {
     own.text,
     openPicture(p.picture, printText(p), { large: true, photo: p.photo }),
     endPhoto(p.photo, printText(p), { model: p.picture }),
+    filmView(p.timelapse, p.photo || p.picture),
     figureList(usedItems(p.conditions, p.start, p.minutes)),
     h("ul", { class: "list" }, (used.length ? used : p.lines).map((l) => h("li", { class: "row" },
       h("span", { class: "row-main" }, l.spool_id ? h("a", { class: "row-title", href: `#/bobine/${l.spool_id}` }, l.label)

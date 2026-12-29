@@ -57,6 +57,7 @@ const TRACE = existsSync(join(ROOT, ADDON, "app/services/print_trace.py"));
 const CORRECT = existsSync(join(ROOT, ADDON, "app/services/print_correct.py"));
 const NOTES = existsSync(join(ROOT, ADDON, "app/static/js/print-notes.js"));
 const DONE = existsSync(join(ROOT, ADDON, "app/static/js/print-done.js"));
+const FILMS = existsSync(join(ROOT, ADDON, "app/services/print_films.py"));
 const STORAGE = existsSync(join(ROOT, ADDON, "app/services/print_retention.py"));
 const USE_CHART = existsSync(join(ROOT, ADDON, "app/static/js/use-chart.js"));
 const PICK_FILTERS = existsSync(join(ROOT, ADDON, "app/static/js/pick-filters.js"));
@@ -3545,6 +3546,84 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
     const after = await api("PUT", "api/prints/storage", { pictures: "auto" });
     assert.deepEqual([after.history, after.prints.count], ["tout", total]);
     await api("DELETE", `api/spools/${s.id}`);
+  });
+
+  step("(ft) timelapse : réglages, vidéo dans l'historique, limites", async () => {
+    if (!FILMS) return; // bêta
+    const s = await api("POST", "api/spools", { filament_id: petg.id, purchase_date: `${YEAR}-02-01` });
+    const folder = join(dataDir, "data", "timelapses");
+    const stem = (p) => `${p.id}-${p.ended_at.replace(/\D/g, "")}`;
+    const ids = [];
+    const make = async (name) => {
+      ids.push((await api("POST", "api/prints", { name, lines: [{ spool_id: s.id, grams: 4 }] })).id);
+      return (await api("GET", "api/prints/history")).prints[0];
+    };
+    const card = page.locator("section.card.timelapse"), dialog = page.getByRole("dialog");
+    const fits = async () => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    try {
+      await open("/parametres?ouvrir=timelapse");
+      const box = card.getByLabel("Faire un timelapse de chaque impression");
+      assert.ok(!(await box.isChecked()) && await card.getByLabel("Vidéos gardées").isHidden()); // éteint au départ
+      await box.check();
+      await card.getByText("Aucune vidéo pour l'instant.").waitFor();
+      assert.equal((await api("GET", "api/prints/timelapse")).on, true);
+      const clip = await make("Tour"), next = await make("Socle");
+      mkdirSync(join(folder, stem(clip)), { recursive: true });
+      execFileSync(PY, ["-c", "import sys; from PIL import Image\nfor i in range(1, 41): im = Image.new('RGB', (1280, 720), (40, 60, 90)); im.paste((230, 120, 30), (500, 700 - i * 15, 780, 700)); im.save(f'{sys.argv[1]}/{i:06d}.jpg')", join(folder, stem(clip))]);
+      mkdirSync(join(folder, stem(next)));
+      execFileSync(PY, ["-m", "app.services.film_maker", join(folder, stem(clip)), join(folder, `${stem(clip)}.mp4`)], { cwd: join(ROOT, ADDON) });
+      rmSync(join(folder, stem(clip)), { recursive: true });
+      await open("/impressions");
+      const row = page.locator(".print-history", { hasText: "Tour" });
+      await rowHead(row).click();
+      const video = row.locator(".print-film video");
+      await video.scrollIntoViewIfNeeded();
+      const type = await video.evaluate((v) => v.canPlayType('video/mp4; codecs="avc1.64001f"'));
+      if (type) { // Chromium seul n'a pas H.264 ; Chrome, si
+        await video.evaluate((v) => v.play());
+        await page.waitForFunction(() => document.querySelector(".print-film video").currentTime > 0.3);
+        assert.equal(await video.evaluate((v) => v.videoWidth), 1280);
+      }
+      await fits();
+      if (SHOTS) await row.screenshot({ path: join(SHOTS, "timelapse-historique-390.png") });
+      const [file] = await Promise.all([page.waitForEvent("download"), row.getByRole("link", { name: "Télécharger le timelapse" }).click()]);
+      assert.equal(file.suggestedFilename(), "Tour - timelapse.mp4");
+      await rowHead(row).click();
+      await page.waitForFunction(() => document.querySelector(".print-film video").paused); // repliée : arrêtée
+      const waiting = page.locator(".print-history", { hasText: "Socle" });
+      await rowHead(waiting).click();
+      await waiting.getByText("Timelapse en préparation").waitFor();
+      // réglages : une limite qui efface prévient d'abord
+      await page.route("**/api/prints/timelapse", async (r) => {
+        const json = await (await r.fetch()).json();
+        return r.fulfill({ json: { ...json, count_erases: { ...json.count_erases, 5: { count: 2, bytes: 4096 } }, now: [{ printer: "X2D", shots: 45, trouble: "noir" }] } });
+      });
+      await open("/parametres?ouvrir=timelapse");
+      await card.getByText("Impression en cours : 45 photos prises.").waitFor();
+      await card.getByText("La dernière photo était trop sombre").waitFor();
+      await fits();
+      if (SHOTS) await card.screenshot({ path: join(SHOTS, "timelapse-reglages-390.png") });
+      await card.getByLabel("Vidéos gardées").selectOption("5");
+      await dialog.getByText("Ce choix efface maintenant 2 vidéos").waitFor();
+      await dialog.getByRole("button", { name: "Annuler" }).click();
+      assert.equal(await card.getByLabel("Vidéos gardées").inputValue(), "10");
+      await card.getByLabel("Place maximale").selectOption("1000");
+      await page.getByText("Paramètres enregistrés").last().waitFor();
+      assert.equal((await api("GET", "api/prints/timelapse")).mb, "1000");
+      await card.getByRole("button", { name: "Effacer les vidéos" }).click();
+      await dialog.getByRole("button", { name: "Effacer les vidéos" }).click();
+      await dialog.getByRole("button", { name: "Oui, effacer les vidéos" }).click();
+      await card.getByText("Aucune vidéo pour l'instant.").waitFor();
+      assert.ok(!existsSync(join(folder, `${stem(clip)}.mp4`)));
+      await card.getByLabel("Faire un timelapse de chaque impression").uncheck();
+      await card.getByLabel("Vidéos gardées").waitFor({ state: "hidden" });
+    } finally {
+      await page.unroute("**/api/prints/timelapse");
+      await api("PUT", "api/prints/timelapse", { on: false, count: "10", mb: "500" });
+      rmSync(folder, { recursive: true, force: true });
+      for (const id of ids) await api("DELETE", `api/prints/${id}`);
+      await api("DELETE", `api/spools/${s.id}`);
+    }
   });
 
   // ---------- contrôle qualité (0.7.31) : écrans allégés, mots simples ----------

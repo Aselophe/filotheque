@@ -51,11 +51,21 @@ def _diameter(value) -> float | None:
     return round(n, 2) if 0 < n < 5 else None
 
 
-def _layer(rows: list[dict]) -> list[int] | None:
-    """[couche en cours, nombre de couches] : deux nombres sans unité, reconnus à leur nom ou à l'icône de buse."""
-    found = [int(r["state"]) for r in rows if not r.get("unit") and str(r["state"]).isdecimal()
+def _layers(rows: list[dict]) -> list[dict]:
+    """Les deux capteurs de couches : deux nombres sans unité, reconnus à leur nom ou à l'icône de buse."""
+    found = [r for r in rows if not r.get("unit") and str(r["state"]).isdecimal()
              and (_LAYER.search(_name(r)) or r.get("icon") == "mdi:printer-3d-nozzle")]
-    return sorted(found) if len(found) == 2 else None
+    return found if len(found) == 2 else []
+
+
+def _layer(rows: list[dict]) -> list[int] | None:
+    """[couche en cours, nombre de couches]."""
+    return sorted(int(r["state"]) for r in _layers(rows)) or None
+
+
+def layer_from(rows: list[dict]) -> list[str] | None:
+    """Les mêmes capteurs, à relire plus souvent pour le timelapse (voir film_shots)."""
+    return [r["entity"] for r in _layers(rows)] or None
 
 
 def _end(rows: list[dict]) -> str | None:
