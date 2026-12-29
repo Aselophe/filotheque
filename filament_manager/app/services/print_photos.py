@@ -10,7 +10,7 @@ from PIL import Image
 
 from . import ha_printers, print_pictures
 
-TRY_S = 120  # au-delà, la pièce a peut-être été retirée
+TRY_S = 30  # au-delà, la pièce a peut-être été retirée
 SIDE = 960
 DARK = 40  # sur 255 : si rien n'est plus clair, la lumière est éteinte et on ne verrait rien
 

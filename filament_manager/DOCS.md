@@ -98,7 +98,16 @@ seulement comment est la pièce. Ce que chaque imprimante donne :
   plutôt que l'écran entier.
 - **Photo de fin** (Bambu Lab, avec ha-bambulab) : dès que l'impression finit ou s'arrête, l'application garde ce que montre la caméra.
   La photo aide à dire si la pièce est réussie, et reste dans l'historique ; elle suit les mêmes durées que les images. Rien n'est
-  envoyé à l'imprimante : si la lumière du caisson est éteinte, il n'y a pas de photo. L'application réessaie pendant deux minutes.
+  envoyé à l'imprimante : si la lumière du caisson est éteinte, il n'y a pas de photo. L'application réessaie pendant trente secondes.
+- **Timelapse** (Bambu Lab, avec ha-bambulab) : une photo à chaque nouvelle couche, puis une vidéo à regarder et à télécharger dans
+  l'historique, quelques minutes après la fin. À activer dans **Paramètres > Timelapse** ; éteint au départ. Allumé pendant une impression,
+  il commence à la couche en cours.
+  - Vous choisissez combien de vidéos garder et la place maximale : dès que l'une des deux limites est atteinte, les plus anciennes sont effacées.
+  - La caméra doit s'afficher dans Home Assistant, et la lumière de l'imprimante rester allumée : une photo trop sombre n'est pas gardée.
+    Pendant l'impression, **Paramètres > Timelapse** dit combien de photos sont prises et ce qui empêche d'en prendre.
+  - Rien n'est envoyé à l'imprimante : la tête n'est donc pas au même endroit d'une photo à l'autre. Si les couches sont très rapides,
+    certaines manquent. Il faut au moins cinq photos pour faire une vidéo.
+  - Les vidéos ne sont pas dans les sauvegardes, ni celles de l'application ni celles de Home Assistant : téléchargez celles auxquelles vous tenez.
 - **Réglages de l'impression en cours** (Bambu Lab, avec ha-bambulab) : l'accueil montre l'heure de début, la fin prévue, le temps restant et les températures
   de la buse, du plateau et du caisson ; la page **Impressions** ajoute le temps d'impression, les températures réglées, chaque buse, la couche et la
   vitesse. Home Assistant ne donne la valeur K que pour les A1, A2 et P1 : pour les autres (X2D, X1, H2, P2S), c'est celle que vous
@@ -151,7 +160,8 @@ depuis** : utile après un poids estimé, ou un « −50 g » d'avant la 0.8.0, 
 **Réussie**, **Avec défauts** (mal imprimée, mais utilisable), **Ratée** (à jeter) ou **Test** (essai, calibrage) en
 validant ou en notant ses grammes, ou changez-le plus tard dans la page Impressions ou sur la fiche de la bobine : le
 stock ne bouge pas. La **Comptabilité** montre pour la période choisie le nombre, les grammes, la part et le coût de
-chaque résultat, avec le détail par bobine, et le graphique montre les réussies et les ratées mois par mois ; la fiche
+chaque résultat, avec le détail par bobine, et le graphique montre les réussies, les ratées
+et les tests mois par mois, empilés dans une même barre (touchez un nom pour le cacher ou le remettre) ; la fiche
 d'une bobine montre les mêmes chiffres pour elle seule. Les pièces avec défauts, les tests et les impressions sans réponse
 ont leur propre ligne : ils ne comptent ni comme réussis, ni comme ratés. Les retraits rapides (−50 g…) comptent
 comme des impressions réussies : juste après, la fiche de la bobine permet de changer leur résultat ou de les annuler.
@@ -196,7 +206,7 @@ formulaire pour signaler un problème.
 
 Toutes les données (base de données et photos des bobines) sont conservées dans le dossier de données du module, géré par Home Assistant. Elles survivent à un redémarrage, à une mise à jour et à une réinstallation du module tant que celui-ci n'est pas désinstallé.
 
-Les sauvegardes de Home Assistant (**Paramètres > Système > Sauvegardes**) incluent les données du module. Une sauvegarde complète, ou une sauvegarde partielle où « Gestion filaments » est coché, suffit pour les retrouver.
+Les sauvegardes de Home Assistant (**Paramètres > Système > Sauvegardes**) incluent les données du module. Une sauvegarde complète, ou une sauvegarde partielle où « Gestion filaments » est coché, suffit pour les retrouver. Seuls les timelapses n'y sont pas, à cause de leur taille.
 
 Pendant une sauvegarde de Home Assistant, le module est arrêté brièvement puis redémarré automatiquement : la base de données est ainsi copiée dans un état cohérent. L'application est indisponible pendant ces quelques instants.
 

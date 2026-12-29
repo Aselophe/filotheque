@@ -17,7 +17,7 @@ from starlette.background import BackgroundTask
 from ..db import FIRST_PRINTER, connect
 from ..errors import Conflict, Invalid, NotFound
 from ..locations import DEFAULT_SETTINGS, DEFAULT_TABLES, all_locations, beyond_normal
-from ..services import auto_backup, normal_copy, normal_module, print_pictures, print_sharing
+from ..services import auto_backup, normal_copy, normal_module, print_films, print_pictures, print_sharing
 from ..services.auto_backup import data_lock
 from ..services.print_retention import HISTORY_KEY
 from ..services.prints import STATE_FILE
@@ -316,7 +316,7 @@ def _keep_settings(conn: sqlite3.Connection, tables: dict, keep: tuple[str, ...]
     present = {r.get("key") for r in tables["settings"]}
     # durées de conservation : un ancien choix ne doit rien effacer de ce qui revient ; l'historique repasse à « Tout garder »
     # un réglage de `keep` jamais choisi ici est retiré aussi de l'archive : il reste par défaut
-    kept = {*keep, print_pictures.RULE_KEY, *(k for k in INSTALL_SETTINGS if k not in present)}
+    kept = {*keep, print_pictures.RULE_KEY, *print_films.KEYS, *(k for k in INSTALL_SETTINGS if k not in present)}
     tables["settings"] = [r for r in tables["settings"] if r.get("key") not in {*kept, HISTORY_KEY}] \
         + [current[k] for k in sorted(kept) if k in current]
 

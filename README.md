@@ -13,7 +13,7 @@
 
 <p align="center">
   <img alt="Home Assistant add-on" src="https://img.shields.io/badge/Home%20Assistant-module%20compl%C3%A9mentaire-41BDF5?logo=homeassistant&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-0.9.1-5b4ff5">
+  <img alt="Version" src="https://img.shields.io/badge/version-0.9.2-5b4ff5">
   <img alt="Architectures" src="https://img.shields.io/badge/arch-amd64%20%7C%20aarch64-555">
   <img alt="Langue" src="https://img.shields.io/badge/interface-fran%C3%A7ais%20%7C%20anglais-0b5cad">
   <img alt="Licence MIT" src="https://img.shields.io/badge/licence-MIT-22a06b">
@@ -73,6 +73,8 @@ Tout reste chez vous : aucune ressource externe, aucun compte, aucune donnée en
   alerte si la bobine ne suffira pas, grammes retirés tout seuls à la fin. En cas de doute sur la bobine ou le poids,
   l'application demande d'abord ; vous pouvez aussi choisir qu'elle demande toujours. Avec une Bambu Lab : image de la pièce, heure de fin,
   températures, humidité des AMS, caméra (en direct quand l'imprimante le permet) et photo de la pièce finie.
+- **Timelapse** (Bambu Lab avec caméra, à activer dans les Paramètres) : une photo par couche, puis une vidéo à regarder et à
+  télécharger dans l'historique. Vous choisissez combien en garder.
 - **Plein écran** : touchez l'image de la pièce, la caméra ou la photo de fin, puis glissez de l'une à l'autre.
 - **Corriger après coup** : changer les grammes ou la bobine d'une impression, ou annuler le retrait, même si la bobine a
   servi depuis.
@@ -106,7 +108,7 @@ Tout reste chez vous : aucune ressource externe, aucun compte, aucune donnée en
   recevoir » (« Commandé » puis rangé), suivi des livraisons partielles.
 - **Clients** : fiche (nom, adresse, e-mail, téléphone), recherche, client facultatif à chaque vente
   (sinon « client inconnu ») et historique de ses achats, avec le bénéfice.
-- Comptabilité par période : dépensé, utilisé, impressions réussies et ratées, prix moyen au kg, répartition par marque / matière /
+- Comptabilité par période : dépensé, utilisé, impressions réussies, ratées et tests, prix moyen au kg, répartition par marque / matière /
   fournisseur, graphique, filaments les plus consommés, sorties du stock, **exports CSV**.
 - Alertes de stock par matière, couleur ou filament, en grammes ou en bobines neuves.
 
@@ -120,7 +122,7 @@ Tout reste chez vous : aucune ressource externe, aucun compte, aucune donnée en
 ### 💾 Données et sauvegardes
 - Sauvegarde téléchargeable (données + photos) et restauration, avec copies de sécurité automatiques.
 - Sauvegarde automatique quotidienne, dans le module et/ou dans le dossier partagé de Home Assistant.
-- Les sauvegardes de Home Assistant incluent les données du module.
+- Les sauvegardes de Home Assistant incluent les données du module (sauf les vidéos des timelapses).
 - Vous choisissez combien de temps garder l'historique des impressions et leurs images.
 
 ## Captures d'écran
@@ -143,7 +145,7 @@ Tout reste chez vous : aucune ressource externe, aucun compte, aucune donnée en
 
 <p align="center"><img src="docs/images/pc-accueil.png" alt="Filothèque sur PC" width="900"></p>
 
-*Captures de la version 0.9.1, faites avec des données d'exemple.*
+*Captures de la version 0.9.2, faites avec des données d'exemple.*
 
 ## Installation
 

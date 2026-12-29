@@ -191,11 +191,13 @@ def kept(found: list[Picture], in_use: set[int], done: list[int], choice: str) -
 def restored(data_dir: Path, again: bool = False) -> None:
     """Une sauvegarde vient d'être restaurée : les images des impressions qu'elle n'a pas sont gardées quelque temps.
     `again` : copie de chaque nuit, qui ne prolonge pas ce temps."""
-    if _dir(data_dir).is_dir() and not (again and _just_restored(data_dir)):
-        (_dir(data_dir) / RESTORED).touch()
+    folder = _dir(data_dir)
+    if (folder.is_dir() or (Path(data_dir) / "timelapses").is_dir()) and not (again and just_restored(data_dir)):
+        folder.mkdir(exist_ok=True)
+        (folder / RESTORED).touch()
 
 
-def _just_restored(data_dir: Path) -> bool:
+def just_restored(data_dir: Path) -> bool:
     mark = _dir(data_dir) / RESTORED
     return mark.is_file() and time.time() - mark.stat().st_mtime < LOST_KEPT_S
 
@@ -203,7 +205,7 @@ def _just_restored(data_dir: Path) -> bool:
 def clean(conn, data_dir: Path) -> None:
     """Supprime les images que la règle choisie ne garde pas."""
     found, lost = pictures(conn, data_dir)
-    if _just_restored(data_dir):
+    if just_restored(data_dir):
         lost = set()
     keep = {p.file for p in kept(found, *spools_in_order(conn), rule(conn))}
     for f in lost | {p.file for p in found} - keep:

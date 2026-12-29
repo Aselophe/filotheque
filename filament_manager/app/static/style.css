@@ -16,7 +16,7 @@
   --danger: #b3261e;
   --ok: #1d6b35;
   --low: #b3261e;
-  --fail: #b3261e; --good: #0c6a3b; --ask: #1a5fb4;
+  --fail: #b3261e; --good: #0c6a3b; --ask: #1a5fb4; --test: #82828f;
   --bar-bg: #ebeaf2;
   --bar-fill: #22a06b;
   --nav-bg: #ffffff;
@@ -49,7 +49,7 @@
     --danger: #ff8a80;
     --ok: #7fd49a;
     --low: #ff8a80;
-    --fail: #c2254a; --good: #256f44; --ask: #7ab8ff;
+    --fail: #c2254a; --good: #256f44; --ask: #7ab8ff; --test: #a9a7b8;
     --bar-bg: #2d2c38;
     --bar-fill: #4cc78f;
     --nav-bg: #15151c;
@@ -73,7 +73,7 @@
     --danger: #ff8a80;
     --ok: #7fd49a;
     --low: #ff8a80;
-    --fail: #c2254a; --good: #256f44; --ask: #7ab8ff;
+    --fail: #c2254a; --good: #256f44; --ask: #7ab8ff; --test: #a9a7b8;
     --bar-bg: #2d2c38;
     --bar-fill: #4cc78f;
     --nav-bg: #15151c;
@@ -604,7 +604,7 @@ p.value-count { margin-top: -4px; }
 .hbar.used .hbar-fill { background: #2e7d32; }
 .hbar.failed .hbar-fill { background: var(--fail); }
 .hbar.flawed .hbar-fill { background: var(--s4); }
-.hbar.test .hbar-fill { background: var(--muted); }
+.hbar.test .hbar-fill { background: var(--test); }
 .hbar.unanswered .hbar-fill { background: var(--ask); }
 .preset-row .btn[aria-pressed="true"] { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
 .summary-line { margin: 2px 0; }
@@ -639,6 +639,7 @@ p.value-count { margin-top: -4px; }
 .key.s4, .bar.s4 { background: var(--s4); fill: var(--s4); }
 .key.sgood, .bar.sgood { background: var(--good); fill: var(--good); } /* impressions réussies */
 .key.sfail, .bar.sfail { background: var(--fail); fill: var(--fail); } /* impressions ratées : rouge qui reste distinct des quatre autres */
+.key.stest, .bar.stest { background: var(--test); fill: var(--test); } /* impressions de test */
 .chart-filters { margin: 8px 0; }
 .unit-tabs { margin: 0; align-self: end; }
 .unit-tabs .tab { min-width: 3.5em; }
@@ -1125,6 +1126,9 @@ a.slot:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .end-photo img { display: block; width: 100%; height: auto; }
 .end-photo.small { flex: none; width: 84px; height: 56px; margin: 0; border-radius: 10px; }
 .end-photo.small img { height: 100%; object-fit: cover; }
+/* timelapse : la vidéo, avec les commandes du navigateur */
+.print-film { max-width: 420px; margin: 4px 0 12px; }
+.print-film video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: 12px; background: #000; }
 /* plein écran : l'icône dans le coin des images, puis la fenêtre */
 .full-icon { position: absolute; top: 8px; right: 8px; display: inline-flex; padding: 6px; border-radius: 8px; background: rgb(0 0 0 / 0.6); color: #fff; }
 .full-icon .icon { width: 18px; height: 18px; }
