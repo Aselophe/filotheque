@@ -18,8 +18,9 @@ pour imageio-ffmpeg et bien plus pour le paquet ffmpeg de Debian. Lancé dans un
 
 - Éteint au départ. Allumé pendant une impression, il commence à la couche en cours.
 - La couche est lue toutes les trois secondes pendant une impression suivie, par une petite demande à Home Assistant. Couche 0, inconnue ou
-  déjà prise : rien. Un recul de la couche vu deux fois de suite (chiffre resté de l'impression d'avant) efface les photos au-dessus.
-- Photo trop sombre : pas gardée. Caméra muette : nouvel essai après trente secondes. Moins de 500 Mo libres : plus de photo.
+  déjà prise : rien. Un recul de la couche vu deux fois de suite (chiffre resté de l'impression d'avant) efface les photos au-dessus, s'il
+  y en a trois au plus ; ensuite c'est le chiffre qui est faux.
+- Photo trop sombre : pas gardée. Caméra muette ou lumière éteinte : nouvel essai après trente secondes. Moins de 500 Mo libres : plus de photo.
 - Au-delà de 1 500 couches, une photo toutes les deux couches, puis trois…
 - Pas d'image après la dernière couche : la pièce a pu être retirée.
 - Chaque impression suivie a sa marque : ses photos ne vont jamais à une autre. Rien d'imprimé : photos effacées.

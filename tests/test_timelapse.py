@@ -1,5 +1,6 @@
 """Timelapse : une photo par couche, la vidéo, et celles qu'on garde."""
 import io
+import threading
 import time
 
 import pytest
@@ -10,7 +11,7 @@ if not (ADDON_DIR / "app" / "services" / "print_films.py").is_file():
     pytest.skip("module sans timelapse", allow_module_level=True)
 
 from app.db import connect  # noqa: E402
-from app.services import film_shots, normal_copy, print_films, print_pictures, print_sharing, prints as watcher  # noqa: E402
+from app.services import film_shots, normal_copy, print_films, print_pictures, print_retention, print_sharing, prints as watcher  # noqa: E402
 from ha_sensors import OTHER, media, progress_details, sensors  # noqa: E402
 from test_prints import CAMERA, drawing, first_printer, follow, get, ha, history, prints, watch  # noqa: E402,F401  (fixtures)
 
@@ -141,6 +142,38 @@ def test_very_tall_print_skips_layers(client, follow, film, monkeypatch):
     assert shots(client) == [2, 4, 6, 8]
 
 
+def test_dark_print_does_not_ask_the_camera_all_the_time(client, ha, follow, film):
+    ha.files[CAMERA] = drawing((1280, 720), (3, 3, 3), "RGB")
+    follow(running(1))
+    for _ in range(3):
+        film(1)
+    assert [a[0] for a in ha.asked].count(CAMERA) == 1
+
+
+def test_layer_that_falls_late_erases_nothing(client, follow, film):
+    """Chiffre faux d'un capteur au milieu de l'impression."""
+    follow(running(1))
+    for n in (1, 2, 3, 4, 5, 6, 1, 1, 1, 7):
+        film(n)
+    assert shots(client) == [1, 2, 3, 4, 5, 6, 7]
+
+
+def test_no_photo_once_the_print_is_over(client, ha, follow, film):
+    """La pièce a pu être retirée ; le suivi, lui, ne l'a pas encore vue finir."""
+    follow(running(7))
+    film(7)
+    ha.rows = over()
+    film_shots.tick(client.data_dir)
+    assert shots(client) == [7]
+
+
+@pytest.mark.parametrize("rows,trouble", [(running(1, camera="unavailable"), "sans_camera"), (sensors("running", 50, 40) + media(), "sans_couche")])
+def test_missing_camera_or_layer_is_said(client, follow, film, rows, trouble):
+    follow(rows)
+    assert film_shots.tick(client.data_dir) == film_shots.REST_S
+    assert [(n["shots"], n["trouble"]) for n in get(client, URL)["now"]] == [(0, trouble)]
+
+
 # ---------- À qui sont les photos ----------
 
 def test_photos_go_to_their_print(client, follow, film):
@@ -200,6 +233,21 @@ def test_photos_of_different_sizes(client, ha, follow, film):
         ha.files[CAMERA] = drawing((1280, 720) if n < 4 else (639, 481), GREY, "RGB")
         film(n)
     follow(over())
+    assert film_shots.make(client.data_dir) == 1
+
+
+def test_photo_cut_short_by_a_power_failure(client, follow, film):
+    pytest.importorskip("av")
+    printed(client, follow, film, layers=7)
+    for name in ("000001.jpg", "000007.jpg"):
+        next((client.data_dir / "timelapses").glob(f"*/{name}")).write_bytes(b"coupe")
+    assert film_shots.make(client.data_dir) == 1
+
+
+def test_video_is_still_made_when_photos_filled_the_disk(client, follow, film, monkeypatch):
+    printed(client, follow, film)
+    monkeypatch.setattr(film_shots, "_encode", lambda source, target: bool(target.write_bytes(b"video")))
+    monkeypatch.setattr(print_films, "FREE_BYTES", 1 << 60)
     assert film_shots.make(client.data_dir) == 1
 
 
@@ -315,6 +363,34 @@ def test_restored_backup_keeps_the_choices_and_the_videos(client):
     assert len(files(client)) == 1  # sans impression pour l'instant : revenir en arrière la retrouve
 
 
+def orphans(client, n):
+    """Vidéos dont l'impression n'est plus là, après une restauration."""
+    ids = notes(client, n)
+    conn = connect(client.data_dir)
+    conn.execute("DELETE FROM prints")
+    conn.commit()
+    conn.close()
+    print_pictures.restored(client.data_dir)
+    return ids
+
+
+def test_videos_left_by_a_restore_are_counted_and_announced(client):
+    orphans(client, 7)
+    s = get(client, URL)
+    assert s["films"]["count"] == 7 and s["count_erases"]["5"]["count"] == 2
+    assert client.put(URL, json={"count": "5"}).status_code == 409
+    assert client.delete(f"{URL}/videos?confirmed=0").status_code == 409
+
+
+def test_videos_left_by_a_restore_go_away_in_the_end(client):
+    orphans(client, 2)
+    print_retention.apply(client.data_dir)
+    assert len(files(client)) == 2
+    (client.data_dir / "prints" / print_pictures.RESTORED).unlink()
+    print_retention.apply(client.data_dir)
+    assert files(client) == []
+
+
 def test_videos_follow_their_print_when_numbers_change(client, follow, film):
     """« Copier les données » : la même impression a un autre numéro."""
     p = printed(client, follow, film)
@@ -359,3 +435,19 @@ def test_two_printers_each_have_their_photos(client, ha, follow, film):
     follow(mine + theirs)
     film_shots.tick(client.data_dir)
     assert shots(client) == [1, 3] and len(files(client)) == 2
+
+
+def test_slow_camera_does_not_hold_the_other_printer(client, ha, follow, film, monkeypatch):
+    second = client.post("/api/printers", json={"name": "Autre", "external": 1, "ams4": 0, "ams1": 0}).json()
+    watch(client, OTHER, second["id"])
+    rows = lambda n: running(n) + [{**r, "device": OTHER, "entity": r["entity"].replace(".", ".b_")} for r in running(n)]
+    free, photo = threading.Event(), drawing((640, 360), GREY, "RGB")
+    monkeypatch.setattr(print_pictures, "camera_still", lambda e: photo if ".b_" in e or free.wait(10) else None)
+    monkeypatch.setattr(film_shots, "EVERY_S", 0.3)
+    follow(rows(1))
+    begun = time.monotonic()
+    for n in (1, 2, 3):
+        ha.rows = rows(n)
+        film_shots.tick(client.data_dir)
+    assert shots(client) == [1, 2, 3] and time.monotonic() - begun < 5  # celles de l'autre
+    free.set()

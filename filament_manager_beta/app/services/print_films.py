@@ -16,7 +16,8 @@ COUNTS = {"5": 5, "10": 10, "20": 20, "50": 50, "toutes": None}  # vidéos gard�
 SPACES = {"200": 200, "500": 500, "1000": 1000, "2000": 2000, "5000": 5000}  # Mo
 DEFAULTS = {ON_KEY: "non", COUNT_KEY: "10", MB_KEY: "500"}
 MB = 1024 * 1024
-FREE_BYTES = 500 * MB  # toujours laissés libres sur le disque
+FREE_BYTES = 500 * MB  # pour prendre une photo, laissés libres sur le disque
+FREE_FOR_FILM = 50 * MB  # pour faire la vidéo : elle est bien plus petite que les photos, qui partent ensuite
 CHANGED = "Il y a maintenant plus à effacer que ce qui était annoncé : vérifiez, puis recommencez"
 
 
@@ -72,6 +73,10 @@ def room(data_dir: Path) -> bool:
     return shutil.disk_usage(data_dir).free > FREE_BYTES
 
 
+def room_for_film(data_dir: Path) -> bool:
+    return shutil.disk_usage(data_dir).free > FREE_FOR_FILM
+
+
 # ---------- Choix, et lesquelles garder ----------
 
 def choices(conn) -> dict[str, str]:
@@ -82,14 +87,19 @@ def choices(conn) -> dict[str, str]:
 
 
 def _films(conn, data_dir: Path) -> tuple[list[tuple[Path, int]], list[Path]]:
-    """[(vidéo, taille)], la plus récente d'abord, et ce qui n'est plus à aucune impression, vidéos ou photos."""
+    """[(vidéo, taille)], la plus récente d'abord, et ce qui n'est plus à aucune impression, vidéos ou photos. Après une restauration,
+    les vidéos sans impression comptent aussi, en dernier : revenir en arrière les retrouverait."""
     files = {f.name: f for f in _dir(data_dir).glob("[0-9]*-*") if f.is_dir() or re.fullmatch(r"\d+-\d+\.mp4", f.name)}
     found = []
     for p in conn.execute("SELECT * FROM prints ORDER BY id DESC").fetchall():
         files.pop(_stem(p), None)
         if f := files.pop(f"{_stem(p)}.mp4", None):
             found.append((f, print_pictures.size(f)))
-    return found, sorted(files.values())
+    lost = sorted(files.values())
+    if print_pictures.just_restored(data_dir):
+        found += [(f, print_pictures.size(f)) for f in lost if f.suffix]
+        lost = []
+    return found, lost
 
 
 def _gone(films: list[tuple[Path, int]], count: str, mb: str) -> list[tuple[Path, int]]:
@@ -111,9 +121,6 @@ def clean(conn, data_dir: Path) -> None:
     """Efface ce que les choix ne gardent pas. `data_lock` déjà pris."""
     now = choices(conn)
     films, lost = _films(conn, data_dir)
-    if print_pictures.just_restored(data_dir):  # revenir en arrière les retrouverait ; elles comptent dans la place
-        films += [(f, print_pictures.size(f)) for f in lost if f.suffix]
-        lost = []
     for f, _ in _gone(films, now[COUNT_KEY], now[MB_KEY]):
         f.unlink(missing_ok=True)
     for f in lost:
@@ -169,7 +176,8 @@ def clear(conn, data_dir: Path, confirmed: int) -> None:
 # ---------- Après une copie du module normal ----------
 
 def lost_stems(conn, data_dir: Path) -> set[str]:
-    return {f.name.removesuffix(".mp4") for f in _films(conn, data_dir)[1]}
+    known = {_stem(p) for p in conn.execute("SELECT * FROM prints").fetchall()}
+    return {f.name.removesuffix(".mp4") for f in _dir(data_dir).glob("[0-9]*-*")} - known
 
 
 def adopt(data_dir: Path, old_stem: str, p) -> None:

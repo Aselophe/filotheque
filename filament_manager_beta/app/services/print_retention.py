@@ -40,6 +40,7 @@ def _apply(conn, data_dir: Path) -> int:
             f.unlink(missing_ok=True)
         print_films.forget(data_dir, p)
     print_pictures.clean(conn, data_dir)
+    print_films.clean(conn, data_dir)
     return len(old)
 
 

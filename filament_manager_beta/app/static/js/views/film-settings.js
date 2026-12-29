@@ -9,6 +9,8 @@ const SPACES = [["200", "200 Mo"], ["500", "500 Mo"], ["1000", "1 Go"], ["2000",
 const TROUBLE = {
   noir: "La dernière photo était trop sombre : allumez la lumière de l'imprimante.",
   camera: "La caméra n'a pas répondu : vérifiez qu'elle s'affiche dans Home Assistant.",
+  sans_camera: "Home Assistant ne donne pas la caméra de cette imprimante : pas de timelapse.",
+  sans_couche: "Home Assistant ne donne pas la couche en cours de cette imprimante : pas de timelapse.",
   plein: "Il reste trop peu de place sur le disque de Home Assistant pour prendre des photos.",
 };
 
@@ -18,8 +20,8 @@ export const shotCount = (n) => (n === 0 ? "Impression en cours : aucune photo p
 
 export async function filmCard() {
   let state = await api.get(URL);
-  const live = h("div", { role: "status" }), used = h("p", { class: "strong" });
-  const show = (next) => { state = next; draw(); };
+  const live = h("div", {}), used = h("p", { class: "strong" });
+  let turn = 0; // une réponse demandée avant un choix ne le remplace pas
 
   const box = h("input", { type: "checkbox", onchange: () => save(() => api.put(URL, { on: box.checked })) });
   const countSel = select(COUNTS, state.count), mbSel = select(SPACES, state.mb);
@@ -34,7 +36,7 @@ export async function filmCard() {
     field("Place maximale", mbSel, "Dès que l'une des deux limites est atteinte, les plus anciennes vidéos sont effacées."), used,
     h("div", { class: "actions" }, clear));
 
-  const busy = (fn) => whileBusy([box, countSel, mbSel, clear], fn);
+  const busy = (fn) => { turn++; return whileBusy([box, countSel, mbSel, clear], fn); };
 
   /** Chiffres du moment, avant d'annoncer ce qui part. */
   async function reload() {
@@ -75,7 +77,10 @@ export async function filmCard() {
   // carte ouverte pendant une impression : le nombre de photos avance
   const timer = setInterval(() => {
     if (!live.isConnected) { clearInterval(timer); return; }
-    if (state.on && live.offsetParent && !document.hidden && !box.disabled) api.get(URL).then((next) => { if (!box.disabled && !document.querySelector("dialog[open]")) show(next); }).catch(() => {});
+    if (state.on && live.offsetParent && !document.hidden && !box.disabled) {
+      const mine = turn;
+      api.get(URL).then((next) => { if (mine === turn) { state = next; draw(); } }).catch(() => {});
+    }
   }, 10_000);
   return h("section", { class: "card timelapse" },
     h("h2", {}, "Timelapse"),

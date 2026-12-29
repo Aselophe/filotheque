@@ -13,8 +13,18 @@ LEAST_FPS, MOST_FPS = 5, 30
 HOLD_S = 2  # la dernière image reste, pour voir la pièce
 
 
+def _whole(path: Path) -> bool:
+    """Faux pour une photo coupée par une panne de courant."""
+    try:
+        with Image.open(path) as img:
+            img.load()
+    except OSError:
+        return False
+    return True
+
+
 def make(source: Path, target: Path) -> None:
-    photos = sorted(source.glob("*.jpg"))
+    photos = [f for f in sorted(source.glob("*.jpg")) if _whole(f)]
     fps = max(LEAST_FPS, min(MOST_FPS, round(len(photos) / SECONDS)))
     with Image.open(photos[0]) as first:
         size = tuple(n // 2 * 2 for n in first.size)  # H.264 : nombres pairs
@@ -25,11 +35,8 @@ def make(source: Path, target: Path) -> None:
         codec.pix_fmt = "yuv420p"
         codec.thread_count = max(1, (os.cpu_count() or 2) // 2)
         for i, path in enumerate(photos):
-            try:
-                with Image.open(path) as img:
-                    img = img.convert("RGB")
-            except OSError:  # photo coupée par un arrêt
-                continue
+            with Image.open(path) as img:
+                img = img.convert("RGB")
             if img.size != size:
                 img = ImageOps.pad(img, size)
             for _ in range(1 + (HOLD_S * fps if i == len(photos) - 1 else 0)):
