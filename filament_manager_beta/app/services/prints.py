@@ -10,6 +10,7 @@ import logging
 import re
 import time
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import quote
 
 from ..db import connect
@@ -157,18 +158,24 @@ def _keep_picture(data_dir: Path, printer_id: int, state: dict) -> None:
         cover["kept"] = stamp
 
 
-def _look(conn, printer, state: dict | None, now: dict, auto: bool) -> tuple[dict, list[int], int | None]:
-    """Une lecture d'une imprimante : (état à garder, impressions qui viennent d'être enregistrées, celle à qui est l'image gardée)."""
+def _look(conn, printer, state: dict | None, now: dict, auto: bool, early: bool) -> tuple[dict, list[int], int | None]:
+    """Une lecture d'une imprimante : (état à garder, impressions qui viennent d'être enregistrées, celle à qui est l'image gardée).
+    `early` : quelques secondes après la précédente ; trop tôt pour confirmer un doute ou une puce, vus deux fois de suite."""
+    chips_of = lambda: (state or {}).get("chips", {}) if early else settle(conn, printer["id"], now, (state or {}).get("chips", {}))
     before = state["seen"] if state else None
     ended = state.get("ended") if state else None
     if before is None and leftover(ended, now):
-        kept = settle(conn, printer["id"], now, state.get("chips", {}))
+        kept = chips_of()
         conn.commit()
         return {**state, "at": time.time(), "now": now, "chips": kept,
                 "cover": _cover(state, now, False), "photo": None}, [], None
     seen, jobs = follow(before, now)
     current = [d["key"] for d in doubts(conn, printer["id"], now)]
-    shown = [k for k in current if state and k in state["doubts"]]  # vus deux fois de suite
+    if early:
+        shown = [k for k in current if k in state.get("shown", [])]
+        current = [k for k in current if k in state["doubts"]]
+    else:
+        shown = [k for k in current if state and k in state["doubts"]]  # vus deux fois de suite
     doubtful = {*(before or {}).get("doubtful", []), *shown}
     recorded, last = [], state.get("last") if state else None
     if before and jobs:
@@ -184,7 +191,7 @@ def _look(conn, printer, state: dict | None, now: dict, auto: bool) -> tuple[dic
                                          tuple(ran_out.values()), before.get("held") if before and job is jobs[0] else None,
                                          state is not None and state["now"]["status"] in ha_printers.ACTIVE and time.time() - state["at"] <= GAP_S))
     # après : une impression finie garde les bobines qu'elle a utilisées
-    kept = settle(conn, printer["id"], now, (state or {}).get("chips", {}))
+    kept = chips_of()
     conn.commit()
     over = bool(before and (jobs or seen is None))  # finie, ou arrêtée avant d'avoir rien imprimé
     # l'image gardée est celle de l'impression qu'on suivait, la première
@@ -229,8 +236,9 @@ def _take_photos(conn, data_dir: Path, path: Path, states: dict[str, dict]) -> N
             _save(path, states)
 
 
-def watch_prints(data_dir: Path) -> int:
-    """Regarde les imprimantes suivies ; renvoie le nombre d'impressions finies enregistrées."""
+def watch_prints(data_dir: Path, early: bool = False) -> int:
+    """Regarde les imprimantes suivies ; renvoie le nombre d'impressions finies enregistrées. `early` : tour avancé (voir
+    just_ended), pour celles qui ont fini ; les autres attendent le tour normal."""
     path = Path(data_dir) / STATE_FILE
     conn = connect(Path(data_dir))
     try:
@@ -255,8 +263,11 @@ def watch_prints(data_dir: Path) -> int:
             state = states.get(str(printer_id))
             if state and state["device"] != watch["device"]:
                 state = None  # autre appareil choisi : l'impression de l'ancien est oubliée
-            if watch["device"] in readings:
-                state, recorded, owner = _look(conn, printer, state, readings[watch["device"]], auto)
+            if early and not (state and (readings.get(watch["device"]) or {}).get("status") in ha_printers.ENDED):
+                if state:
+                    kept[str(printer_id)] = {**state, "photo": None}  # une autre impression a pu commencer
+            elif watch["device"] in readings:
+                state, recorded, owner = _look(conn, printer, state, readings[watch["device"]], auto, early)
                 kept[str(printer_id)] = state
                 # avant les messages, qui peuvent être lents : arrêté là, le module n'enregistrerait pas deux fois l'impression
                 _save(path, {**{k: v for k, v in states.items() if int(k) in printers}, **kept})
@@ -293,8 +304,10 @@ def just_ended(data_dir: Path) -> bool:
         try:
             if ha_printers.status(entity) in ha_printers.ENDED:
                 return True
-        except UNREACHABLE:  # le tour suivant le dira
+        except (HTTPError, ValueError):  # ce capteur seulement ; le tour suivant le dira
             continue
+        except UNREACHABLE:  # Home Assistant : ne pas attendre autant pour chaque imprimante
+            return False
     return False
 
 

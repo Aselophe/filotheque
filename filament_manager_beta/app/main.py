@@ -73,22 +73,22 @@ async def _alerts_loop(app: FastAPI) -> None:
             log.exception("Alertes de stock : échec de la vérification")
 
 
-async def _next_prints_look(app: FastAPI) -> None:
-    """Attend trente secondes, ou moins si une impression finit : sa photo est prise avant que la pièce soit retirée."""
+async def _until_next_look(app: FastAPI) -> None:
+    """Attend trente secondes. Entre-temps, regarde dès qu'une impression finit : sa photo est prise avant que la pièce soit retirée."""
     limit = time.monotonic() + PRINTS_EVERY_S
     while (left := limit - time.monotonic()) > 0:
         await asyncio.sleep(min(left, PRINT_END_EVERY_S))
         if await asyncio.to_thread(just_ended, app.state.data_dir):
-            return
+            await asyncio.to_thread(watch_prints, app.state.data_dir, early=True)
 
 
 async def _prints_loop(app: FastAPI) -> None:
     """Toutes les trente secondes, et à la fin d'une impression, si des imprimantes sont suivies (voir services/prints)."""
     while True:
         try:
-            await _next_prints_look(app)
+            await _until_next_look(app)
         except Exception:  # regarder quand même : c'est le tour complet qui compte
-            log.exception("Suivi des impressions : fin d'impression non surveillée")
+            log.exception("Suivi des impressions : échec entre deux tours")
         try:
             await asyncio.to_thread(watch_prints, app.state.data_dir)
         except Exception:  # la tâche ne doit jamais s'arrêter
