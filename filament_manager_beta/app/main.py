@@ -15,7 +15,7 @@ from .db import connect
 from .errors import register_error_handlers
 from .services.auto_backup import run_auto_backup
 from .services.notify import notify_alerts
-from .services import normal_copy, normal_module, print_retention, print_sharing
+from .services import film_shots, normal_copy, normal_module, print_retention, print_sharing
 from .services.prints import watch_prints
 from .routers import alerts, backup, catalog, customers, installation, labels, lines, notifications, orders, photos, printers, prints, settings, sites, spools, stats
 
@@ -38,6 +38,7 @@ AUTO_BACKUP_EVERY_S = 3600
 ALERTS_EVERY_S = 300
 PRINTS_EVERY_S = 30
 SHARING_EVERY_S = 600
+FILMS_EVERY_S = 20
 log = logging.getLogger(__name__)
 
 
@@ -81,6 +82,27 @@ async def _prints_loop(app: FastAPI) -> None:
             log.exception("Suivi des impressions : échec de la vérification")
 
 
+async def _shots_loop(app: FastAPI) -> None:
+    """Timelapse : une photo par couche pendant une impression, s'il est activé (voir services/film_shots)."""
+    while True:
+        wait = film_shots.REST_S
+        try:
+            wait = await asyncio.to_thread(film_shots.tick, app.state.data_dir)
+        except Exception:  # la tâche ne doit jamais s'arrêter
+            log.exception("Timelapse : échec des photos")
+        await asyncio.sleep(wait)
+
+
+async def _films_loop(app: FastAPI) -> None:
+    """Vidéos des impressions finies ; à part, car une vidéo peut prendre plusieurs minutes sur un petit appareil."""
+    while True:
+        await asyncio.sleep(FILMS_EVERY_S)
+        try:
+            await asyncio.to_thread(film_shots.make, app.state.data_dir)
+        except Exception:  # la tâche ne doit jamais s'arrêter
+            log.exception("Timelapse : échec de la vidéo")
+
+
 async def _sharing_loop(app: FastAPI) -> None:
     """Toutes les dix minutes : images des impressions de l'autre module, normal ou bêta ; ses notes, pour la bêta seulement (voir services/print_sharing)."""
     try:
@@ -102,7 +124,7 @@ def create_app(data_dir: Path, share_dir: Path | None = None, schedule: bool = F
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         connect(app.state.data_dir).close()  # crée le schéma avant la première requête
-        tasks = [asyncio.create_task(loop(app)) for loop in (_auto_backup_loop, _alerts_loop, _prints_loop, _sharing_loop)] if schedule else []
+        tasks = [asyncio.create_task(loop(app)) for loop in (_auto_backup_loop, _alerts_loop, _prints_loop, _shots_loop, _films_loop, _sharing_loop)] if schedule else []
         yield
         for task in tasks:
             task.cancel()

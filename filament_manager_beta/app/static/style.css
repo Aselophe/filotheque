@@ -1125,6 +1125,9 @@ a.slot:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
 .end-photo img { display: block; width: 100%; height: auto; }
 .end-photo.small { flex: none; width: 84px; height: 56px; margin: 0; border-radius: 10px; }
 .end-photo.small img { height: 100%; object-fit: cover; }
+/* timelapse : la vidéo, avec les commandes du navigateur */
+.print-film { max-width: 420px; margin: 4px 0 12px; }
+.print-film video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-bottom: 8px; border-radius: 12px; background: #000; }
 /* plein écran : l'icône dans le coin des images, puis la fenêtre */
 .full-icon { position: absolute; top: 8px; right: 8px; display: inline-flex; padding: 6px; border-radius: 8px; background: rgb(0 0 0 / 0.6); color: #fff; }
 .full-icon .icon { width: 18px; height: 18px; }

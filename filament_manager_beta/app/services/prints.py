@@ -10,9 +10,10 @@ import re
 import time
 from pathlib import Path
 from urllib.parse import quote
+from uuid import uuid4
 
 from ..db import connect
-from . import ha_printers, notify, print_log, print_photos, print_pictures, print_trace
+from . import ha_printers, notify, print_films, print_log, print_photos, print_pictures, print_trace
 from .print_checks import doubtful_places, doubts, shortages, uses
 from .print_job import continues, follow, leftover
 from .print_places import place_code
@@ -156,15 +157,16 @@ def _keep_picture(data_dir: Path, printer_id: int, state: dict) -> None:
         cover["kept"] = stamp
 
 
-def _look(conn, printer, state: dict | None, now: dict, auto: bool) -> tuple[dict, list[int], int | None]:
-    """Une lecture d'une imprimante : (état à garder, impressions qui viennent d'être enregistrées, celle à qui est l'image gardée)."""
+def _look(conn, printer, state: dict | None, now: dict, auto: bool) -> tuple[dict, list[int], int | None, tuple | None]:
+    """Une lecture d'une imprimante : (état à garder, impressions qui viennent d'être enregistrées, celle à qui est l'image gardée,
+    timelapse fini : sa marque et son impression, ou None si elle n'a rien imprimé)."""
     before = state["seen"] if state else None
     ended = state.get("ended") if state else None
     if before is None and leftover(ended, now):
         kept = settle(conn, printer["id"], now, state.get("chips", {}))
         conn.commit()
         return {**state, "at": time.time(), "now": now, "chips": kept,
-                "cover": _cover(state, now, False), "photo": None}, [], None
+                "cover": _cover(state, now, False), "photo": None}, [], None, None
     seen, jobs = follow(before, now)
     current = [d["key"] for d in doubts(conn, printer["id"], now)]
     shown = [k for k in current if state and k in state["doubts"]]  # vus deux fois de suite
@@ -188,8 +190,10 @@ def _look(conn, printer, state: dict | None, now: dict, auto: bool) -> tuple[dic
     over = bool(before and (jobs or seen is None))  # finie, ou arrêtée avant d'avoir rien imprimé
     # l'image gardée est celle de l'impression qu'on suivait, la première
     owner = recorded[0] if over and recorded and _cover(state, now, False)["kept"] else None
+    film = (before["film"], recorded[0] if recorded else None) if over and before.get("film") else None
     if seen is not None:
         same = before if before and not jobs else {}
+        seen["film"] = same.get("film") or uuid4().hex[:12]  # marque de cette impression, pour ses photos (voir print_films)
         seen["start_places"] = same["start_places"] if same else print_log.start_places(conn, printer["id"])
         seen["doubtful"] = sorted(doubtful if same else shown)
         first = same.get("first", {})
@@ -201,7 +205,7 @@ def _look(conn, printer, state: dict | None, now: dict, auto: bool) -> tuple[dic
         ended = {"job": now["job"], "progress": now["progress"]}
     return {"device": now["id"], "at": time.time(), "now": now, "seen": seen, "ended": ended, "last": last, "doubts": current,
             "shown": shown, "chips": kept, "cover": _cover(state, now, over),
-            "photo": print_photos.due(conn, state, now, jobs, recorded, GAP_S)}, [i for i in recorded if i is not None], owner
+            "photo": print_photos.due(conn, state, now, jobs, recorded, GAP_S)}, [i for i in recorded if i is not None], owner, film
 
 
 def _warn(conn, printer, state: dict, messages: _Messages) -> None:
@@ -255,8 +259,13 @@ def watch_prints(data_dir: Path) -> int:
             if state and state["device"] != watch["device"]:
                 state = None  # autre appareil choisi : l'impression de l'ancien est oubliée
             if watch["device"] in readings:
-                state, recorded, owner = _look(conn, printer, state, readings[watch["device"]], auto)
+                state, recorded, owner, film = _look(conn, printer, state, readings[watch["device"]], auto)
                 kept[str(printer_id)] = state
+                try:  # avant d'écrire l'état : la marque y est encore
+                    if film:
+                        print_films.ended(conn, Path(data_dir), *film)
+                except Exception:
+                    log.exception("Suivi des impressions : photos du timelapse non rangées")
                 # avant les messages, qui peuvent être lents : arrêté là, le module n'enregistrerait pas deux fois l'impression
                 _save(path, {**{k: v for k, v in states.items() if int(k) in printers}, **kept})
                 for print_id in recorded:
@@ -298,6 +307,16 @@ def matching_spools(conn, data_dir: Path, location: str) -> list[int]:
 
 def _printing(state: dict) -> bool:
     return state["seen"] is not None and state["now"]["status"] in ha_printers.ACTIVE
+
+
+def printing(conn, data_dir: Path) -> list[tuple]:
+    """[(imprimante, état)] de celles qui impriment en ce moment."""
+    return [(p, state) for p, state in _fresh(conn, data_dir) if _printing(state)]
+
+
+def films(data_dir: Path) -> set[str]:
+    """Marques des impressions suivies."""
+    return {state["seen"].get("film") for state in _load(Path(data_dir) / STATE_FILE).values() if state["seen"]}
 
 
 def busy(data_dir: Path) -> bool:

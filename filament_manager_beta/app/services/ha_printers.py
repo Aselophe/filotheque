@@ -6,12 +6,13 @@ longueur consommée ; PrusaLink et OctoPrint, l'état et l'avancement, sans fila
 ils sont reconnus à leurs états possibles, à leur unité et à quelques mots, et peuvent être choisis à la main.
 
 Une lecture : { id, name, status, job, progress, total, trays, length, active, start, loaded, humidity, picture,
-camera, figures, sensors }
+camera, figures, layer_from, sensors }
 - status : « printing », « paused », « done », « stopped », « idle », ou « other » (hors ligne, préparation… : on attend) ;
 - total, trays : grammes prévus pour toute l'impression, et par place ; length : millimètres déjà consommés ;
 - active : place en train de servir ; loaded : ce que l'imprimante sait des bobines en place ;
 - humidity : { première place de l'AMS : % } ; picture : [entité, date] de l'image du modèle ; camera : entité (ha-bambulab) ;
-- figures : températures, couches, vitesse et fin prévue (voir print_figures) ; None pour les autres marques.
+- figures : températures, couches, vitesse et fin prévue (voir print_figures) ; None pour les autres marques ;
+- layer_from : les deux capteurs de couches, en cours et nombre.
 Une place est nommée comme par ha-bambulab, « AMS 2 Tray 3 », « AMS HT 1 », « External Spool » (voir print_places).
 """
 import math
@@ -273,10 +274,10 @@ def _reading(device: str, rows: list[dict], parts: list[dict], chosen: dict | No
                "job": _text(pick("job").get("state")) or _text((state.get("more") or {}).get("file")),
                "progress": number(pick("progress").get("state")), "total": 0, "trays": {}, "length": None,
                "active": None, "start": _start(rows), "loaded": {}, "humidity": {}, "picture": None, "camera": None,
-               "figures": None, "sensors": sensors}
+               "figures": None, "layer_from": None, "sensors": sensors}
     if _is_bambu(rows):
         _bambu_details(reading, rows, parts)
-        reading["figures"] = print_figures.read(rows)
+        reading["figures"], reading["layer_from"] = print_figures.read(rows), print_figures.layer_from(rows)
         if raw in OFF:  # ce qui y était la dernière fois n'est peut-être plus là
             reading.update(loaded={}, active=None, humidity={}, picture=None, camera=None)
     else:

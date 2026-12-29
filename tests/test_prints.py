@@ -32,7 +32,10 @@ def ha(monkeypatch):
             self.server.asked.append((self.path, body, self.headers["Authorization"]))
             if self.path.startswith("/services/") and self.server.status == 200:
                 self.server.sent.append(body["message"])
-            data = json.dumps(self.server.rows).encode()
+            rows, asked = self.server.rows, (body.get("variables") or {}).get("layers")
+            if asked:  # timelapse : seulement l'état des capteurs de couche
+                rows = [next((r["state"] for r in rows if r["entity"] == entity), "unknown") for entity in asked]
+            data = json.dumps(rows).encode()
             self.send_response(self.server.status)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ..db import connect
 from ..errors import Conflict
-from . import print_pictures
+from . import print_films, print_pictures
 from .auto_backup import data_lock
 
 HISTORY_KEY = "print_history_keep"
@@ -38,6 +38,7 @@ def _apply(conn, data_dir: Path) -> int:
     for p in old:
         for f in (print_pictures.print_file(data_dir, p), print_pictures.photo_file(data_dir, p)):
             f.unlink(missing_ok=True)
+        print_films.forget(data_dir, p)
     print_pictures.clean(conn, data_dir)
     return len(old)
 
