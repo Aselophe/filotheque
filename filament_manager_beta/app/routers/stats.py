@@ -275,7 +275,7 @@ def _month_keys(first: str, last: str) -> list[str]:
 def _periods(conn, start: Optional[str], end: Optional[str],
              material_id: Optional[int] = None, brand_id: Optional[int] = None) -> dict:
     """Par mois de la période (par année au-delà de MAX_MONTHS mois) : achats (prix des bobines au mois
-    d'achat, frais au mois de commande), poids acheté, consommation (g et coût réel), impressions réussies et ratées,
+    d'achat, frais au mois de commande), poids acheté, consommation (g et coût réel), impressions réussies, ratées et tests,
     ventes et dons / pertes (montant et grammes sortis). Sans début : depuis la première donnée ; sans fin : jusqu'au mois
     en cours (ou la dernière donnée).
 

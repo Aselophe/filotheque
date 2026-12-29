@@ -7,7 +7,7 @@ import { chf, dateFr, EXIT_LABELS, grams, kg } from "../format.js";
 import { explain } from "../explain.js";
 import { foldCard } from "../fold-card.js";
 import { field, h, select, svg, swatch, toast } from "../ui.js";
-import { barColumns, labelStep, niceScale, pctText, pieSlices, SERIES, seriesValue, tickText } from "../chart.js";
+import { barColumns, labelStep, niceScale, pctText, pieSlices, SERIES, seriesValue, stackSegments, tickText } from "../chart.js";
 import { currencySymbol } from "../format.js";
 import { currentLang, tr } from "../i18n.js";
 import { allPrints, failedCount, otherResults, printCount, resultRows, shareText, weight } from "../print-results.js";
@@ -163,15 +163,9 @@ function drawChart(box, d, onPick) {
     const inner = columns.length * barW + gap * (columns.length - 1);
     columns.forEach((col, k) => {
       const bx = x0 + (groupW - inner) / 2 + k * (barW + gap);
-      const filled = col.map((x, j) => ({ x, v: values[i][k][j] })).filter(({ v }) => v > 0);
-      let base = y(0);
-      let sum = 0;
-      filled.forEach(({ x, v }, j) => {
-        sum += v; // sommet à la vraie hauteur du total ; empilé : 2 px au moins, pour rester visible
-        const top = Math.min(y(sum), base - (filled.length > 1 ? 2 : 0));
-        parts.push(svg("path", { class: `bar s${x.slot}`, d: barPath(bx, barW, top, base, j < filled.length - 1) }));
-        base = top - 1; // un filet entre deux morceaux
-      });
+      const segments = stackSegments(values[i][k], y, col[0].stack ? 2 : 0);
+      segments.forEach(({ i: j, top, base }, rank) => parts.push(svg("path", { class: `bar s${col[j].slot}`,
+        d: barPath(bx, barW, top, base, rank < segments.length - 1) })));
     });
     if ((n - 1 - i) % step === 0) { // étiquettes comptées depuis la dernière période (la plus récente)
       const edge = multiYear && i === n - 1 && groupW < 60; // dernière étiquette : calée au bord, jamais coupée

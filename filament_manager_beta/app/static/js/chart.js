@@ -29,6 +29,22 @@ export function barColumns(shown) {
   return columns;
 }
 
+/** Morceaux d'une barre, du bas vers le haut (`i` : rang dans `values`) : chacun finit à la hauteur du total jusqu'à lui,
+ *  avec au moins `min` px pour rester visible et un filet de 1 px entre deux. */
+export function stackSegments(values, y, min) {
+  const out = [];
+  let sum = 0;
+  let base = y(0);
+  values.forEach((v, i) => {
+    if (!(v > 0)) return;
+    sum += v;
+    const top = Math.min(y(sum), base - min);
+    out.push({ i, top, base });
+    base = top - 1;
+  });
+  return out;
+}
+
 /** Échelle verticale : pas « rond » (1, 2, 2.5, 5 × 10^n), au plus 5 intervalles. */
 export function niceScale(maxValue) {
   if (!(maxValue > 0)) return { max: 1, ticks: [0, 1] };
