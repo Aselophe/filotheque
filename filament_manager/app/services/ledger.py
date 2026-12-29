@@ -4,6 +4,7 @@ Les montants ne sont jamais stockés : tout est recalculé à partir des faits (
 relevés de restant, sorties).
 """
 import sqlite3
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from fractions import Fraction
 
@@ -11,14 +12,28 @@ from ..costing import Lot, Outflow, allocate_fees, outflow_costs, round_cents
 from ..spool_state import spool_outflows
 
 
+@contextmanager
+def _one_view(conn: sqlite3.Connection):
+    """Plusieurs lectures d'accord entre elles, même si une bobine est ajoutée ou effacée au même moment. Lecture seule."""
+    if conn.in_transaction:  # déjà le cas : la requête écrit, ou un appelant s'en charge
+        yield
+        return
+    conn.execute("BEGIN")
+    try:
+        yield
+    finally:
+        conn.rollback()
+
+
 def spool_costs(conn: sqlite3.Connection) -> dict[int, dict]:
     """Par bobine : fee_share_cents, real_cost_cents (prix ou 0 + quote-part), cost_per_kg_cents.
 
     Les frais de chaque commande sont répartis par allocate_fees sur ses bobines dans l'ordre de id.
     """
-    fees = {r["id"]: r["fees"] for r in conn.execute(
-        "SELECT id, shipping_cents + customs_cents + taxes_cents + other_cents AS fees FROM orders")}
-    rows = conn.execute("SELECT id, order_id, price_cents, initial_net_g FROM spools ORDER BY id").fetchall()
+    with _one_view(conn):
+        fees = {r["id"]: r["fees"] for r in conn.execute(
+            "SELECT id, shipping_cents + customs_cents + taxes_cents + other_cents AS fees FROM orders")}
+        rows = conn.execute("SELECT id, order_id, price_cents, initial_net_g FROM spools ORDER BY id").fetchall()
     by_order: dict[int, list[sqlite3.Row]] = {}
     for r in rows:
         if r["order_id"] is not None:
@@ -46,11 +61,12 @@ class Group:
 def load_groups(conn: sqlite3.Connection) -> dict[tuple, Group]:
     """Un groupe par bobine (clé `(spool_id,)`), avec son lot et ses relevés : chaque gramme consommé
     ou sorti est valorisé au coût de sa propre bobine."""
-    costs = spool_costs(conn)
-    rows = conn.execute(
-        "SELECT * FROM spools ORDER BY id").fetchall()
+    with _one_view(conn):
+        costs = spool_costs(conn)
+        rows = conn.execute("SELECT * FROM spools ORDER BY id").fetchall()
+        found = conn.execute("SELECT id, spool_id, at, remaining_g FROM remaining_events ORDER BY at, id").fetchall()
     events: dict[int, list[tuple[int, str, int]]] = {}
-    for e in conn.execute("SELECT id, spool_id, at, remaining_g FROM remaining_events ORDER BY at, id"):
+    for e in found:
         events.setdefault(e["spool_id"], []).append((e["id"], e["at"], e["remaining_g"]))
     groups: dict[tuple, Group] = {}
     for r in rows:

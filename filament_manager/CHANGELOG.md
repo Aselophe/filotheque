@@ -16,6 +16,7 @@ Comptabilité
 - Graphique : les impressions marquées **Test** y sont aussi. Touchez « Tests » pour les cacher ou les remettre.
 - Réussies, ratées et tests forment maintenant une seule barre par mois, empilés : moins de barres côte à côte, plus lisible sur téléphone.
 - Graphique sur deux ans : le dernier mois sous les barres n'est plus coupé au bord.
+- Accueil et Comptabilité : plus d'« Erreur 500 » quand la page se charge à l'instant où une bobine est ajoutée.
 
 ## 0.9.1
 
