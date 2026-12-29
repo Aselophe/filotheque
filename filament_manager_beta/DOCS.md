@@ -104,7 +104,7 @@ seulement comment est la pièce. Ce que chaque imprimante donne :
   plutôt que l'écran entier.
 - **Photo de fin** (Bambu Lab, avec ha-bambulab) : dès que l'impression finit ou s'arrête, l'application garde ce que montre la caméra.
   La photo aide à dire si la pièce est réussie, et reste dans l'historique ; elle suit les mêmes durées que les images. Rien n'est
-  envoyé à l'imprimante : si la lumière du caisson est éteinte, il n'y a pas de photo. L'application réessaie pendant deux minutes.
+  envoyé à l'imprimante : si la lumière du caisson est éteinte, il n'y a pas de photo. L'application réessaie pendant trente secondes.
 - **Timelapse** (Bambu Lab, avec ha-bambulab) : une photo à chaque nouvelle couche, puis une vidéo à regarder et à télécharger dans
   l'historique, quelques minutes après la fin. À activer dans **Paramètres > Timelapse** ; éteint au départ. Allumé pendant une impression,
   il commence à la couche en cours.

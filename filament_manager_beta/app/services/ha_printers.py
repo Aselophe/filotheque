@@ -18,6 +18,7 @@ Une place est nommée comme par ha-bambulab, « AMS 2 Tray 3 », « AMS HT 1 »,
 import math
 import re
 from datetime import datetime, timezone
+from urllib.parse import quote
 
 from . import notify, print_figures
 
@@ -308,6 +309,12 @@ def read(watched: dict[str, dict | None]) -> dict[str, dict]:
     found = _split(_ask(sorted(watched)))
     readings = {d: _reading(d, *found[d], watched[d]) for d in watched if d in found}
     return {d: r for d, r in readings.items() if r is not None}
+
+
+def status(entity: str) -> str | None:
+    """État donné par ce seul capteur, bien plus léger que `read` ; None s'il n'est pas connu."""
+    answer = notify.call("GET", f"states/{quote(entity)}")
+    return STATUS.get(str(answer.get("state")).lower()) if isinstance(answer, dict) else None
 
 
 def discover(also: list[str] = ()) -> list[dict]:

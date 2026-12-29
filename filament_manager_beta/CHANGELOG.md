@@ -7,6 +7,11 @@
 - Vous choisissez combien de vidéos garder (de 5 à toutes) et la place maximale (de 200 Mo à 5 Go) ; les plus anciennes s'effacent toutes seules.
 - Pendant l'impression, Paramètres > Timelapse dit combien de photos sont prises, et pourquoi s'il n'y en a pas (lumière éteinte, caméra muette).
 
+## 0.9.2-beta.2
+
+- Photo de fin d'impression : prise quelques secondes après la fin, au lieu d'une demi-minute, avant que vous retiriez la pièce. Si la
+  caméra ne répond pas, l'application réessaie pendant trente secondes, plus deux minutes : pas de photo plutôt qu'un plateau vide.
+
 ## 0.9.2-beta.1
 
 - Graphique de la Comptabilité : les impressions marquées **Test** y sont aussi. Touchez « Tests » pour les cacher ou les remettre.
