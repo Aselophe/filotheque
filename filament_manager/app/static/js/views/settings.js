@@ -20,6 +20,7 @@ import { CURRENCIES, setCurrency } from "../format.js";
 import { contactLinks } from "../contact.js";
 import { currentLang } from "../i18n.js";
 import { printsSettingsCard } from "./prints-settings.js";
+import { filmCard } from "./film-settings.js";
 import { storageCard } from "./storage-settings.js";
 import { SIMPLE_UP_TO } from "../orders-grouping.js";
 
@@ -48,6 +49,7 @@ export async function render(root, _params, query = {}) {
     await installationCard(app),
     printsSettingsCard(app),
     await storageCard(),
+    await filmCard(),
     groupTitle("Listes et alertes"),
     await alertsCard(app),
     ...cards,
@@ -106,6 +108,7 @@ const ABOUT = {
   "alertes-de-stock": "Être prévenu quand il est temps de racheter un filament.",
   "suivi-des-impressions": "Compter le filament utilisé quand une impression finit, et prévenir s'il n'en reste pas assez. Facultatif, pour toute imprimante 3D connue de Home Assistant.",
   "historique-et-images": "Combien de temps garder vos impressions et les images des pièces, et la place qu'elles prennent.",
+  "timelapse": "Une petite vidéo de chaque impression, avec une photo par couche. Pour les imprimantes Bambu Lab dont la caméra est dans Home Assistant.",
   "matieres": "Les types de filament (PLA, PETG, ASA…) à choisir quand vous créez un filament.",
   "marques": "Les fabricants de vos filaments, avec le poids de leur bobine vide pour calculer le restant à la balance.",
   "fournisseurs": "Les boutiques où vous achetez, à choisir dans une commande, avec leur site et leur contact.",

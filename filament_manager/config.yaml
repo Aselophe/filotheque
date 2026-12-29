@@ -2,7 +2,7 @@ name: Gestion filaments
 description: Stock, restant, réglages et comptabilité des bobines de filament
 slug: filament_manager
 url: https://github.com/Aselophe/filotheque
-version: "0.9.1"
+version: "0.9.2"
 stage: stable
 arch:
   - aarch64
@@ -21,6 +21,9 @@ backup: cold
 backup_exclude:
   - backups/auto
   - backups/auto/*
+  # ni les timelapses : trop lourds
+  - timelapses
+  - timelapses/*
 # alertes « À racheter » annoncées dans Home Assistant, et suivi des impressions (choix dans Paramètres)
 homeassistant_api: true
 map:

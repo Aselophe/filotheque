@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from ..db import DB
 from ..errors import Conflict, NotFound
 from ..locations import printer_of
-from ..services import camera_live, camera_webrtc, print_checks, print_correct, print_estimate, print_log, print_notes, print_pictures, print_results, print_retention, print_trace, prints
+from ..services import camera_live, camera_webrtc, film_shots, print_checks, print_correct, print_estimate, print_films, print_log, print_notes, print_pictures, print_results, print_retention, print_trace, prints
 from ._common import require_row
 
 router = APIRouter(prefix="/prints", tags=["impressions"])
@@ -79,6 +79,14 @@ class StorageBody(BaseModel):
     confirmed: int = 0  # ce que la personne a accepté d'effacer
 
 
+class FilmsBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    on: bool | None = None  # absent : inchangé
+    count: Literal[tuple(print_films.COUNTS)] | None = None
+    mb: Literal[tuple(print_films.SPACES)] | None = None
+    confirmed: int = 0
+
+
 class EstimateBody(BaseModel):
     grams: int = Field(ge=1, le=100_000)  # le chiffre affiché
 
@@ -96,6 +104,7 @@ def _add_pictures(request: Request, found: list[dict]) -> None:
     for p in found:
         p["picture"] = print_pictures.print_url(request.app.state.data_dir, p)
         p["photo"] = print_pictures.photo_url(request.app.state.data_dir, p)
+        p["timelapse"] = print_films.out(request.app.state.data_dir, p)
 
 
 @router.get("")
@@ -196,6 +205,38 @@ def choose_storage(body: StorageBody, request: Request):
 def clear_pictures(request: Request, conn: DB, confirmed: int = 0):
     """Vide les images, sauf celles des impressions à valider."""
     return print_retention.clear_pictures(conn, request.app.state.data_dir, confirmed)
+
+
+def _films_state(request: Request, conn) -> dict:
+    return {**print_films.state(conn, request.app.state.data_dir), "now": film_shots.now(conn, request.app.state.data_dir)}
+
+
+@router.get("/timelapse")
+def films(request: Request, conn: DB):
+    """Timelapse : choix, place prise, ce que chaque choix effacerait, et photos de l'impression en cours."""
+    return _films_state(request, conn)
+
+
+@router.put("/timelapse")
+def choose_films(body: FilmsBody, request: Request, conn: DB):
+    print_films.choose(conn, request.app.state.data_dir, body.on, body.count, body.mb, body.confirmed)
+    return _films_state(request, conn)
+
+
+@router.delete("/timelapse/videos")
+def clear_films(request: Request, conn: DB, confirmed: int = 0):
+    print_films.clear(conn, request.app.state.data_dir, confirmed)
+    return _films_state(request, conn)
+
+
+@router.get("/{print_id}/timelapse")
+def print_film(print_id: int, request: Request, conn: DB, download: bool = False):
+    p = require_row(conn, "prints", print_id, print_log.WHAT)
+    path = print_films.film_file(request.app.state.data_dir, p)
+    if not path.is_file():
+        raise NotFound("Pas de timelapse")
+    name = f"{p['name'] or 'Impression'} - timelapse.mp4" if download else None
+    return FileResponse(path, media_type="video/mp4", filename=name, headers=KEEP)
 
 
 @router.get("/{print_id}/picture")

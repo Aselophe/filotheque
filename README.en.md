@@ -48,16 +48,16 @@ Everything stays at home: no external resources, no account, no data sent anywhe
 - **Printers and prints**: printers of any brand, with or without an AMS, each with its own mounted nozzle; log a print by hand or from its slicer file, with
   history, filters and cost; optionally follow prints through Home Assistant and have the grams removed when they end (the app asks first
   when the spool or the weight is in doubt); correct the grams or the spool afterwards; on a
-  Bambu Lab, also the picture of the part, end time, temperatures, AMS humidity, live camera and a photo of the finished part (pictures and camera open in full screen with one tap); result (good, flawed, failed, test), notes and settings
+  Bambu Lab, also the picture of the part, end time, temperatures, AMS humidity, live camera and a photo of the finished part (pictures and camera open in full screen with one tap), and an optional timelapse video of each print, one photo per layer; result (good, flawed, failed, test), notes and settings
   kept with each print; Bambu Lab spools are
   recognised by their chip once linked, and noted in the right AMS slot on their own.
 - **Reviews and warnings**: rate each filament from 1 to 10, comment, mark it *discontinued*, *blocked* or
   *not compatible*; your own warnings (“Apply glue”, “Jams in the AMS”…) shown each time the spool is loaded.
 - **Orders and accounting**: fees spread over spools, receiving, spending and usage per period, price per kg,
-  successful and failed prints, breakdowns, chart, CSV exports, stock alerts (also as Home Assistant messages if you want).
+  successful, failed and test prints, breakdowns, chart, CSV exports, stock alerts (also as Home Assistant messages if you want).
 - **Interface**: phone first, light / dark / automatic mode, 5 accent colours, currency of your choice
   (CHF, EUR, USD, GBP, CAD, AUD), **French and English**; an **About** section with the installed version, user guide, what's new and where to report a problem.
-- **Data**: downloadable backup and restore, daily automatic backup, included in Home Assistant backups; you choose how
+- **Data**: downloadable backup and restore, daily automatic backup, included in Home Assistant backups (except timelapse videos); you choose how
   long print history and pictures are kept.
 
 ## Screenshots
@@ -70,13 +70,13 @@ Everything stays at home: no external resources, no account, no data sent anywhe
 |:---:|:---:|:---:|
 | <img src="docs/images/impressions-en.png" width="200" alt="Prints"> | <img src="docs/images/bobines-en.png" width="200" alt="Spools"> | <img src="docs/images/compta-en.png" width="200" alt="Accounting"> |
 
-| Two sites | Fix a print | About |
-|:---:|:---:|:---:|
-| <img src="docs/images/sites-en.png" width="200" alt="Home with a choice between all sites, Home and Workshop"> | <img src="docs/images/correction-en.png" width="200" alt="A print in the history with its corrections"> | <img src="docs/images/a-propos-en.png" width="200" alt="Settings, About: version, user guide, what's new"> |
+| Timelapse | Two sites | Fix a print | About |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/timelapse-en.png" width="200" alt="A print in the history with its timelapse to watch and download"> | <img src="docs/images/sites-en.png" width="200" alt="Home with a choice between all sites, Home and Workshop"> | <img src="docs/images/correction-en.png" width="200" alt="A print in the history with its corrections"> | <img src="docs/images/a-propos-en.png" width="200" alt="Settings, About: version, user guide, what's new"> |
 
 <p align="center"><img src="docs/images/pc-accueil-en.png" alt="Filothèque on a PC" width="900"></p>
 
-*Version 0.9.1, taken with sample data.*
+*Version 0.9.2, taken with sample data.*
 
 ## Installation
 

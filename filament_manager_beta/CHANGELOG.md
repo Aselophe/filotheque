@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 0.9.2-beta.4
+
+- Accueil et Comptabilité : plus d'« Erreur 500 » quand la page se charge à l'instant où une bobine est ajoutée.
+
 ## 0.9.2-beta.3
 
 - **Timelapse** (Bambu Lab, avec la caméra dans Home Assistant) : une photo à chaque couche, puis une vidéo à regarder et à télécharger dans

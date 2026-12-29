@@ -7,7 +7,7 @@ import { chf, dateFr, EXIT_LABELS, grams, kg } from "../format.js";
 import { explain } from "../explain.js";
 import { foldCard } from "../fold-card.js";
 import { field, h, select, svg, swatch, toast } from "../ui.js";
-import { labelStep, niceScale, pctText, pieSlices, SERIES, seriesValue, tickText } from "../chart.js";
+import { barColumns, labelStep, niceScale, pctText, pieSlices, SERIES, seriesValue, stackSegments, tickText } from "../chart.js";
 import { currencySymbol } from "../format.js";
 import { currentLang, tr } from "../i18n.js";
 import { allPrints, failedCount, otherResults, printCount, resultRows, shareText, weight } from "../print-results.js";
@@ -20,7 +20,7 @@ const EXIT_KIND = { vendue: "Vente", donnee: "Don", jetee: "Perte" };
 
 // Choix conservés le temps de la session (retour depuis une fiche).
 const state = { preset: "year", ...presetRange("year"), by: "brand",
-  chart: { series: ["buy", "use", "good", "fail"], unit: "chf", material_id: "", brand_id: "", key: null, filters: false } };
+  chart: { series: ["buy", "use", "good", "fail", "test"], unit: "chf", material_id: "", brand_id: "", key: null, filters: false } };
 const opened = new Set(); // cartes dépliées
 let dateInputs = null; // champs Du / Au de la page affichée
 
@@ -118,9 +118,9 @@ function summaryCard(s) {
 
 // ---------- Graphique ----------
 
-/** Barre au sommet arrondi (4 px), posée sur la ligne de base. */
-function barPath(x, w, yTop, yBase) {
-  const r = Math.min(4, w / 2, (yBase - yTop));
+/** Barre au sommet arrondi (4 px), ou droit si une autre est posée dessus (`flat`). */
+function barPath(x, w, yTop, yBase, flat = false) {
+  const r = flat ? 0 : Math.min(4, w / 2, (yBase - yTop));
   return `M${x},${yBase}V${yTop + r}Q${x},${yTop} ${x + r},${yTop}H${x + w - r}Q${x + w},${yTop} ${x + w},${yTop + r}V${yBase}Z`;
 }
 
@@ -132,7 +132,7 @@ function valueText(v, unit) {
 /** Mot traduit à l'avance, pour une phrase composée de plusieurs. */
 const say = (text) => (currentLang() === "en" ? tr(text) : text);
 
-/** Graphique en barres groupées, dessiné à la largeur réelle de la carte (redessiné si elle change). */
+/** Graphique en barres groupées, les résultats d'impression empilés, dessiné à la largeur réelle de la carte (redessiné si elle change). */
 function drawChart(box, d, onPick) {
   const c = state.chart;
   const shown = SERIES.filter((x) => c.series.includes(x.key));
@@ -142,15 +142,16 @@ function drawChart(box, d, onPick) {
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
   const n = d.rows.length;
-  const values = d.rows.map((r) => shown.map((x) => seriesValue(r, x.key, c.unit)));
-  const scale = niceScale(Math.max(0, ...values.flat()));
+  const columns = barColumns(shown);
+  const values = d.rows.map((r) => columns.map((col) => col.map((x) => Math.max(0, seriesValue(r, x.key, c.unit)))));
+  const scale = niceScale(Math.max(0, ...values.flatMap((r) => r.map((col) => col.reduce((t, v) => t + v, 0)))));
   const y = (v) => pad.top + plotH - (v / scale.max) * plotH;
   const groupW = plotW / n;
   const gap = groupW < 16 ? 0.5 : 2; // deux ans sur téléphone : les barres restent dans leur mois
-  const barW = Math.max(1.5, Math.min(18, (groupW * 0.8 - gap * (shown.length - 1)) / Math.max(1, shown.length)));
-  const step = labelStep(n, plotW);
+  const barW = Math.max(1.5, Math.min(18, (groupW * 0.8 - gap * (columns.length - 1)) / Math.max(1, columns.length)));
   // mois sur plusieurs années : année courte gardée (« Déc. 25 », « Janv. 26 »)
   const multiYear = d.unit === "month" && d.rows[0].key.slice(0, 4) !== d.rows[n - 1].key.slice(0, 4);
+  const step = labelStep(n, multiYear ? plotW * 0.75 : plotW); // « Déc. 25 » : plus large que « Déc. »
   const parts = [];
   for (const t of scale.ticks) {
     parts.push(svg("line", { class: "grid", x1: pad.left, x2: width - pad.right, y1: y(t), y2: y(t) }),
@@ -159,15 +160,16 @@ function drawChart(box, d, onPick) {
   d.rows.forEach((r, i) => {
     const x0 = pad.left + i * groupW;
     if (r.key === c.key) parts.push(svg("rect", { class: "picked", x: x0, y: pad.top, width: groupW, height: plotH }));
-    const inner = shown.length * barW + gap * (shown.length - 1);
-    shown.forEach((x, k) => {
-      const v = values[i][k];
-      if (v <= 0) return;
+    const inner = columns.length * barW + gap * (columns.length - 1);
+    columns.forEach((col, k) => {
       const bx = x0 + (groupW - inner) / 2 + k * (barW + gap);
-      parts.push(svg("path", { class: `bar s${x.slot}`, d: barPath(bx, barW, y(v), y(0)) }));
+      const segments = stackSegments(values[i][k], y, col[0].stack ? 2 : 0);
+      segments.forEach(({ i: j, top, base }, rank) => parts.push(svg("path", { class: `bar s${col[j].slot}`,
+        d: barPath(bx, barW, top, base, rank < segments.length - 1) })));
     });
     if ((n - 1 - i) % step === 0) { // étiquettes comptées depuis la dernière période (la plus récente)
-      parts.push(svg("text", { class: "tick", x: x0 + groupW / 2, y: height - 8, "text-anchor": "middle" },
+      const edge = multiYear && i === n - 1 && groupW < 60; // dernière étiquette : calée au bord, jamais coupée
+      parts.push(svg("text", { class: "tick", x: edge ? width : x0 + groupW / 2, y: height - 8, "text-anchor": edge ? "end" : "middle" },
         periodLabel(r.key, d.unit).replace(/ \d{4}$/, multiYear ? ` ${r.key.slice(2, 4)}` : "")));
     }
     // zone de toucher : toute la colonne, plus large que les barres
@@ -199,7 +201,8 @@ function chartDetail(d) {
       x.key === "buy" ? buyParts : "",
       x.key === "use" && c.unit === "chf" ? ` · ${kg(r.consumed_g)}` : "",
       x.key === "good" && c.unit === "chf" ? ` · ${weight(r.success_g)}` : "",
-      x.key === "fail" && c.unit === "chf" ? ` · ${weight(r.failed_g)}` : ""))));
+      x.key === "fail" && c.unit === "chf" ? ` · ${weight(r.failed_g)}` : "",
+      x.key === "test" && c.unit === "chf" ? ` · ${weight(r.test_g)}` : ""))));
 }
 
 function chartTable(d) {
@@ -275,8 +278,8 @@ function fillChart(card, d, lists, reload, redraw) {
       ...(d.rows.length ? [box, detail, chartTable(d)] : [h("p", { class: "muted" }, "Aucune donnée dans la période.")]),
       explain("Que montre ce graphique ?", `${d.unit === "year" ? "Par année" : "Par mois"}. Achats : prix et frais `
         + "(en kg : poids des bobines achetées). Consommation : filament utilisé pour imprimer. "
-        + "Réussies et Ratées : filament de ces impressions, au mois de l'impression ; celles avec défauts, "
-        + "les tests et celles sans réponse sont seulement dans Consommation. Dons et pertes : au coût de sortie.")].filter(Boolean));
+        + "Réussies, Ratées et Tests, empilés dans une même barre : filament de ces impressions, au mois de l'impression ; "
+        + "celles avec défauts et celles sans réponse sont seulement dans Consommation. Dons et pertes : au coût de sortie.")].filter(Boolean));
   if (!d.rows.length) return null;
   // dessin une fois la carte dans la page (largeur connue), puis à chaque changement de largeur
   let lastW = 0;

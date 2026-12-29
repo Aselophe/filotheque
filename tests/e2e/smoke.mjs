@@ -1119,13 +1119,15 @@ try {
     const search = sheet.getByRole("searchbox", { name: "Rechercher une bobine" });
     if (await search.count()) await search.fill("Galaxy");
     await sheet.locator(".pick-row", { hasText: `n° ${sp.id}` }).click();
-    await page.getByText(`: ${slotName}`).first().waitFor();
+    // le message final, pas le titre de la fenêtre (« Mettre une bobine : AMS 1 · … »), déjà affiché
+    await page.locator("#toast", { hasText: `: ${slotName}` }).waitFor();
     const placed = (await api("GET", `api/spools/${sp.id}`)).location;
     assert.notEqual(placed, "STOCK");
     // ⇄ de cette place → Ranger → (si demandé) Stock
     await page.getByRole("button", { name: `Changer ou retirer : ${slotName}` }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Ranger" }).click();
     const ask = page.getByRole("dialog", { name: /Où ranger/ });
+    await ask.or(page.getByText(`${slotName} libéré`)).first().waitFor(); // la question peut tarder à s'ouvrir
     if (await ask.count()) await ask.getByRole("button", { name: "Stock", exact: true }).click();
     await page.getByText(`${slotName} libéré`).waitFor();
     assert.equal((await api("GET", `api/spools/${sp.id}`)).location, "STOCK");
@@ -3570,9 +3572,13 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       const clip = await make("Tour"), next = await make("Socle");
       mkdirSync(join(folder, stem(clip)), { recursive: true });
       execFileSync(PY, ["-c", "import sys; from PIL import Image\nfor i in range(1, 41): im = Image.new('RGB', (1280, 720), (40, 60, 90)); im.paste((230, 120, 30), (500, 700 - i * 15, 780, 700)); im.save(f'{sys.argv[1]}/{i:06d}.jpg')", join(folder, stem(clip))]);
-      mkdirSync(join(folder, stem(next)));
       execFileSync(PY, ["-m", "app.services.film_maker", join(folder, stem(clip)), join(folder, `${stem(clip)}.mp4`)], { cwd: join(ROOT, ADDON) });
       rmSync(join(folder, stem(clip)), { recursive: true });
+      // « en préparation » simulé : le serveur efface toutes les vingt secondes un dossier sans assez de photos
+      await page.route("**/api/prints/history*", async (r) => {
+        const json = await (await r.fetch()).json();
+        return r.fulfill({ json: { ...json, prints: json.prints.map((p) => (p.id === next.id ? { ...p, timelapse: { url: null, bytes: null } } : p)) } });
+      });
       await open("/impressions");
       const row = page.locator(".print-history", { hasText: "Tour" });
       await rowHead(row).click();
@@ -3593,6 +3599,7 @@ c.execute("INSERT INTO unanswered_prints VALUES (?)", sys.argv[3:])`, at, String
       const waiting = page.locator(".print-history", { hasText: "Socle" });
       await rowHead(waiting).click();
       await waiting.getByText("Timelapse en préparation").waitFor();
+      await page.unroute("**/api/prints/history*");
       // réglages : une limite qui efface prévient d'abord
       await page.route("**/api/prints/timelapse", async (r) => {
         const json = await (await r.fetch()).json();

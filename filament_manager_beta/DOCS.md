@@ -1,4 +1,4 @@
-> **Version d'essai (0.9.2-beta.3).** Ce module, « Filothèque (bêta) », est indépendant de « Gestion filaments » :
+> **Version d'essai (0.9.2-beta.4).** Ce module, « Filothèque (bêta) », est indépendant de « Gestion filaments » :
 > ses données sont séparées et il peut tourner en même temps. Pour essayer avec vos bobines :
 > **Paramètres > Données du module normal > Copier les données dans la bêta**.
 > Ce que vous faites dans la bêta ne touche jamais le module normal, et n'y passe pas tout seul :
@@ -256,7 +256,8 @@ sauvegarde d'une version plus récente est refusée, ou reprise sans ses nouveau
 bêta, toujours ; de la bêta vers le module normal, une fois la version définitive installée.
 
 Vous passez de la bêta au module normal ? **Arrêtez ensuite la bêta.** Vos réglages d'alertes et l'imprimante suivie sont
-copiés aussi : si les deux modules tournent, chaque message arrive deux fois.
+copiés aussi : si les deux modules tournent, chaque message arrive deux fois. Le timelapse, lui, est à réactiver dans
+**Paramètres > Timelapse**, et ses vidéos restent dans la bêta : téléchargez d'abord celles auxquelles vous tenez.
 
 ## Sauvegarde automatique
 

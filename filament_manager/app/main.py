@@ -3,6 +3,7 @@ import asyncio
 import logging
 import os
 import re
+import time
 from contextlib import asynccontextmanager, suppress
 from datetime import date, datetime
 from pathlib import Path
@@ -15,8 +16,8 @@ from .db import connect
 from .errors import register_error_handlers
 from .services.auto_backup import run_auto_backup
 from .services.notify import notify_alerts
-from .services import normal_copy, normal_module, print_retention, print_sharing
-from .services.prints import watch_prints
+from .services import film_shots, normal_copy, normal_module, print_retention, print_sharing
+from .services.prints import just_ended, watch_prints
 from .routers import alerts, backup, catalog, customers, installation, labels, lines, notifications, orders, photos, printers, prints, settings, sites, spools, stats
 
 APP_DIR = Path(__file__).resolve().parent
@@ -37,7 +38,9 @@ def read_slug() -> str:
 AUTO_BACKUP_EVERY_S = 3600
 ALERTS_EVERY_S = 300
 PRINTS_EVERY_S = 30
+PRINT_END_EVERY_S = 5
 SHARING_EVERY_S = 600
+FILMS_EVERY_S = 20
 log = logging.getLogger(__name__)
 
 
@@ -71,14 +74,47 @@ async def _alerts_loop(app: FastAPI) -> None:
             log.exception("Alertes de stock : échec de la vérification")
 
 
+async def _until_next_look(app: FastAPI) -> None:
+    """Attend trente secondes. Entre-temps, regarde dès qu'une impression finit : sa photo est prise avant que la pièce soit retirée."""
+    limit = time.monotonic() + PRINTS_EVERY_S
+    while (left := limit - time.monotonic()) > 0:
+        await asyncio.sleep(min(left, PRINT_END_EVERY_S))
+        if await asyncio.to_thread(just_ended, app.state.data_dir):
+            await asyncio.to_thread(watch_prints, app.state.data_dir, early=True)
+
+
 async def _prints_loop(app: FastAPI) -> None:
-    """Toutes les trente secondes, si des imprimantes sont suivies (voir services/prints)."""
+    """Toutes les trente secondes, et à la fin d'une impression, si des imprimantes sont suivies (voir services/prints)."""
     while True:
-        await asyncio.sleep(PRINTS_EVERY_S)
+        try:
+            await _until_next_look(app)
+        except Exception:  # regarder quand même : c'est le tour complet qui compte
+            log.exception("Suivi des impressions : échec entre deux tours")
         try:
             await asyncio.to_thread(watch_prints, app.state.data_dir)
         except Exception:  # la tâche ne doit jamais s'arrêter
             log.exception("Suivi des impressions : échec de la vérification")
+
+
+async def _shots_loop(app: FastAPI) -> None:
+    """Timelapse : une photo par couche pendant une impression, s'il est activé (voir services/film_shots)."""
+    while True:
+        wait = film_shots.REST_S
+        try:
+            wait = await asyncio.to_thread(film_shots.tick, app.state.data_dir)
+        except Exception:  # la tâche ne doit jamais s'arrêter
+            log.exception("Timelapse : échec des photos")
+        await asyncio.sleep(wait)
+
+
+async def _films_loop(app: FastAPI) -> None:
+    """Vidéos des impressions finies ; à part, car une vidéo peut prendre plusieurs minutes sur un petit appareil."""
+    while True:
+        await asyncio.sleep(FILMS_EVERY_S)
+        try:
+            await asyncio.to_thread(film_shots.make, app.state.data_dir)
+        except Exception:  # la tâche ne doit jamais s'arrêter
+            log.exception("Timelapse : échec de la vidéo")
 
 
 async def _sharing_loop(app: FastAPI) -> None:
@@ -102,7 +138,7 @@ def create_app(data_dir: Path, share_dir: Path | None = None, schedule: bool = F
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         connect(app.state.data_dir).close()  # crée le schéma avant la première requête
-        tasks = [asyncio.create_task(loop(app)) for loop in (_auto_backup_loop, _alerts_loop, _prints_loop, _sharing_loop)] if schedule else []
+        tasks = [asyncio.create_task(loop(app)) for loop in (_auto_backup_loop, _alerts_loop, _prints_loop, _shots_loop, _films_loop, _sharing_loop)] if schedule else []
         yield
         for task in tasks:
             task.cancel()

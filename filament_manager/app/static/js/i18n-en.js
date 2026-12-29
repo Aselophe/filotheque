@@ -106,6 +106,7 @@ export const EN = {
   "Le nom ne peut pas être vide": "The name cannot be empty",
   "{0} Ko": "{0} KB",
   "{0} Mo": "{0} MB",
+  "{0} Go": "{0} GB",
   "{0} translucide": "{0} translucent",
   "{0} Translucide": "{0} Translucent",
   "translucide": "translucent",
@@ -925,10 +926,10 @@ export const EN = {
   "{0}/kg": "{0}/kg",
   "{0} bobine{1} · {2}/kg": "{0} spool{1} · {2}/kg",
   "Graphique {0} ({1})": "Chart {0} ({1})",
-  "Par mois. Achats : prix et frais (en kg : poids des bobines achetées). Consommation : filament utilisé pour imprimer. Réussies et Ratées : filament de ces impressions, au mois de l'impression ; celles avec défauts, les tests et celles sans réponse sont seulement dans Consommation. Dons et pertes : au coût de sortie.":
-    "By month. Purchases: price and fees (in kg: weight of spools bought). Usage: filament used for printing. Successful and Failed: filament of these prints, in the month of the print; flawed prints, tests and prints without an answer are only in Usage. Gifts and losses: at exit cost.",
-  "Par année. Achats : prix et frais (en kg : poids des bobines achetées). Consommation : filament utilisé pour imprimer. Réussies et Ratées : filament de ces impressions, au mois de l'impression ; celles avec défauts, les tests et celles sans réponse sont seulement dans Consommation. Dons et pertes : au coût de sortie.":
-    "By year. Purchases: price and fees (in kg: weight of spools bought). Usage: filament used for printing. Successful and Failed: filament of these prints, in the month of the print; flawed prints, tests and prints without an answer are only in Usage. Gifts and losses: at exit cost.",
+  "Par mois. Achats : prix et frais (en kg : poids des bobines achetées). Consommation : filament utilisé pour imprimer. Réussies, Ratées et Tests, empilés dans une même barre : filament de ces impressions, au mois de l'impression ; celles avec défauts et celles sans réponse sont seulement dans Consommation. Dons et pertes : au coût de sortie.":
+    "By month. Purchases: price and fees (in kg: weight of spools bought). Usage: filament used for printing. Successful, Failed and Tests, stacked in one bar: filament of these prints, in the month of the print; flawed prints and prints without an answer are only in Usage. Gifts and losses: at exit cost.",
+  "Par année. Achats : prix et frais (en kg : poids des bobines achetées). Consommation : filament utilisé pour imprimer. Réussies, Ratées et Tests, empilés dans une même barre : filament de ces impressions, au mois de l'impression ; celles avec défauts et celles sans réponse sont seulement dans Consommation. Dons et pertes : au coût de sortie.":
+    "By year. Purchases: price and fees (in kg: weight of spools bought). Usage: filament used for printing. Successful, Failed and Tests, stacked in one bar: filament of these prints, in the month of the print; flawed prints and prints without an answer are only in Usage. Gifts and losses: at exit cost.",
   "Bobines achetées dans la période : coût réel (prix et frais) divisé par leur poids. Du moins cher au plus cher.":
     "Spools bought in the period: real cost (price and fees) divided by their weight. From cheapest to most expensive.",
   "Part de chaque filament dans ce que vous avez utilisé sur la période. Touchez un filament pour sa fiche.":
@@ -1542,4 +1543,30 @@ export const EN = {
   "Avec une imprimante connue de Home Assistant, le filament utilisé se compte tout seul.": "With a printer known to Home Assistant, the filament used is counted automatically.",
   "Un seul fichier avec toutes vos données et vos photos. Les sauvegardes de Home Assistant les contiennent aussi.": "A single file with all your data and photos. Home Assistant backups contain them too.",
   "Aucune bobine pour l'instant. Ajoutez-en une pour imprimer son étiquette.": "No spool yet. Add one to print its label.",
+  // timelapse
+  "Timelapse": "Timelapse",
+  "Une petite vidéo de chaque impression, avec une photo par couche. Pour les imprimantes Bambu Lab dont la caméra est dans Home Assistant.":
+    "A short video of each print, with one photo per layer. For Bambu Lab printers whose camera is in Home Assistant.",
+  "Faire un timelapse de chaque impression": "Make a timelapse of each print",
+  "Une photo est prise à chaque couche. La vidéo arrive dans l'historique des impressions, quelques minutes après la fin. Laissez la lumière de l'imprimante allumée.":
+    "A photo is taken at each layer. The video appears in the print history a few minutes after the end. Leave the printer light on.",
+  "Vidéos gardées": "Videos kept", "Les 20 dernières": "The last 20", "Les 50 dernières": "The last 50",
+  "1 Go": "1 GB", "2 Go": "2 GB", "5 Go": "5 GB",
+  "Dès que l'une des deux limites est atteinte, les plus anciennes vidéos sont effacées.": "As soon as either limit is reached, the oldest videos are deleted.",
+  "Aucune vidéo pour l'instant.": "No video yet.", "1 vidéo": "1 video", "{0} vidéos": "{0} videos", "1 vidéo · {0}": "1 video · {0}", "{0} vidéos · {1}": "{0} videos · {1}",
+  "Effacer les vidéos": "Delete the videos", "Oui, effacer les vidéos": "Yes, delete the videos", "Vidéos effacées": "Videos deleted",
+  "Effacer 1 vidéo ({0}) ? Vos impressions et leurs images restent.": "Delete 1 video ({0})? Your prints and their pictures stay.",
+  "Effacer {0} vidéos ({1}) ? Vos impressions et leurs images restent.": "Delete {0} videos ({1})? Your prints and their pictures stay.",
+  "Ce choix efface maintenant 1 vidéo ({0}). Vos impressions et leurs images restent.": "This choice deletes 1 video now ({0}). Your prints and their pictures stay.",
+  "Ce choix efface maintenant {0} vidéos ({1}). Vos impressions et leurs images restent.": "This choice deletes {0} videos now ({1}). Your prints and their pictures stay.",
+  "Impression en cours : aucune photo pour l'instant.": "Current print: no photo yet.", "Impression en cours : 1 photo prise.": "Current print: 1 photo taken.",
+  "Impression en cours : {0} photos prises.": "Current print: {0} photos taken.",
+  "La dernière photo était trop sombre : allumez la lumière de l'imprimante.": "The last photo was too dark: turn on the printer light.",
+  "La caméra n'a pas répondu : vérifiez qu'elle s'affiche dans Home Assistant.": "The camera did not answer: check that it shows in Home Assistant.",
+  "Home Assistant ne donne pas la caméra de cette imprimante : pas de timelapse.": "Home Assistant does not provide this printer's camera: no timelapse.",
+  "Home Assistant ne donne pas la couche en cours de cette imprimante : pas de timelapse.": "Home Assistant does not provide this printer's current layer: no timelapse.",
+  "Il reste trop peu de place sur le disque de Home Assistant pour prendre des photos.": "There is too little space left on the Home Assistant disk to take photos.",
+  "Timelapse en préparation : la vidéo sera là dans quelques minutes.": "Timelapse being prepared: the video will be here in a few minutes.",
+  "La vidéo ne se lit pas ici : téléchargez-la.": "The video does not play here: download it.",
+  "Télécharger le timelapse · {0}": "Download the timelapse · {0}",
 };

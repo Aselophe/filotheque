@@ -25,7 +25,7 @@ HOURS = range(2, 6)
 # entries : saisies faites en tout ; copied : celles que la dernière copie a remplacées
 EMPTY = {"on": True, "copied_at": None, "ask": None, "entries": 0, "copied": 0, "settings": None, "night": None, "safety": None}
 # demandes qui ne saisissent rien que la copie remplacerait ; les paramètres sont comparés à part
-NOT_ENTRIES = ("/api/backup/normal", "/api/settings", "/api/notifications", "/api/prints/live", "/api/prints/storage", "/api/prints/doubts")
+NOT_ENTRIES = ("/api/backup/normal", "/api/settings", "/api/notifications", "/api/prints/live", "/api/prints/storage", "/api/prints/timelapse", "/api/prints/doubts")
 # écrit par l'application elle-même, et gardé la nuit
 OWN_SETTINGS = (HISTORY_KEY, "alerts_notified")
 SETTLED = timedelta(minutes=10)  # le temps que le module normal voie aussi la fin d'une impression
@@ -78,12 +78,13 @@ def entered(data_dir: Path, method: str, path: str) -> None:
 def _settings(data_dir: Path) -> dict[str, str]:
     """Paramètres que la copie remplace."""
     from ..routers.backup import KEPT_FROM_BETA  # import tardif : le routeur importe ce paquet
+    from .print_films import KEYS
     from .print_pictures import RULE_KEY
 
     conn = connect(data_dir)
     try:
         return {r["key"]: r["value"] for r in conn.execute("SELECT key, value FROM settings")
-                if r["key"] not in (*KEPT_FROM_BETA, *OWN_SETTINGS, RULE_KEY)}
+                if r["key"] not in (*KEPT_FROM_BETA, *OWN_SETTINGS, RULE_KEY, *KEYS)}
     finally:
         conn.close()
 

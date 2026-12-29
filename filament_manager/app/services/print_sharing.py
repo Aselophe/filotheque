@@ -17,7 +17,7 @@ from pathlib import Path
 from PIL import Image
 
 from ..db import connect
-from . import normal_module, print_notes, print_pictures
+from . import normal_module, print_films, print_notes, print_pictures
 from .auto_backup import data_lock
 
 log = logging.getLogger(__name__)
@@ -278,16 +278,18 @@ def _known(data_dir: Path) -> dict[str, dict]:
 
 
 def adopt(conn, data_dir: Path) -> int:
-    """La copie du module normal renumérote les impressions : les images que cette base n'a plus sont rendues à la même impression,
-    retrouvée par les copies de sécurité. Jamais à la place d'une image. `data_lock` déjà pris ; renvoie leur nombre."""
+    """La copie du module normal renumérote les impressions : les images et timelapses que cette base n'a plus sont rendus à la même impression,
+    retrouvée par les copies de sécurité. Jamais à la place d'une image. `data_lock` déjà pris ; renvoie le nombre d'images."""
     _, lost = print_pictures.pictures(conn, data_dir)
-    if not lost:
+    films = print_films.lost_stems(conn, data_dir)
+    if not lost and not films:
         return 0
     stem = lambda f: f.name.removesuffix(".png").removesuffix("-fin.jpg")
-    stems, count = {stem(f) for f in lost}, 0
+    stems, count = {stem(f) for f in lost} | films, 0
     pairs = _pairs(conn, [e for name, e in _known(data_dir).items() if name in stems])
     for print_id, other in pairs.items():
         p = conn.execute("SELECT * FROM prints WHERE id = ?", (print_id,)).fetchone()
+        print_films.adopt(data_dir, other["id"], p)
         for file, _ in KINDS.values():
             old = next((f for f in lost if stem(f) == other["id"] and f.suffix == file(data_dir, p).suffix), None)
             if old and not file(data_dir, p).exists():
