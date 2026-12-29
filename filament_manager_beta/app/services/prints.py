@@ -1,4 +1,5 @@
-"""Suivi des impressions : toutes les trente secondes, regarde les imprimantes suivies dans Home Assistant (facultatif).
+"""Suivi des impressions : toutes les trente secondes, et dès qu'une impression finit (voir just_ended), regarde les imprimantes
+suivies dans Home Assistant (facultatif).
 
 Une imprimante déclarée peut suivre un appareil Home Assistant (printers.ha), de n'importe quelle marque : voir ha_printers.
 Quand une impression finit, ses grammes sont retirés si tout est sûr (voir print_log) ; sinon, ou si `print_mode` vaut
@@ -276,6 +277,25 @@ def watch_prints(data_dir: Path) -> int:
         return count
     finally:
         conn.close()
+
+
+def just_ended(data_dir: Path) -> bool:
+    """Entre deux tours : une impression suivie vient de finir, ou sa photo est à reprendre. Attendre le tour suivant laisserait
+    le temps de retirer la pièce avant la photo."""
+    if not notify.available():
+        return False
+    for state in _load(Path(data_dir) / STATE_FILE).values():
+        photo, entity = state.get("photo"), (state["now"].get("sensors") or {}).get("state")
+        if photo and time.time() < photo["until"]:
+            return True
+        if not _printing(state) or not entity:
+            continue
+        try:
+            if ha_printers.status(entity) in ha_printers.ENDED:
+                return True
+        except UNREACHABLE:  # le tour suivant le dira
+            continue
+    return False
 
 
 def _fresh(conn, data_dir: Path):

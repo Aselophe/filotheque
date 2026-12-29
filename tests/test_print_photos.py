@@ -1,4 +1,7 @@
 """Photo de la caméra à la fin d'une impression."""
+import json
+import time
+
 import pytest
 
 from conftest import ADDON_DIR
@@ -172,3 +175,79 @@ def test_limit_counts_prints_not_files(tmp_path, monkeypatch):
     monkeypatch.setattr(print_pictures, "MOST", 2)
     found = [print_pictures.Picture(tmp_path / f"{r}{k}", 1, r, False, "2026-01-01", {1}) for r in range(3) for k in "ab"]
     assert [p.rank for p in print_pictures.kept(found, {1}, [], "auto")] == [0, 0, 1, 1]
+
+
+# ---------- La photo est prise tout de suite, avant que la pièce soit retirée ----------
+
+quick = pytest.mark.skipif(not hasattr(watcher, "just_ended"), reason="module qui ne regarde l'imprimante que toutes les trente secondes")
+STATE = "sensor.p1s_etat_de_l_impression"
+
+
+def shows(ha, status):
+    """Ce que Home Assistant répond pour le seul capteur d'état."""
+    ha.files[f"/states/{STATE}"] = json.dumps({"entity_id": STATE, "state": status}).encode()
+
+
+@quick
+@pytest.mark.parametrize("status,ended", [("running", False), ("pause", False), ("unavailable", False), ("finish", True),
+                                          ("failed", True), ("idle", True)])
+def test_end_is_noticed_between_two_looks(client, ha, follow, status, ended):
+    follow(sensors("running", 60, 40, name="Casque") + media())
+    ha.asked.clear()
+    shows(ha, status)
+    assert watcher.just_ended(client.data_dir) is ended
+    assert [a[0] for a in ha.asked] == [f"/states/{STATE}"]  # une seule question, légère
+
+
+@quick
+def test_nothing_is_asked_between_two_looks_without_a_print(client, ha, follow):
+    assert watcher.just_ended(client.data_dir) is False
+    shoot(ha)
+    end(follow)
+    ha.asked.clear()
+    assert watcher.just_ended(client.data_dir) is False and ha.asked == []
+
+
+@quick
+def test_home_assistant_silent_between_two_looks(client, ha, follow):
+    follow(sensors("running", 60, 40, name="Casque") + media())
+    assert watcher.just_ended(client.data_dir) is False  # 404
+    ha.files[f"/states/{STATE}"] = b"[]"
+    assert watcher.just_ended(client.data_dir) is False
+
+
+@quick
+def test_missed_photo_is_tried_again_soon_and_not_for_long(client, ha, follow, monkeypatch):
+    end(follow)
+    assert watcher.just_ended(client.data_dir) is True
+    now = watcher.time.time()
+    monkeypatch.setattr(watcher.time, "time", lambda: now + 40)
+    shoot(ha)
+    assert watcher.just_ended(client.data_dir) is False
+    follow(sensors("finish", 100, 40, name="Casque") + media())
+    assert prints(client)[0]["photo"] is None and asked(ha) == 1
+
+
+@quick
+def test_photo_is_taken_within_seconds_of_the_end(tmp_path, ha, monkeypatch):
+    """Le suivi entier, tel qu'il tourne dans le module : la fin est vue sans attendre le tour suivant."""
+    from app import main
+    from fastapi.testclient import TestClient
+    from test_prints import watch
+    monkeypatch.setattr(main, "PRINT_END_EVERY_S", 0.05)
+    shoot(ha)
+    shows(ha, "running")
+    ha.rows = sensors("running", 60, 40, name="Casque") + media()
+    with TestClient(main.create_app(tmp_path)) as c:
+        watch(c)
+    watcher.watch_prints(tmp_path)
+    monkeypatch.setattr(main, "PRINTS_EVERY_S", 3600)
+    with TestClient(main.create_app(tmp_path, schedule=True)) as c:
+        time.sleep(0.3)
+        assert asked(ha) == 0
+        ha.rows = sensors("finish", 100, 40, name="Casque") + media()
+        shows(ha, "finish")
+        limit = time.monotonic() + 5
+        while not asked(ha) and time.monotonic() < limit:
+            time.sleep(0.05)
+        assert asked(ha) == 1
